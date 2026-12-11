@@ -211,8 +211,8 @@ log('PR stored for workout');
 await page.goto(BASE + '/plans/new');
 await page.getByLabel('Name').fill('Test Plan');
 await page.getByRole('button', { name: 'Übungen hinzufügen' }).click();
-await page.locator('li button', { hasText: 'Kniebeugen' }).click();
-await page.locator('li button', { hasText: 'Kreuzheben' }).click();
+await page.locator('li button').filter({ has: page.locator('div.font-semibold', { hasText: /^Kniebeugen$/ }) }).click();
+await page.locator('li button').filter({ has: page.locator('div.font-semibold', { hasText: /^Kreuzheben$/ }) }).click();
 await page.getByRole('button', { name: /2 Übungen hinzufügen/ }).click();
 // reorder via keyboard drag
 const handle = page.getByRole('button', { name: 'Kreuzheben verschieben' });

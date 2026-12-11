@@ -35,9 +35,9 @@ beforeEach(async () => {
 });
 
 describe('initialisation', () => {
-  it('seeds 20 exercises and starter plans exactly once', async () => {
+  it('seeds all standard exercises and starter plans exactly once', async () => {
     await initDatabase();
-    expect(await db.exercises.count()).toBe(20);
+    expect(await db.exercises.count()).toBe(51);
     expect(await db.plans.count()).toBe(3);
   });
 });
@@ -163,15 +163,15 @@ describe('notes', () => {
 
 describe('exercises & plans', () => {
   it('deleting an exercise keeps history and removes it from plans', async () => {
-    const ex = await createExercise({ nameDe: 'Dips', nameEn: 'Dips', muscleGroup: 'triceps', secondaryMuscles: [], category: 'bodyweight', trackingType: 'bodyweight_reps', description: '' });
-    await expect(createExercise({ nameDe: 'dips', nameEn: '', muscleGroup: 'triceps', secondaryMuscles: [], category: 'bodyweight', trackingType: 'bodyweight_reps', description: '' })).rejects.toThrow();
+    const ex = await createExercise({ nameDe: 'Ringdips', nameEn: 'Ring Dips', muscleGroup: 'triceps', secondaryMuscles: [], category: 'bodyweight', trackingType: 'bodyweight_reps', description: '' });
+    await expect(createExercise({ nameDe: 'ringdips', nameEn: '', muscleGroup: 'triceps', secondaryMuscles: [], category: 'bodyweight', trackingType: 'bodyweight_reps', description: '' })).rejects.toThrow();
     const wid = await doWorkout(ex.id, [[0, 12]], Date.now());
     const pid = await savePlan({ name: 'Arme', description: '', color: '#fff', exercises: [{ id: 'x', exerciseId: ex.id, targetSets: 3, targetReps: '', restSec: null }, { id: 'y', exerciseId: 'ex-biceps-curl', targetSets: 3, targetReps: '', restSec: null }] });
     const { removedFromPlans } = await deleteExercise(ex.id);
     expect(removedFromPlans).toBe(1);
     expect((await db.plans.get(pid))!.exercises).toHaveLength(1);
     const wes = await db.workoutExercises.where('workoutId').equals(wid).toArray();
-    expect(wes[0].snapshot.nameDe).toBe('Dips');
+    expect(wes[0].snapshot.nameDe).toBe('Ringdips');
     expect(await db.sets.where('workoutId').equals(wid).count()).toBe(1);
   });
   it('duplicates plans with new ids', async () => {

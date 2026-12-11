@@ -13,6 +13,7 @@ import {
   Pin,
   Play,
   Plus,
+  Repeat,
   RotateCcw,
   StickyNote,
   Trash2,
@@ -29,6 +30,7 @@ import {
   setWorkoutExerciseNote,
   setWorkoutExerciseRest,
   startSetTimer,
+  swapWorkoutExercise,
   updateSet,
 } from '@/db/repo/workouts';
 import { saveExerciseNote } from '@/db/repo/exercises';
@@ -44,6 +46,7 @@ import { IconButton } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Chip';
 import { SetRow, prevLabel, type Suggestion } from './SetRow';
 import { RestPicker } from './TimerPanel';
+import { SwapSheet } from '@/components/exercises/SwapSheet';
 
 interface Props {
   workout: Workout;
@@ -67,6 +70,7 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
   const [activeSet, setActiveSet] = useState<WorkoutSet | null>(null);
   const [restPicker, setRestPicker] = useState(false);
   const [showOneOff, setShowOneOff] = useState(!!we.note);
+  const [swap, setSwap] = useState(false);
 
   const ordered = useMemo(() => [...sets].sort((a, b) => a.order - b.order), [sets]);
   const lastSets = last?.sets ?? [];
@@ -254,6 +258,16 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
           <MenuItem icon={<StickyNote size={18} />} onClick={() => (setShowOneOff(true), setMenu(false))}>
             Workout-Notiz hinzufügen
           </MenuItem>
+          <MenuItem
+            icon={<Repeat size={18} />}
+            onClick={() => {
+              setMenu(false);
+              if (doneCount > 0) toast('Schon Sätze abgeschlossen – füge die neue Übung stattdessen hinzu.', 'info');
+              else setSwap(true);
+            }}
+          >
+            Übung tauschen
+          </MenuItem>
           <MenuItem icon={<Info size={18} />} onClick={() => nav(`/exercises/${we.exerciseId}`)}>
             Übungsdetails & Verlauf
           </MenuItem>
@@ -271,6 +285,12 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
       />
 
       {/* Set menu */}
+      <SwapSheet
+        open={swap}
+        onClose={() => setSwap(false)}
+        exerciseId={we.exerciseId}
+        onPick={(id) => void swapWorkoutExercise(we.id, id).then(() => toast('Übung getauscht', 'success'), (e: Error) => toast(e.message, 'error'))}
+      />
       <Sheet open={!!activeSet} onClose={() => setActiveSet(null)} title={activeSet ? `Satz ${activeSet.order + 1}` : ''}>
         {activeSet && (
           <MenuList>

@@ -6,7 +6,9 @@ import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, 
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { restrictToVerticalAxis } from '@/lib/dnd';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Minus, Plus, Trash2, Hourglass, Pin, Play } from 'lucide-react';
+import { GripVertical, Minus, Plus, Trash2, Hourglass, Pin, Play, Repeat } from 'lucide-react';
+import { SwapSheet } from '@/components/exercises/SwapSheet';
+import type { CoachAnswers } from '@/coach/types';
 import { db } from '@/db/db';
 import type { PlanExercise } from '@/db/types';
 import { newPlanExercise, savePlan, validatePlan } from '@/db/repo/plans';
@@ -45,6 +47,9 @@ export default function PlanEditor() {
   const [loaded, setLoaded] = useState(!id);
   const [picker, setPicker] = useState(false);
   const [restFor, setRestFor] = useState<string | null>(null);
+  const [swapFor, setSwapFor] = useState<string | null>(null);
+  // coach answers (equipment / painful joints) filter the alternatives when a programme exists
+  const coach = useLiveQuery(() => db.programs.get('current'), []);
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
 
@@ -225,6 +230,7 @@ export default function PlanEditor() {
                 onChange={(p) => update(it.id, p)}
                 onRemove={() => (setItems((xs) => xs.filter((x) => x.id !== it.id)), setDirty(true))}
                 onRest={() => setRestFor(it.id)}
+                onSwap={() => setSwapFor(it.id)}
               />
             ))}
           </div>
@@ -255,6 +261,14 @@ export default function PlanEditor() {
           setError(null);
         }}
       />
+      <SwapSheet
+        open={!!swapFor}
+        onClose={() => setSwapFor(null)}
+        exerciseId={items.find((x) => x.id === swapFor)?.exerciseId ?? null}
+        equipment={(coach?.answers as CoachAnswers | undefined)?.equipment}
+        limits={(coach?.answers as CoachAnswers | undefined)?.limits}
+        onPick={(id) => swapFor && update(swapFor, { exerciseId: id })}
+      />
       <RestPicker
         open={!!restFor}
         onClose={() => setRestFor(null)}
@@ -271,12 +285,14 @@ function SortableRow({
   onChange,
   onRemove,
   onRest,
+  onSwap,
 }: {
   item: PlanExercise;
   note?: string;
   onChange: (p: Partial<PlanExercise>) => void;
   onRemove: () => void;
   onRest: () => void;
+  onSwap: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   const exMap = useExerciseMap();
@@ -302,6 +318,9 @@ function SortableRow({
           <div className="truncate font-semibold">{name(ex)}</div>
           <div className="text-[11.5px] text-muted">{ex ? MUSCLE_LABELS[ex.muscleGroup] : 'Gelöschte Übung'}</div>
         </div>
+        <IconButton label={`${name(ex)} tauschen`} onClick={onSwap}>
+          <Repeat size={17} />
+        </IconButton>
         <IconButton label="Aus Plan entfernen" variant="danger" onClick={onRemove}>
           <Trash2 size={18} />
         </IconButton>

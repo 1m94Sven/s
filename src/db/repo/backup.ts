@@ -28,6 +28,10 @@ export async function exportJSON(): Promise<string> {
     // Kettli
     pet: await db.pet.toArray(),
     questClaims: await db.questClaims.toArray(),
+    // coach programme, sleep, progress notes (photos stay on the device – too large for a JSON backup)
+    programs: await db.programs.toArray(),
+    sleepEntries: await db.sleepEntries.toArray(),
+    progressEntries: (await db.progressEntries.toArray()).map((e) => ({ ...e, photoIds: [] })),
   };
   // Only include rows that belong to completed workouts
   const done = new Set(data.workouts.map((w) => w.id));
@@ -100,7 +104,7 @@ export async function importJSON(text: string): Promise<{ workouts: number }> {
 
   await db.transaction(
     'rw',
-    [db.exercises, db.exerciseNotes, db.plans, db.workouts, db.workoutExercises, db.sets, db.records, db.settings, db.healthMetrics, db.healthHourly, db.foods, db.foodLog, db.recipes, db.profile, db.pet, db.questClaims],
+    [db.exercises, db.exerciseNotes, db.plans, db.workouts, db.workoutExercises, db.sets, db.records, db.settings, db.healthMetrics, db.healthHourly, db.foods, db.foodLog, db.recipes, db.profile, db.pet, db.questClaims, db.programs, db.sleepEntries, db.progressEntries],
     async () => {
       const active = await db.workouts.where('status').equals('active').toArray();
       const activeIds = new Set(active.map((w) => w.id));
@@ -128,6 +132,13 @@ export async function importJSON(text: string): Promise<{ workouts: number }> {
           if (Array.isArray(data[t])) await (db[t] as any).bulkPut(data[t]);
         }
       }
+      for (const t of ['programs', 'sleepEntries'] as const)
+        if (Array.isArray(data[t])) {
+          await db[t].clear();
+          await (db[t] as any).bulkPut(data[t]);
+        }
+      // progress notes are added (entries that still have photos on this device are kept)
+      if (Array.isArray(data.progressEntries)) await db.progressEntries.bulkPut(data.progressEntries.filter((e: { id: string }) => e?.id));
       // Kettli: only replaced when the backup contains it (older backups keep the current pet)
       if (Array.isArray(data.pet) && data.pet.length) {
         await db.pet.clear();

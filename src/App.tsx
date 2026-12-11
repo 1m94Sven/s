@@ -25,6 +25,10 @@ const BodyPage = lazy(() => import('./pages/health/BodyPage'));
 const SourcesPage = lazy(() => import('./pages/health/SourcesPage'));
 const SocialPage = lazy(() => import('./pages/social/SocialPage'));
 const PetPage = lazy(() => import('./pages/PetPage'));
+const CoachPage = lazy(() => import('./pages/CoachPage'));
+const ProgramPage = lazy(() => import('./pages/ProgramPage'));
+const SleepPage = lazy(() => import('./pages/SleepPage'));
+const ProgressPage = lazy(() => import('./pages/ProgressPage'));
 const DuelPage = lazy(() => import('./pages/social/DuelPage'));
 const ChallengePage = lazy(() => import('./pages/social/ChallengePage'));
 const AccountPage = lazy(() => import('./pages/social/AccountPage'));
@@ -77,6 +81,10 @@ export default function App() {
                   <Route path="social/*" element={<Navigate to="/pet" replace />} />
                 )}
                 <Route path="pet" element={<PetPage />} />
+                <Route path="coach" element={<CoachPage />} />
+                <Route path="program" element={<ProgramPage />} />
+                <Route path="sleep" element={<SleepPage />} />
+                <Route path="progress" element={<ProgressPage />} />
                 <Route path="body" element={<BodyPage />} />
                 <Route path="nutrition" element={<NutritionPage />} />
                 <Route path="nutrition/foods" element={<FoodsPage />} />

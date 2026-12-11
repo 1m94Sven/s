@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { buildSeedExercises } from './seed';
 import type {
   Exercise,
   ExerciseNote,
@@ -8,6 +9,10 @@ import type {
   HealthMetric,
   OutboxItem,
   PetState,
+  ProgramRecord,
+  ProgressEntry,
+  ProgressPhoto,
+  SleepEntry,
   QuestClaim,
   HealthSourceState,
   Profile,
@@ -41,6 +46,10 @@ export class ForgeDB extends Dexie {
   socialOutbox!: Table<OutboxItem, string>;
   pet!: Table<PetState, string>;
   questClaims!: Table<QuestClaim, string>;
+  programs!: Table<ProgramRecord, string>;
+  sleepEntries!: Table<SleepEntry, string>;
+  progressEntries!: Table<ProgressEntry, string>;
+  progressPhotos!: Table<ProgressPhoto, string>;
 
   constructor(name = 'forge') {
     super(name);
@@ -111,6 +120,15 @@ export class ForgeDB extends Dexie {
         await tx.table('settings').toCollection().modify((s: { homeWidgets?: string[] | null }) => {
           if (Array.isArray(s.homeWidgets) && !s.homeWidgets.includes('pet')) s.homeWidgets = ['pet', ...s.homeWidgets];
         });
+      });
+    // v8: coach programme, sleep entries, progress folder; adds the new standard exercises to existing installs
+    this.version(8)
+      .stores({ programs: 'id', sleepEntries: 'id, date', progressEntries: 'id, date', progressPhotos: 'id, entryId' })
+      .upgrade(async (tx) => {
+        if (!(await tx.table('settings').get('settings'))) return; // fresh install: initDatabase seeds everything
+        const have = new Set((await tx.table('exercises').toCollection().primaryKeys()) as string[]);
+        const missing = buildSeedExercises().filter((e) => !have.has(e.id));
+        if (missing.length) await tx.table('exercises').bulkAdd(missing);
       });
   }
 }

@@ -37,7 +37,7 @@ export const TOUR: TourStep[] = [
     area: 'train',
     title: 'Training',
     text: 'Hier startest du dein Workout – leer oder mit einem deiner Trainingspläne.',
-    bullets: ['Trainingspläne direkt starten, neue Pläne anlegen', 'Gewicht und Wiederholungen eintragen, Satz mit ✓ abhaken', 'Pausentimer startet automatisch und läuft auch im Hintergrund weiter', 'Neue Bestleistungen werden sofort erkannt'],
+    bullets: ['„Plan erstellen lassen“: der Coach baut dir Training, Cardio und Ernährung', 'Gewicht und Wiederholungen eintragen, Satz mit ✓ abhaken', 'Pausentimer startet automatisch und läuft auch im Hintergrund weiter', 'Neue Bestleistungen werden sofort erkannt'],
   },
   {
     id: 'nutrition',
@@ -68,7 +68,7 @@ export const TOUR: TourStep[] = [
     icon: 'more',
     area: 'neutral',
     title: 'Mehr',
-    text: 'Alles Weitere an einem Ort: Pläne, Verlauf, Statistik, Übungen, Aktivität, Körpergewicht, Datenquellen und Einstellungen.',
+    text: 'Alles Weitere an einem Ort: Pläne, Verlauf, Statistik, Übungen, Aktivität, Schlaf (Screenshot-Auswertung), Fortschrittsfotos, Körpergewicht, Datenquellen und Einstellungen.',
     note: 'Alles wird automatisch auf deinem Gerät gespeichert – auch offline. Die Tour findest du jederzeit unter Einstellungen.',
   },
 ];

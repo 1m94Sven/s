@@ -36,6 +36,26 @@ Beim ersten Start fragt ein Onboarding in 6 Schritten alles ab, was die App brau
 - Jeder Bereich hat eine feste Farbe (Training Grün, Ernährung Orange, Aktivität Cyan, Körper Violett, Freunde Pink). Im Menü tragen die Symbole immer ihre Bereichsfarbe; der ausgewählte Bereich wird einheitlich mit einer getönten Fläche in derselben Farbe hervorgehoben. „Mehr“ übernimmt die Farbe des geöffneten Unterbereichs.
 - Kompakte Darstellung: etwas kleinere Schrift, engere Abstände, zusammengefasste Kacheln – im Schnitt rund 17 % weniger Scrollen, auf der Startseite rund ein Drittel.
 
+## Coach: Trainingsplan per Fragebogen
+
+Unter **Training → „Plan erstellen lassen“** fragt der Coach in 8 Schritten Ziel, Erfahrung, Tage & Zeit, Ausstattung (Studio / Kurzhanteln / Körpergewicht), Schwerpunkte, Beschwerden (Knie, Schulter, unterer Rücken), Lieblings-Cardio und die **Belastung (1 Sanft … 5 Maximal)** ab. Daraus entsteht ein Programm mit
+- **Training:** Split (Ganzkörper, Ober-/Unterkörper, Push/Pull/Beine), Wochentage, Übungen mit Sätzen, Wiederholungen, RIR, Pausen, passend ins Zeitbudget; Startgewichte aus der eigenen Historie (geschätztes 1RM); Wochenvolumen pro Muskel mit Obergrenze; Progression und Deload.
+- **Cardio:** Art, Häufigkeit, Minuten, Herzfrequenz-Zonen (Tanaka), Intervalle ab Belastung 4, Schrittziel.
+- **Ernährung:** Kalorien (Mifflin-St Jeor, Defizit nie unter Grundumsatz × 1,1), Protein (g/kg, bei hohem BMI auf Referenzgewicht), Fett, Kohlenhydrate, Ballaststoffe, Wasser – mit Rechenweg.
+- **Erholung:** Schlafziel, Ruhetage, Hinweise zu Beschwerden.
+
+Einsteiger werden auf Belastung 3 begrenzt. „Programm übernehmen“ legt je Trainingstag einen Plan an, setzt Wochen-, Schritt- und Ernährungsziele. Die Regeln stehen in `src/coach/generator.ts`, die Spezifikation in `docs/MASTERPROMPT.md`.
+
+**Übungen tauschen** geht im Programm, im Plan-Editor und im laufenden Workout (solange noch kein Satz abgeschlossen ist): zuerst Übungen mit gleichem Bewegungsmuster, dann gleiche Muskelgruppe – gefiltert nach Ausstattung und Beschwerden. Die Bibliothek umfasst 51 Übungen.
+
+## Schlaf-Screenshots
+
+Unter **Mehr → Schlaf** einen Screenshot (z. B. Apple Health → Schlaf, Phasen) wählen: Die Texterkennung (Tesseract, deutsches Modell) läuft **auf dem Gerät**, erkennt Schlafdauer, Zeit im Bett, Ein-/Aufwachzeit und Phasen (Wach, REM, Kern/Leicht, Tief) und berechnet Effizienz, Phasenanteile, einen Score (0–100) und Tipps. Werte sind vor dem Speichern korrigierbar; eine Nacht pro Tag, Verlauf mit 7-Tage-Schnitt. Die OCR-Dateien (~13 MB) werden beim Build nach `public/ocr` kopiert und erst bei Bedarf geladen.
+
+## Fortschrittsordner
+
+Unter **Mehr → Fortschritt**: Einträge mit bis zu 3 Fotos (vorne/seitlich/hinten), Notiz, Stimmung und Gewicht (wandert in den Gewichtsverlauf). Fotos werden lokal verkleinert gespeichert. Vorher/Nachher-Vergleich mit Schieberegler, Foto-Erinnerung (7/14/30 Tage). Ein Eintrag kann als **Startform** markiert werden – er bleibt verdeckt, bis man ihn antippt. Der spätere Verbindlichkeits-Pakt mit Freunden ist in `docs/MASTERPROMPT.md` (4.6) mit Schutzregeln spezifiziert, aber nicht aktiv.
+
 ## Kettli – Begleiter mit Tagesaufgaben
 
 Unten in der Leiste (anstelle von „Freunde“) lebt **Kettli**, ein kleines Kettlebell-Wesen. Sein Level steht wie das Gewicht einer Kettlebell auf dem Bauch („12 kg“).

@@ -33,6 +33,7 @@ import type { Suggestion } from '@/components/workout/SetRow';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
 import { playPR, unlockAudio, vibrate } from '@/services/feedback';
 import { DuelBanner } from '@/components/social/DuelBanner';
+import { CoachCard } from '@/coach/CoachCard';
 import { FEATURES } from '@/config/features';
 
 export default function WorkoutPage() {
@@ -86,6 +87,8 @@ function StartWorkout() {
         </div>
         <ChevronRight className="opacity-60 transition group-hover:translate-x-1" />
       </button>
+
+      <CoachCard />
 
       <SectionTitle
         area="train"

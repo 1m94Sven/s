@@ -478,3 +478,21 @@ export async function getLastPerformance(exerciseId: string, excludeWorkoutId?: 
 }
 
 export { stopRest };
+
+/**
+ * "Übung tauschen" during a workout: only while no set of this exercise is completed – finished sets
+ * belong to the original exercise (records, history). Targets, rest and open sets are kept.
+ */
+export async function swapWorkoutExercise(weId: string, newExerciseId: string): Promise<void> {
+  await db.transaction('rw', db.workoutExercises, db.sets, db.exercises, async () => {
+    const we = await db.workoutExercises.get(weId);
+    const ex = await db.exercises.get(newExerciseId);
+    if (!we || !ex) throw new Error('Übung nicht gefunden');
+    const sets = await db.sets.where('workoutExerciseId').equals(weId).toArray();
+    if (sets.some((x) => x.completed)) throw new Error('Für diese Übung sind schon Sätze abgeschlossen. Füge die neue Übung stattdessen hinzu.');
+    const now = Date.now();
+    await db.workoutExercises.update(weId, { exerciseId: ex.id, snapshot: snapshotOf(ex), updatedAt: now });
+    // weights of the old exercise do not fit the new one
+    for (const x of sets) await db.sets.update(x.id, { exerciseId: ex.id, weight: null, updatedAt: now });
+  });
+}

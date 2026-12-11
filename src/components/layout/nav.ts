@@ -1,4 +1,4 @@
-import { Apple, BarChart3, Dumbbell, Footprints, History, Home, Link2, ListChecks, Scale, Settings, Timer, Users, type LucideIcon } from 'lucide-react';
+import { Apple, Images, Moon, BarChart3, Dumbbell, Footprints, History, Home, Link2, ListChecks, Scale, Settings, Timer, Users, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { Area } from '@/components/ui/PageHeader';
 import { FEATURES } from '@/config/features';
@@ -13,7 +13,7 @@ export interface NavItem {
   center?: boolean;
   area?: Area;
   /** own menu colour ("Mehr" sheet, sidebar) – defaults to the area colour */
-  tint?: 'amber' | 'indigo' | 'blue' | 'rose' | 'slate';
+  tint?: 'amber' | 'indigo' | 'blue' | 'rose' | 'slate' | 'emerald' | 'orange';
   group: 'Heute' | 'Training' | 'Kettli' | 'Freunde' | 'Körper & Ernährung' | 'App';
 }
 
@@ -25,9 +25,11 @@ const ALL_NAV: NavItem[] = [
   { to: '/social', label: 'Freunde', icon: Users, primary: true, area: 'social', group: 'Freunde' },
   { to: '/plans', label: 'Pläne', icon: ListChecks, area: 'train', group: 'Training' },
   { to: '/history', label: 'Verlauf', icon: History, area: 'train', tint: 'amber', group: 'Training' },
-  { to: '/stats', label: 'Statistik', icon: BarChart3, area: 'train', tint: 'indigo', group: 'Training' },
+  { to: '/stats', label: 'Statistik', icon: BarChart3, area: 'train', tint: 'emerald', group: 'Training' },
   { to: '/exercises', label: 'Übungen', icon: Dumbbell, area: 'train', tint: 'blue', group: 'Training' },
   { to: '/activity', label: 'Aktivität', icon: Footprints, area: 'move', group: 'Körper & Ernährung' },
+  { to: '/sleep', label: 'Schlaf', icon: Moon, area: 'body', tint: 'indigo', group: 'Körper & Ernährung' },
+  { to: '/progress', label: 'Fortschritt', icon: Images, area: 'body', tint: 'orange', group: 'Körper & Ernährung' },
   { to: '/body', label: 'Körpergewicht', icon: Scale, area: 'body', group: 'Körper & Ernährung' },
   { to: '/health/sources', label: 'Datenquellen', icon: Link2, area: 'move', tint: 'rose', group: 'Körper & Ernährung' },
   { to: '/settings', label: 'Einstellungen', icon: Settings, tint: 'slate', group: 'App' },

@@ -340,3 +340,8 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 :root:not(.dark) .chip-blue { --chip: 37 99 235; }
 :root:not(.dark) .chip-rose { --chip: 225 29 72; }
 :root:not(.dark) .chip-slate { --chip: 71 85 105; }
+
+.chip-emerald { --chip: 52 211 153; }
+.chip-orange { --chip: 251 146 60; }
+:root:not(.dark) .chip-emerald { --chip: 5 150 105; }
+:root:not(.dark) .chip-orange { --chip: 234 88 12; }

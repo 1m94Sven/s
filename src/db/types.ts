@@ -436,3 +436,67 @@ export interface QuestClaim {
   coins: number;
   claimedAt: number;
 }
+
+/* ======================================================================
+ * COACH programme, SLEEP (from screenshots), PROGRESS folder
+ * ==================================================================== */
+
+/** The generated programme currently in use (single row 'current'). Shape is defined in src/coach/types.ts. */
+export interface ProgramRecord {
+  id: 'current';
+  answers: unknown;
+  result: unknown;
+  /** plans created from the programme (replaced when a new programme is applied) */
+  planIds: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SleepEntry {
+  id: string;
+  /** local day of waking up (YYYY-MM-DD) */
+  date: string;
+  /** minutes asleep */
+  totalMin: number;
+  inBedMin: number | null;
+  awakeMin: number | null;
+  remMin: number | null;
+  coreMin: number | null;
+  deepMin: number | null;
+  /** "HH:MM" */
+  bedtime: string | null;
+  waketime: string | null;
+  score: number;
+  source: 'screenshot' | 'manual';
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ProgressEntry {
+  id: string;
+  date: string;
+  note: string;
+  /** 1 (schlecht) … 5 (super) */
+  mood: number | null;
+  weightKg: number | null;
+  /** photo ids in progressPhotos, in display order */
+  photoIds: string[];
+  /** "Startform" – hidden until tapped (groundwork for the later accountability pact) */
+  isStart: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ProgressPhoto {
+  id: string;
+  entryId: string;
+  view: 'front' | 'side' | 'back';
+  type: string;
+  /** compressed image (max 1600 px) */
+  full: ArrayBuffer;
+  /** small preview (max 360 px) */
+  thumb: ArrayBuffer;
+  width: number;
+  height: number;
+  createdAt: number;
+}
