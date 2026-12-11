@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node scripts/copy-ocr.mjs && tsc -b && vite build",
+    "build:artifact": "node scripts/copy-ocr.mjs && tsc -b && vite build --mode artifact",
     "ocr": "node scripts/copy-ocr.mjs",
     "preview": "vite preview",
     "test": "vitest run",

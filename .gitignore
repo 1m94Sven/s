@@ -12,3 +12,4 @@ android/local.properties
 *.jks
 heben-*.apk
 public/ocr
+dist-artifact

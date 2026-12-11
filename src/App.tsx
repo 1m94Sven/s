@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { Watchers } from './components/layout/Watchers';
@@ -15,6 +15,9 @@ import SettingsPage from './pages/SettingsPage';
 import NotFound from './pages/NotFound';
 import { OnboardingGate } from './onboarding/OnboardingGate';
 import { FEATURES } from './config/features';
+
+// hosted as a single page in a sub-folder (artifact preview): routes live in the #hash
+const Router = import.meta.env.MODE === 'artifact' ? HashRouter : BrowserRouter;
 
 // chart-heavy pages are split into their own chunk (precached for offline use)
 const StatsPage = lazy(() => import('./pages/StatsPage'));
@@ -47,7 +50,7 @@ function ScrollTop() {
 
 export default function App() {
   return (
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <FeedbackProvider>
         <ScrollTop />
         <Watchers />
@@ -96,6 +99,6 @@ export default function App() {
           </Suspense>
         </OnboardingGate>
       </FeedbackProvider>
-    </BrowserRouter>
+    </Router>
   );
 }

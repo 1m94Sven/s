@@ -4,11 +4,15 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'node:path';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // mode 'artifact': self-contained build with relative paths (hosted in a sub-folder, no service worker)
+  base: mode === 'artifact' ? './' : '/',
+  build: mode === 'artifact' ? { outDir: 'dist-artifact' } : undefined,
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
   plugins: [
     react(),
     VitePWA({
+      disable: mode === 'artifact',
       registerType: 'autoUpdate',
       injectRegister: null,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
@@ -53,4 +57,4 @@ export default defineConfig({
     setupFiles: ['tests/setup.ts'],
     include: ['tests/**/*.test.ts'],
   },
-});
+}));

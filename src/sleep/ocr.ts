@@ -37,10 +37,11 @@ export async function prepareImage(file: Blob): Promise<HTMLCanvasElement> {
 export async function recognizeText(file: Blob, onProgress?: (p: number) => void): Promise<string> {
   const canvas = await prepareImage(file);
   const { createWorker, OEM } = await import('tesseract.js');
+  const base = new URL(`${import.meta.env.BASE_URL}ocr/`, document.baseURI).href;
   const worker = await createWorker('deu', OEM.LSTM_ONLY, {
-    workerPath: '/ocr/worker.min.js',
-    corePath: '/ocr/core',
-    langPath: '/ocr/lang',
+    workerPath: `${base}worker.min.js`,
+    corePath: `${base}core`,
+    langPath: `${base}lang`,
     gzip: false, // the model is shipped unpacked (see scripts/copy-ocr.mjs)
     logger: (m) => {
       if (m.status === 'recognizing text') onProgress?.(0.3 + m.progress * 0.7);
