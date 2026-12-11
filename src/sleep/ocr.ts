@@ -41,7 +41,7 @@ export async function recognizeText(file: Blob, onProgress?: (p: number) => void
     workerPath: '/ocr/worker.min.js',
     corePath: '/ocr/core',
     langPath: '/ocr/lang',
-    gzip: true,
+    gzip: false, // the model is shipped unpacked (see scripts/copy-ocr.mjs)
     logger: (m) => {
       if (m.status === 'recognizing text') onProgress?.(0.3 + m.progress * 0.7);
       else if (typeof m.progress === 'number') onProgress?.(Math.min(0.3, m.progress * 0.3));
