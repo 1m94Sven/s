@@ -532,7 +532,21 @@ export interface CardioSession {
   /** estimated energy (MET × weight × hours) */
   kcal: number | null;
   note: string;
+  /** recorded with GPS: the route is stored in `tracks` under the same id */
+  gps?: { ascentM: number | null; avgKmh: number; maxKmh: number; guessed: CardioKind; startLat: number; startLon: number } | null;
   createdAt: number;
+}
+
+/** A GPS route ([lat, lon, time, altitude, accuracy] per point). id = cardio session id, or 'live' while recording. */
+export interface TrackRecord {
+  id: string;
+  points: [number, number, number, number | null, number][];
+  /** while recording */
+  startedAt: number;
+  kind: CardioKind | 'auto';
+  pausedAt: number | null;
+  pausedMs: number;
+  updatedAt: number;
 }
 
 /** Water drunk on one day (ml). */

@@ -79,6 +79,17 @@ Unten in der Leiste (anstelle von „Freunde“) lebt **Kettli**, ein kleines Ke
 - **Wasser:** Gläser (250 ml) auf der Ernährungsseite; Ziel aus dem Coach-Programm oder 35 ml pro kg (2–4 l).
 - **Backup-Erinnerung:** Alle Daten liegen nur auf dem Gerät. Ab 3 Workouts erinnert die Startseite alle 30 Tage an ein Backup („Später“ pausiert 7 Tage); in den Einstellungen steht das Datum des letzten Backups.
 
+## Strecke aufzeichnen (GPS)
+
+Unter **Training → Strecke aufzeichnen** (oder Mehr → Strecke) zeichnet heben Wanderungen, Spaziergänge, Läufe und Radtouren per GPS auf.
+In der App läuft die Aufzeichnung über `@capacitor-community/background-geolocation` auch bei gesperrtem Bildschirm weiter
+(Android: Vordergrund-Dienst mit Benachrichtigung; iOS: Hintergrundmodus „location“). Im Browser nur, solange die Seite offen ist.
+
+- Ungenaue Punkte (> 35 m), Zeitsprünge und GPS-Ausreißer (> 108 km/h) werden verworfen (`src/cardio/track.ts`).
+- „Automatisch“ erkennt am Ende am Tempo: ab Ø 15 km/h (oder 28 km/h Spitze) Rad, ab 7 km/h Laufen, ab 8 km oder 150 Hm Wandern, sonst Spaziergang. Änderbar vor dem Speichern.
+- Gespeichert wird eine Ausdauer-Einheit (Distanz, Dauer, kcal, Ø/Max-Tempo, Höhenmeter) plus eine ausgedünnte Route in der Tabelle `tracks`. Die laufende Aufzeichnung (`id: 'live'`) übersteht Neuladen und App-Neustart.
+- Routen bleiben auf dem Gerät (auch im Backup enthalten). Nur „Startpunkt auf der Karte zeigen“ öffnet OpenStreetMap mit dem Startpunkt.
+
 ## Startseite anpassen
 
 Oben zeigt ein Wochenstreifen geplante, erledigte und verpasste Tage; die Karte **„Heute“** zeigt den Plan des Tages mit Start-Knopf und einen Tagesspruch. Fehlt das Gewicht, erscheint ein Eingabefeld direkt auf der Startseite.

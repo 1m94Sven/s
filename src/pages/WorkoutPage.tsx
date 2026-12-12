@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { ChevronRight, Dumbbell, Flag, ListPlus, MoreHorizontal, NotebookPen, Pause, Play, Plus, Trash2, PencilLine, ArrowRightCircle, Timer } from 'lucide-react';
+import { ChevronRight, Dumbbell, Flag, ListPlus, MoreHorizontal, NotebookPen, Pause, Play, Plus, Trash2, PencilLine, ArrowRightCircle, Timer, Route as RouteIcon } from 'lucide-react';
 import { db } from '@/db/db';
 import type { Workout, WorkoutSet } from '@/db/types';
 import {
@@ -90,16 +90,26 @@ function StartWorkout() {
 
       <CoachCard />
 
-      <Link to="/activity?cardio=1" className="card mt-2.5 flex items-center gap-3 p-3.5" data-testid="cardio-link">
-        <span className="chip chip-move h-11 w-11 shrink-0 rounded-2xl">
-          <Timer size={20} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[14.5px] font-bold">Ausdauer eintragen</span>
-          <span className="block text-[12px] text-muted">Lauf, Wanderung, Radtour, Schwimmen – zählt für Kettli</span>
-        </span>
-        <ChevronRight size={18} className="text-subtle" />
-      </Link>
+      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+        <Link to="/track" className="card flex flex-col gap-2 p-3.5" data-testid="track-link">
+          <span className="chip chip-move h-10 w-10 shrink-0 rounded-2xl">
+            <RouteIcon size={19} />
+          </span>
+          <span>
+            <span className="block text-[14px] font-bold">Strecke aufzeichnen</span>
+            <span className="block text-[11.5px] leading-snug text-muted">Wandern, Laufen, Rad – mit GPS</span>
+          </span>
+        </Link>
+        <Link to="/activity?cardio=1" className="card flex flex-col gap-2 p-3.5" data-testid="cardio-link">
+          <span className="chip chip-move h-10 w-10 shrink-0 rounded-2xl">
+            <Timer size={19} />
+          </span>
+          <span>
+            <span className="block text-[14px] font-bold">Ausdauer eintragen</span>
+            <span className="block text-[11.5px] leading-snug text-muted">Nachträglich, ohne GPS</span>
+          </span>
+        </Link>
+      </div>
 
       <SectionTitle
         area="train"

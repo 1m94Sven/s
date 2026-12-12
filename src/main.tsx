@@ -29,6 +29,8 @@ initDatabase()
     void requestPersistentStorage();
     // inside the iOS/Android app: connect Apple Health / Health Connect (no-op in the browser)
     void import('./health/capacitorBridge').then((m) => m.installNativeHealthBridge()).catch(() => {});
+    // a GPS recording that was running when the app was closed continues
+    void import('./cardio/recorder').then((m) => m.resumeIfRecording()).catch(() => {});
     // daily motivational message: (re)plan in the app, show once per day in the browser
     void import('./motivation/notify')
       .then(async (m) => {

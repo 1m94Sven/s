@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import clsx from 'clsx';
-import { Plus, Timer, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Navigation, Plus, Timer, Trash2 } from 'lucide-react';
+import { RouteSheet } from './RouteSheet';
 import { db } from '@/db/db';
-import type { CardioKind } from '@/db/types';
+import type { CardioKind, CardioSession } from '@/db/types';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { SectionTitle } from '@/components/ui/PageHeader';
@@ -99,6 +101,7 @@ export function CardioSheet({ open, onClose, onSaved }: { open: boolean; onClose
 /** List of the last cardio sessions with a button to add one. */
 export function CardioSection({ openInitially = false }: { openInitially?: boolean }) {
   const [open, setOpen] = useState(openInitially);
+  const [route, setRoute] = useState<CardioSession | null>(null);
   const { confirm } = useFeedback();
   const list = useLiveQuery(() => db.cardio.orderBy('date').reverse().limit(8).toArray(), []);
   const week = useLiveQuery(async () => (await db.cardio.where('date').aboveOrEqual(addDays(dayKey(), -6)).toArray()).reduce((t, c) => ({ min: t.min + c.minutes, km: t.km + (c.km ?? 0) }), { min: 0, km: 0 }), []);
@@ -107,9 +110,14 @@ export function CardioSection({ openInitially = false }: { openInitially?: boole
       <SectionTitle
         area="move"
         action={
-          <Button size="sm" icon={<Plus size={15} />} onClick={() => setOpen(true)}>
-            Einheit
-          </Button>
+          <div className="flex gap-1.5">
+            <Link to="/track" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-elevated px-3.5 text-[12.5px] font-semibold hover:bg-line" data-testid="gps-link">
+              <Navigation size={14} /> GPS
+            </Link>
+            <Button size="sm" icon={<Plus size={15} />} onClick={() => setOpen(true)}>
+              Einheit
+            </Button>
+          </div>
         }
       >
         Ausdauer
@@ -141,15 +149,16 @@ export function CardioSection({ openInitially = false }: { openInitially?: boole
                 <span className="text-[20px]" aria-hidden>
                   {cardioKind(c.kind).emoji}
                 </span>
-                <div className="min-w-0 flex-1">
+                <button className="min-w-0 flex-1 text-left disabled:cursor-default" disabled={!c.gps} onClick={() => setRoute(c)} aria-label={c.gps ? `${cardioKind(c.kind).label}: Route ansehen` : undefined}>
                   <div className="text-[13.5px] font-semibold">
                     {cardioKind(c.kind).label}
                     {c.km ? ` · ${fmtNumber(c.km, 1)} km` : ''}
+                    {c.gps && <span className="ml-1.5 rounded-full bg-area-move/15 px-1.5 py-0.5 align-middle text-[9.5px] font-bold text-area-move">GPS</span>}
                   </div>
                   <div className="text-[11.5px] text-muted">
                     {relativeDayKey(c.date)} · {c.minutes} Min.{c.kcal ? ` · ≈ ${fmtNumber(c.kcal)} kcal` : ''}
                   </div>
-                </div>
+                </button>
                 <button
                   className="grid h-8 w-8 place-items-center rounded-full text-subtle hover:bg-elevated hover:text-bad"
                   aria-label={`${cardioKind(c.kind).label} löschen`}
@@ -165,6 +174,7 @@ export function CardioSection({ openInitially = false }: { openInitially?: boole
         )}
       </div>
       <CardioSheet open={open} onClose={() => setOpen(false)} />
+      <RouteSheet session={route} onClose={() => setRoute(null)} />
     </>
   );
 }

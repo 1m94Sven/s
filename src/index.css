@@ -46,8 +46,9 @@
   --c-social: 219 39 119;
   --c-pet: 219 39 119;
   --shadow: 0 1px 2px rgb(16 18 27 / 0.03), 0 6px 24px -8px rgb(16 18 27 / 0.08);
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Android (Capacitor SystemBars "css") injects --safe-area-inset-*; iOS and browsers use env() */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --nav-h: 64px;
   color-scheme: light;
 }
@@ -345,6 +346,8 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 .chip-orange { --chip: 251 146 60; }
 :root:not(.dark) .chip-emerald { --chip: 5 150 105; }
 :root:not(.dark) .chip-orange { --chip: 234 88 12; }
+.chip-teal { --chip: 45 212 191; }
+:root:not(.dark) .chip-teal { --chip: 15 118 110; }
 
 /* weekly boss */
 @keyframes boss-sway { 0%, 100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-3px); } }

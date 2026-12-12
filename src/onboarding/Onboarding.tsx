@@ -117,7 +117,7 @@ export default function Onboarding() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-lg flex-col px-4 pt-[calc(env(safe-area-inset-top)+16px)]">
+    <div className="mx-auto flex min-h-[100dvh] max-w-lg flex-col px-4 pt-[calc(var(--safe-top)+16px)]">
       {/* progress */}
       <div className="flex items-center gap-3">
         {d.step > 0 ? (
@@ -320,7 +320,7 @@ export default function Onboarding() {
         </div>
       </main>
 
-      <footer className="sticky bottom-0 -mx-4 bg-gradient-to-t from-surface via-surface to-surface/0 dark:from-bg dark:via-bg dark:to-bg/0 px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-4">
+      <footer className="sticky bottom-0 -mx-4 bg-gradient-to-t from-surface via-surface to-surface/0 dark:from-bg dark:via-bg dark:to-bg/0 px-4 pb-[calc(var(--safe-bottom)+16px)] pt-4">
         <Button variant="primary" size="xl" block onClick={() => void next()} disabled={busy} icon={stepId === 'summary' ? <Flame size={18} /> : undefined}>
           {stepId === 'welcome' ? "Los geht's" : stepId === 'summary' ? 'Training starten' : 'Weiter'}
           {stepId !== 'summary' && <ArrowRight size={18} />}

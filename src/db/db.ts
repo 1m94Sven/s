@@ -3,6 +3,7 @@ import { buildSeedExercises } from './seed';
 import type {
   CardioSession,
   WaterDay,
+  TrackRecord,
   Exercise,
   ExerciseNote,
   Food,
@@ -54,6 +55,7 @@ export class ForgeDB extends Dexie {
   progressPhotos!: Table<ProgressPhoto, string>;
   cardio!: Table<CardioSession, string>;
   water!: Table<WaterDay, string>;
+  tracks!: Table<TrackRecord, string>;
 
   constructor(name = 'forge') {
     super(name);
@@ -136,6 +138,8 @@ export class ForgeDB extends Dexie {
       });
     // v9: cardio sessions and water
     this.version(9).stores({ cardio: 'id, date, kind', water: 'date' });
+    // v10: GPS routes (only on this device)
+    this.version(10).stores({ tracks: 'id' });
   }
 }
 

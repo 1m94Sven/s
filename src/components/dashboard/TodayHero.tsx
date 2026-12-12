@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import clsx from 'clsx';
-import { Check, ChevronRight, Moon, Play, Quote, Scale, Sparkles } from 'lucide-react';
+import { Check, ChevronRight, Moon, Play, Quote, Scale, Sparkles, Waves } from 'lucide-react';
 import { db } from '@/db/db';
 import { startWorkout } from '@/db/repo/workouts';
 import { saveManualMetric } from '@/health/repo';
@@ -36,43 +36,93 @@ function useWeekTrained() {
   }, []);
 }
 
-/** Mo–So strip: filled = trained, ring = planned, today highlighted */
+/** cardio sessions of the current week, per weekday */
+function useWeekCardio() {
+  return useLiveQuery(async () => {
+    const now = new Date();
+    const monday = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - weekdayOf(now)));
+    const cs = await db.cardio.where('date').aboveOrEqual(monday).toArray();
+    return new Set(cs.map((c) => (new Date(`${c.date}T12:00:00`).getDay() + 6) % 7));
+  }, []);
+}
+
+/**
+ * "Deine Woche": Mo–So at a glance – which days you trained (✓), did cardio (wave) or have a plan day (dot),
+ * with the count towards the weekly goal and a short legend, so it explains itself.
+ */
 export function WeekStrip() {
   const program = useProgram();
   const trained = useWeekTrained();
+  const cardio = useWeekCardio();
+  const settings = useSettings();
   const now = new Date();
   const today = weekdayOf(now);
   // days before the programme existed are not "missed"
   const daysSince = program ? Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(program.createdAt).setHours(0, 0, 0, 0)) / 86_400_000) : 0;
   const since = today - daysSince; // weekday index (this week) on which the programme was created
   const planned = useMemo(() => new Set(program?.result.days.map((d) => d.weekday) ?? []), [program]);
-  if (!trained) return <div className="mb-4 h-[52px]" />;
+  if (!trained || !cardio) return <div className="card mb-3 h-[104px]" />;
+  const goal = program ? planned.size : settings.weeklyGoal;
+  const count = trained.size;
   return (
-    <div className="mb-4 grid grid-cols-7 gap-1" role="list" aria-label="Diese Woche" data-testid="week-strip">
-      {WEEKDAY_SHORT.map((label, i) => {
-        const done = trained.has(i);
-        const plan = planned.has(i);
-        const missed = plan && !done && i < today && i >= since;
-        return (
-          <div
-            key={label}
-            role="listitem"
-            aria-label={`${label}: ${done ? 'trainiert' : plan ? (missed ? 'geplant, verpasst' : 'geplant') : 'frei'}${i === today ? ' (heute)' : ''}`}
-            className={clsx('flex flex-col items-center gap-1 rounded-2xl py-1.5', i === today && 'bg-surface shadow-[var(--shadow)]')}
-          >
-            <span className={clsx('text-[10.5px] font-semibold', i === today ? 'text-fg' : 'text-subtle')}>{label}</span>
-            <span
-              className={clsx(
-                'grid h-7 w-7 place-items-center rounded-full transition-colors',
-                done ? 'bg-area-train text-white' : plan ? (missed ? 'ring-2 ring-line' : 'ring-2 ring-area-train/60') : 'bg-elevated',
-              )}
+    <section className="card mb-3 px-3.5 pb-3 pt-3" data-testid="week-strip">
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <h2 className="text-[13.5px] font-semibold">Deine Woche</h2>
+        <span className="num text-[12px] text-muted" data-testid="week-count">
+          {count} von {goal} Workouts{count >= goal && goal > 0 ? ' – Ziel erreicht 🎉' : ''}
+        </span>
+      </div>
+      <div className="grid grid-cols-7 gap-1" role="list" aria-label="Diese Woche">
+        {WEEKDAY_SHORT.map((label, i) => {
+          const done = trained.has(i);
+          const moved = cardio.has(i);
+          const plan = planned.has(i);
+          const missed = plan && !done && i < today && i >= since;
+          const isToday = i === today;
+          return (
+            <div
+              key={label}
+              role="listitem"
+              aria-label={`${label}: ${done ? 'trainiert' : moved ? 'Ausdauer' : plan ? (missed ? 'geplant, verpasst' : 'geplant') : 'frei'}${isToday ? ' (heute)' : ''}`}
+              className="flex flex-col items-center gap-1"
             >
-              {done ? <Check size={14} strokeWidth={3} /> : plan ? <span className={clsx('h-1.5 w-1.5 rounded-full', missed ? 'bg-subtle' : 'bg-area-train')} /> : null}
-            </span>
-          </div>
-        );
-      })}
-    </div>
+              <span className={clsx('text-[10.5px]', isToday ? 'font-bold text-fg' : 'font-semibold text-subtle')}>{isToday ? 'Heute' : label}</span>
+              <span
+                className={clsx(
+                  'grid h-8 w-8 place-items-center rounded-full transition-colors',
+                  done ? 'bg-area-train text-white' : moved ? 'bg-area-move/20 text-area-move' : plan ? (missed ? 'ring-2 ring-line' : 'ring-2 ring-area-train/60') : 'bg-elevated',
+                  isToday && !done && 'outline outline-2 outline-offset-2 outline-fg/15',
+                )}
+              >
+                {done ? (
+                  <Check size={15} strokeWidth={3} />
+                ) : moved ? (
+                  <Waves size={14} strokeWidth={2.5} />
+                ) : plan ? (
+                  <span className={clsx('h-1.5 w-1.5 rounded-full', missed ? 'bg-subtle' : 'bg-area-train')} />
+                ) : null}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-subtle">
+        <span className="flex items-center gap-1">
+          <span className="grid h-3 w-3 place-items-center rounded-full bg-area-train text-white">
+            <Check size={8} strokeWidth={4} />
+          </span>
+          trainiert
+        </span>
+        <span className="flex items-center gap-1">
+          <Waves size={11} className="text-area-move" /> Ausdauer
+        </span>
+        {planned.size > 0 && (
+          <span className="flex items-center gap-1">
+            <span className="h-3 w-3 rounded-full ring-2 ring-inset ring-area-train/60" /> Plan-Tag
+          </span>
+        )}
+      </p>
+    </section>
   );
 }
 

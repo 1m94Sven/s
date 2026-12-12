@@ -8,6 +8,14 @@
 	<string>en</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>heben liest Schritte, Distanz, Aktivitäts- und Ruhekalorien, Etagen, Gewicht und Körperfett, um deinen Tag und deinen Kalorienbedarf anzuzeigen. Die Daten bleiben auf deinem Gerät.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>heben nutzt deinen Standort nur während einer Streckenaufzeichnung, um Distanz, Tempo und Route zu berechnen. Die Route bleibt auf deinem Gerät.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Damit deine Wanderung oder Radtour auch bei gesperrtem Bildschirm weiter aufgezeichnet wird. Der Standort wird nur während einer Aufzeichnung genutzt und bleibt auf deinem Gerät.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDisplayName</key>
