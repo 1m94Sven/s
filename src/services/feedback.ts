@@ -90,8 +90,8 @@ export async function systemNotify(title: string, body: string): Promise<void> {
   if (!notificationsSupported() || Notification.permission !== 'granted' || document.visibilityState === 'visible') return;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) await reg.showNotification(title, { body, icon: '/pwa-192.png', badge: '/pwa-192.png', tag: 'forge-rest' });
-    else new Notification(title, { body, icon: '/pwa-192.png' });
+    if (reg) await reg.showNotification(title, { body, icon: `${import.meta.env.BASE_URL}pwa-192.png`, badge: `${import.meta.env.BASE_URL}pwa-192.png`, tag: 'forge-rest' });
+    else new Notification(title, { body, icon: `${import.meta.env.BASE_URL}pwa-192.png` });
   } catch {
     /* ignore */
   }
