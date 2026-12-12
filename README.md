@@ -38,11 +38,15 @@ Beim ersten Start fragt ein Onboarding in 6 Schritten alles ab, was die App brau
 
 ## Coach: Trainingsplan per Fragebogen
 
-Unter **Training → „Plan erstellen lassen“** fragt der Coach in 8 Schritten Ziel, Erfahrung, Tage & Zeit, Ausstattung (Studio / Kurzhanteln / Körpergewicht), Schwerpunkte, Beschwerden (Knie, Schulter, unterer Rücken), Lieblings-Cardio und die **Belastung (1 Sanft … 5 Maximal)** ab. Daraus entsteht ein Programm mit
+Unter **Training → „Plan erstellen lassen“** fragt der Coach in 8 Schritten Ziel, Erfahrung, Tage & Zeit, Ausstattung (Studio / Kurzhanteln / Körpergewicht), Schwerpunkte, Beschwerden (Knie, Schulter, unterer Rücken, Hüfte, Handgelenk, Ellbogen, Nacken, Sprunggelenk), Lieblings-Cardio und die **Belastung (1 Sanft … 5 Maximal)** ab. Daraus entsteht ein Programm mit
 - **Training:** Split (Ganzkörper, Ober-/Unterkörper, Push/Pull/Beine), Wochentage, Übungen mit Sätzen, Wiederholungen, RIR, Pausen, passend ins Zeitbudget; Startgewichte aus der eigenen Historie (geschätztes 1RM); Wochenvolumen pro Muskel mit Obergrenze; Progression und Deload.
 - **Cardio:** Art, Häufigkeit, Minuten, Herzfrequenz-Zonen (Tanaka), Intervalle ab Belastung 4, Schrittziel.
 - **Ernährung:** Kalorien (Mifflin-St Jeor, Defizit nie unter Grundumsatz × 1,1), Protein (g/kg, bei hohem BMI auf Referenzgewicht), Fett, Kohlenhydrate, Ballaststoffe, Wasser – mit Rechenweg.
 - **Erholung:** Schlafziel, Ruhetage, Hinweise zu Beschwerden.
+
+Mit **„Noch genauer – 4 Zusatzfragen“** kommen eigene Wochentage, Bestwerte (Startgewichte daraus), Schlaf/Stress/Beruf (passt Volumen und Kalorien an) und Übungen, die man nicht machen will, dazu.
+
+**Gewichtssteigerung:** Im Programm steht je Übung „Nächstes Mal: …“, im laufenden Workout „Heute: …“ (doppelte Progression: erst Wiederholungen bis zum oberen Ende, dann +5 kg bei großen Grundübungen, +2 kg bei Kurzhanteln, +1–2,5 kg bei Isolation; bei deutlichem Unterschreiten 10 % leichter). Logik in `src/coach/progression.ts`. Tippt man auf eine Übung, zeigt eine **Muskelkarte** (vorne/hinten) die Haupt- und Hilfsmuskeln.
 
 Einsteiger werden auf Belastung 3 begrenzt. „Programm übernehmen“ legt je Trainingstag einen Plan an, setzt Wochen-, Schritt- und Ernährungsziele. Die Regeln stehen in `src/coach/generator.ts`, die Spezifikation in `docs/MASTERPROMPT.md`.
 
@@ -60,13 +64,18 @@ Unter **Mehr → Fortschritt**: Einträge mit bis zu 3 Fotos (vorne/seitlich/hin
 
 Unten in der Leiste (anstelle von „Freunde“) lebt **Kettli**, ein kleines Kettlebell-Wesen. Sein Level steht wie das Gewicht einer Kettlebell auf dem Bauch („12 kg“).
 
-- **Tagesaufgaben:** Schrittziel erreichen, ein Workout absolvieren (mit mindestens einem Satz), Kalorienziel einhalten (90–105 % des Ziels) und als Bonus „alle drei geschafft“. Belohnungen werden per Tipp abgeholt, jede genau einmal pro Tag.
+- **Tagesaufgaben:** Schrittziel erreichen, ein Workout absolvieren (mit mindestens einem Satz), Kalorienziel einhalten (90–105 % des Ziels) und als Bonus „alle drei geschafft“. An Trainingstagen heißt die Workout-Aufgabe nach dem Plan des Tages, an Ruhetagen „aktiv erholen“. Belohnungen werden per Tipp abgeholt, jede genau einmal pro Tag. Wer es nicht ganz geschafft hat, aber alles gegeben hat, bekommt mit **„Alles gegeben“** die halbe Belohnung (zählt nicht für den Bonus).
+- **Freunde einladen:** Jeder hat einen Freundes-Code. Beim ersten Teilen gibt es 50 Gains und das „Freundes-Herz“, wer einen Code einlöst, bekommt ebenfalls 50 Gains (einmal; ohne Server wird nur das Format geprüft).
 - **Level & Entwicklung:** XP lassen Kettli steigen (Level 2 nach 100 XP, danach je +20 XP mehr). Ab Level 5 Junior (Arme), ab 10 Athlet (Muskeln), ab 20 Legende (goldene Aura). Jedes Level gibt 20 Gains.
 - **Währung „Gains“** (Hantelscheibe): pro Aufgabe 10–25, dazu ein Serienbonus von bis zu +10 pro Tag in Folge. Im **Shop** gibt es Farben, Accessoires (Stirnband, Cap, Brille, Kopfhörer, Medaille, Krone) und Hintergründe; manche erst ab einem Level.
 - **Stimmung:** Kettli freut sich über erledigte Aufgaben, wird müde bei Pausen und vermisst dich nach mehreren Tagen; bestraft wird nie. Antippen lässt ihn springen und sprechen.
 - Fortschritt ist im JSON-Backup enthalten. Der Freunde-Bereich ist im Code erhalten und lässt sich in `src/config/features.ts` wieder einschalten.
 
 ## Startseite anpassen
+
+Oben zeigt ein Wochenstreifen geplante, erledigte und verpasste Tage; die Karte **„Heute“** zeigt den Plan des Tages mit Start-Knopf und einen Tagesspruch. Fehlt das Gewicht, erscheint ein Eingabefeld direkt auf der Startseite.
+
+**Motivationssprüche:** unter Einstellungen täglich zu einer gewählten Uhrzeit. In der App als echte Benachrichtigung (lokal geplant), im Browser beim nächsten Öffnen nach der Uhrzeit.
 
 Die Startseite besteht aus Widgets: Workout starten, Schnellzugriffe, Training, Ernährung, Aktivität, Körper, Trainingsfortschritt, Letztes Workout und Bestleistungen. Über das Regler-Symbol oben rechts („Startseite anpassen“) lassen sie sich per Ziehen oder mit den Pfeilen verschieben, mit ✕ entfernen und über „Widget hinzufügen“ wieder einfügen. Mit ⤡/⤢ wird jede Kachel klein (halbe Breite, kompakte Ansicht) oder groß (ganze Breite). „Standard wiederherstellen“ setzt Reihenfolge und Größen zurück. Jede Änderung wird sofort gespeichert. Die Trainingspläne stehen nicht mehr auf der Startseite, sondern auf der Seite **Training**, mit Vorschau der Übungen, „Neuer Plan“ und „Verwalten“.
 

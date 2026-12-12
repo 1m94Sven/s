@@ -106,6 +106,6 @@ export async function swapProgramExercise(dayIndex: number, exIndex: number, new
 /* ---------------- questionnaire draft (saved on every answer and when the app is left) ---------------- */
 
 export const DRAFT_KEY = 'heben-coach-draft';
-export type CoachDraft = Partial<CoachAnswers> & { step: number };
+export type CoachDraft = Partial<CoachAnswers> & { step: number; /** detail mode with extra questions */ detail?: boolean };
 export const loadCoachDraft = () => readDraft<CoachDraft>(DRAFT_KEY);
 export const saveCoachDraft = (d: CoachDraft) => writeDraft(DRAFT_KEY, d);

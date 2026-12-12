@@ -1,0 +1,216 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import clsx from 'clsx';
+import { Check, ChevronRight, Moon, Play, Quote, Scale, Sparkles } from 'lucide-react';
+import { db } from '@/db/db';
+import { startWorkout } from '@/db/repo/workouts';
+import { saveManualMetric } from '@/health/repo';
+import type { ProgramResult } from '@/coach/types';
+import { WEEKDAY_SHORT } from '@/coach/repo';
+import { useExerciseMap, useExerciseName, useSettings } from '@/hooks/useData';
+import { useLatestWeight } from '@/components/nutrition/shared';
+import { useFeedback } from '@/components/ui/Feedback';
+import { unlockAudio } from '@/services/feedback';
+import { lineFor } from '@/motivation/notify';
+import { dayKey } from '@/lib/day';
+import { parseDecimal, unitToKg } from '@/lib/units';
+
+const weekdayOf = (d: Date) => (d.getDay() + 6) % 7; // 0 = Monday
+
+function useProgram() {
+  return useLiveQuery(async () => {
+    const p = await db.programs.get('current');
+    return p ? { result: p.result as ProgramResult, planIds: p.planIds, createdAt: p.createdAt } : null;
+  }, []);
+}
+
+/** completed workouts of the current week (Mon–Sun), per weekday */
+function useWeekTrained() {
+  return useLiveQuery(async () => {
+    const now = new Date();
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - weekdayOf(now));
+    const ws = await db.workouts.where('startedAt').aboveOrEqual(monday.getTime()).filter((w) => w.status === 'completed' && w.totalSets > 0).toArray();
+    const days = new Set(ws.map((w) => weekdayOf(new Date(w.startedAt))));
+    return days;
+  }, []);
+}
+
+/** Mo–So strip: filled = trained, ring = planned, today highlighted */
+export function WeekStrip() {
+  const program = useProgram();
+  const trained = useWeekTrained();
+  const now = new Date();
+  const today = weekdayOf(now);
+  // days before the programme existed are not "missed"
+  const daysSince = program ? Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(program.createdAt).setHours(0, 0, 0, 0)) / 86_400_000) : 0;
+  const since = today - daysSince; // weekday index (this week) on which the programme was created
+  const planned = useMemo(() => new Set(program?.result.days.map((d) => d.weekday) ?? []), [program]);
+  if (!trained) return <div className="mb-4 h-[52px]" />;
+  return (
+    <div className="mb-4 grid grid-cols-7 gap-1" role="list" aria-label="Diese Woche" data-testid="week-strip">
+      {WEEKDAY_SHORT.map((label, i) => {
+        const done = trained.has(i);
+        const plan = planned.has(i);
+        const missed = plan && !done && i < today && i >= since;
+        return (
+          <div
+            key={label}
+            role="listitem"
+            aria-label={`${label}: ${done ? 'trainiert' : plan ? (missed ? 'geplant, verpasst' : 'geplant') : 'frei'}${i === today ? ' (heute)' : ''}`}
+            className={clsx('flex flex-col items-center gap-1 rounded-2xl py-1.5', i === today && 'bg-surface shadow-[var(--shadow)]')}
+          >
+            <span className={clsx('text-[10.5px] font-semibold', i === today ? 'text-fg' : 'text-subtle')}>{label}</span>
+            <span
+              className={clsx(
+                'grid h-7 w-7 place-items-center rounded-full transition-colors',
+                done ? 'bg-area-train text-white' : plan ? (missed ? 'ring-2 ring-line' : 'ring-2 ring-area-train/60') : 'bg-elevated',
+              )}
+            >
+              {done ? <Check size={14} strokeWidth={3} /> : plan ? <span className={clsx('h-1.5 w-1.5 rounded-full', missed ? 'bg-subtle' : 'bg-area-train')} /> : null}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The big card on top: today's plan day, rest day or a plain start – plus the line of the day. */
+export function TodayHero() {
+  const nav = useNavigate();
+  const { toast } = useFeedback();
+  const program = useProgram();
+  const trained = useWeekTrained();
+  const exMap = useExerciseMap();
+  const name = useExerciseName();
+  const line = useLiveQuery(() => lineFor(), []);
+  const [busy, setBusy] = useState(false);
+  if (program === undefined || trained === undefined) return <div className="card h-[188px] animate-pulse" />;
+
+  const wd = weekdayOf(new Date());
+  const di = program ? program.result.days.findIndex((d) => d.weekday === wd) : -1;
+  const day = di >= 0 ? program!.result.days[di] : null;
+  const doneToday = trained.has(wd);
+
+  const start = async (planId?: string) => {
+    setBusy(true);
+    unlockAudio();
+    try {
+      if (planId && !(await db.plans.get(planId))) {
+        toast('Der Plan zu diesem Tag wurde gelöscht – erstelle das Programm neu.', 'error');
+        return;
+      }
+      await startWorkout(planId ? { planId } : {});
+      nav('/workout');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const kind = !program ? 'free' : day ? 'train' : 'rest';
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-surface p-5" style={{ boxShadow: 'var(--shadow)' }} data-testid="today-hero" data-kind={kind}>
+      <div aria-hidden className="drift pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-area-train/20 blur-3xl" />
+      <div className="relative">
+        <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-area-train">
+          {kind === 'rest' ? <Moon size={13} /> : doneToday ? <Check size={13} /> : <Sparkles size={13} />}
+          {kind === 'train' ? (doneToday ? 'Heute erledigt' : 'Heute in deinem Plan') : kind === 'rest' ? 'Ruhetag' : doneToday ? 'Heute trainiert' : 'Bereit?'}
+        </div>
+        <h2 className="mt-1 text-[22px] font-bold leading-tight tracking-[-0.02em]">
+          {kind === 'train' ? day!.name : kind === 'rest' ? 'Erholen & wachsen' : doneToday ? 'Stark gemacht!' : 'Zeit für ein Workout'}
+        </h2>
+        {kind === 'train' && (
+          <p className="mt-1 text-[12.5px] text-muted">
+            {day!.exercises.length} Übungen · ca. {day!.estMinutes} Min. ·{' '}
+            {day!.exercises
+              .slice(0, 3)
+              .map((e) => name(exMap.get(e.exerciseId)))
+              .join(', ')}
+            {day!.exercises.length > 3 ? ' …' : ''}
+          </p>
+        )}
+        {kind === 'rest' && <p className="mt-1 text-[12.5px] text-muted">Heute wachsen die Muskeln. Ein Spaziergang und genug Protein reichen völlig.</p>}
+        {kind === 'free' && !doneToday && <p className="mt-1 text-[12.5px] text-muted">Starte frei – oder lass dir in 2 Minuten einen Plan erstellen, der genau zu dir passt.</p>}
+
+        <div className="mt-4 flex gap-2">
+          {kind === 'train' && !doneToday ? (
+            <button onClick={() => void start(program!.planIds[di])} disabled={busy} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-accent text-[14px] font-semibold text-accent-fg transition active:scale-[.98] disabled:opacity-60">
+              <Play size={17} fill="currentColor" /> {day!.name} starten
+            </button>
+          ) : (
+            <button
+              onClick={() => void start()}
+              disabled={busy}
+              className={clsx(
+                'flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition active:scale-[.98] disabled:opacity-60',
+                kind === 'free' && !doneToday ? 'bg-accent text-accent-fg' : 'bg-elevated text-fg',
+              )}
+            >
+              <Play size={17} fill="currentColor" /> {kind === 'rest' ? 'Trotzdem trainieren' : doneToday ? 'Noch eine Einheit' : 'Workout starten'}
+            </button>
+          )}
+          {kind === 'free' ? (
+            <Link to="/coach" className="flex h-12 items-center gap-1 rounded-full bg-elevated px-4 text-[13px] font-semibold">
+              <Sparkles size={15} className="text-area-train" /> Plan
+            </Link>
+          ) : (
+            <Link to="/program" aria-label="Programm ansehen" className="grid h-12 w-12 place-items-center rounded-full bg-elevated">
+              <ChevronRight size={18} />
+            </Link>
+          )}
+        </div>
+
+        {line && (
+          <p className="mt-4 flex gap-2 border-t border-line/70 pt-3 text-[12.5px] italic leading-snug text-muted" data-testid="daily-line">
+            <Quote size={14} className="mt-0.5 shrink-0 text-subtle" /> {line}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Shown when no body weight is known – calories, protein and plans need it. */
+export function WeightMissingCard() {
+  const weight = useLatestWeight();
+  const settings = useSettings();
+  const { toast } = useFeedback();
+  const [v, setV] = useState('');
+  if (weight.kg != null) return null;
+  const save = async () => {
+    const n = parseDecimal(v);
+    const kg = n == null ? null : unitToKg(n, settings.unit);
+    if (kg == null || kg < 30 || kg > 300) return toast('Bitte ein gültiges Gewicht eingeben', 'error');
+    await saveManualMetric('weight_kg', dayKey(), Math.round(kg * 10) / 10);
+    toast('Gewicht gespeichert – Kalorien und Ziele passen jetzt', 'success');
+  };
+  return (
+    <section className="mb-3 rounded-3xl bg-area-body/10 p-4 ring-2 ring-area-body/50" data-testid="weight-missing">
+      <div className="flex items-start gap-3">
+        <span className="chip chip-body h-9 w-9 shrink-0">
+          <Scale size={17} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-semibold">Dein Gewicht fehlt noch</div>
+          <p className="text-[12px] text-muted">Ohne Gewicht stimmen Kalorien, Protein und Trainingsplan nicht.</p>
+        </div>
+      </div>
+      <form
+        className="mt-3 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <div className="relative flex-1">
+          <input className="field num h-11 pr-12" inputMode="decimal" placeholder="z. B. 75" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Körpergewicht" />
+          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-subtle">{settings.unit}</span>
+        </div>
+        <button type="submit" className="h-11 rounded-full bg-area-body px-5 text-[13.5px] font-semibold text-white active:scale-95">
+          Speichern
+        </button>
+      </form>
+    </section>
+  );
+}

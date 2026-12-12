@@ -44,7 +44,11 @@ log('welcome → body step');
 
 // required fields block "Weiter"
 await next();
-await page.getByText('Bitte ergänze die markierten Angaben.').waitFor();
+await page.getByText('Bitte trage dein Gewicht ein – es ist Pflicht.').waitFor();
+// the weight field is highlighted, marked as required and gets the focus
+await page.getByTestId('weight-card').getByText('Pflicht').waitFor();
+if ((await page.getByLabel('Aktuelles Körpergewicht').getAttribute('aria-required')) !== 'true') throw new Error('weight not marked as required');
+await page.waitForFunction(() => document.activeElement?.getAttribute('aria-invalid') === 'true');
 await page.getByRole('radio', { name: 'Männlich' }).click();
 await page.getByLabel('Alter').fill('24');
 await page.getByLabel('Größe').fill('182');

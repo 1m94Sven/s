@@ -423,6 +423,12 @@ export interface PetState {
   streak: number;
   /** local day of the last claimed quest */
   lastActiveDay: string | null;
+  /** own invite code (created on first use) */
+  inviteCode?: string;
+  /** when the invite gift was received (sharing the code, once) */
+  invitedAt?: number | null;
+  /** friend's code that was redeemed (once) */
+  redeemedCode?: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -435,6 +441,8 @@ export interface QuestClaim {
   xp: number;
   coins: number;
   claimedAt: number;
+  /** claimed with "Ich habe alles gegeben" (half reward, does not count for the bonus) */
+  partial?: boolean;
 }
 
 /* ======================================================================

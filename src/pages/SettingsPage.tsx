@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Compass, Database, HeartPulse, Download, FileJson, FileSpreadsheet, Info, Moon, RotateCcw, Smartphone, Timer, Trash2, Upload, User } from 'lucide-react';
+import { Bell, Compass, Quote, Database, HeartPulse, Download, FileJson, FileSpreadsheet, Info, Moon, RotateCcw, Smartphone, Timer, Trash2, Upload, User } from 'lucide-react';
 import { updateSettings } from '@/db/repo/settings';
 import { downloadText, exportCSV, exportJSON, exportNutritionCSV, importJSON, wipeAllData } from '@/db/repo/backup';
 import { restoreStandardExercises } from '@/db/init';
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { useFeedback } from '@/components/ui/Feedback';
 import { REST_PRESETS } from '@/components/workout/TimerPanel';
 import { formatClock } from '@/lib/time';
+import { getMotivation, permission as pushPermission, setMotivation, showNow, type PushPermission } from '@/motivation/notify';
 import { notificationsSupported, playRestDone, requestNotifications, unlockAudio } from '@/services/feedback';
 
 export default function SettingsPage() {
@@ -189,6 +190,8 @@ export default function SettingsPage() {
         </Row>
       </Group>
 
+      <MotivationGroup />
+
       <Group title="Daten" icon={<Database size={16} />}>
         <div className="px-3.5 py-2.5">
           <div className="text-[13.5px] font-semibold">Exportieren</div>
@@ -289,6 +292,55 @@ export default function SettingsPage() {
         </div>
       </Group>
     </div>
+  );
+}
+
+const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+/** Daily motivational push message */
+function MotivationGroup() {
+  const { toast } = useFeedback();
+  const [m, setM] = useState(getMotivation);
+  const [perm, setPerm] = useState<PushPermission | null>(null);
+  useEffect(() => {
+    void pushPermission().then(setPerm).catch(() => setPerm('unsupported'));
+  }, []);
+  const save = async (next: typeof m) => {
+    setM(next);
+    const p = await setMotivation(next).catch(() => 'unsupported' as const);
+    setPerm(p);
+    if (next.enabled && p === 'denied') toast('Benachrichtigungen sind blockiert – bitte in den Geräte-Einstellungen erlauben.', 'error');
+  };
+  return (
+    <Group title="Motivation" icon={<Quote size={16} />}>
+      <ToggleRow label="Täglicher Motivationsspruch" hint="Als Push-Nachricht zur gewählten Uhrzeit" checked={m.enabled} onChange={(v) => void save({ ...m, enabled: v })} />
+      {m.enabled && (
+        <>
+          <Row label="Uhrzeit" hint={perm === 'unsupported' ? 'Benachrichtigungen werden hier nicht unterstützt' : perm === 'denied' ? 'Blockiert – in den Geräte-Einstellungen erlauben' : undefined}>
+            <input
+              type="time"
+              className="field w-28 py-2 text-center"
+              value={hhmm(m.time)}
+              aria-label="Uhrzeit für den Motivationsspruch"
+              onChange={(e) => {
+                const [h, mi] = e.target.value.split(':').map(Number);
+                if (Number.isFinite(h) && Number.isFinite(mi)) void save({ ...m, time: h * 60 + mi });
+              }}
+            />
+          </Row>
+          <Row label="Test-Nachricht" hint="Zeigt den heutigen Spruch sofort">
+            <Button size="sm" onClick={async () => toast((await showNow()) ? 'Gesendet' : 'Nicht möglich – Benachrichtigungen erlauben', 'info')}>
+              Senden
+            </Button>
+          </Row>
+          {!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() && (
+            <p className="px-3.5 pb-3 text-[11.5px] leading-relaxed text-subtle">
+              Im Browser kann eine geschlossene App keine Nachrichten planen. Der Spruch erscheint dann beim ersten Öffnen nach der Uhrzeit. In der Handy-App kommt er pünktlich.
+            </p>
+          )}
+        </>
+      )}
+    </Group>
   );
 }
 

@@ -58,7 +58,18 @@ export const questDef = (id: QuestId) => QUESTS.find((q) => q.id === id)!;
 export const KCAL_MIN = 0.9;
 export const KCAL_MAX = 1.05;
 
+/** Share of the reward for "Ich habe alles gegeben" (quest tried but not reached). */
+export const PARTIAL_SHARE = 0.5;
+export const partialReward = (q: { xp: number; coins: number }) => ({ xp: Math.round(q.xp * PARTIAL_SHARE), coins: Math.round(q.coins * PARTIAL_SHARE) });
+
+/** What the training plan (coach programme) says about today. */
+export type PlanToday = { kind: 'train'; name: string } | { kind: 'rest' } | null;
+
 export interface QuestInputs {
+  /** today's entry of the training plan – the workout quest follows it */
+  plan?: PlanToday;
+  /** quests claimed with "alles gegeben" (half reward) */
+  partial?: QuestId[];
   steps: number | null;
   stepGoal: number;
   workoutsToday: number;
@@ -77,26 +88,42 @@ export interface QuestStatus {
   detail: string;
   xp: number;
   coins: number;
+  /** claimed with "Ich habe alles gegeben" (half reward) */
+  partial: boolean;
+  /** "Ich habe alles gegeben" is offered (main quest, not done, not claimed) */
+  canGiveAll: boolean;
 }
 
 const fmt = (n: number) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format(n);
 
 export function questStatus(i: QuestInputs): QuestStatus[] {
-  const base = (id: QuestId) => ({ ...questDef(id), claimed: i.claimed.includes(id) });
+  const partial = i.partial ?? [];
+  const base = (id: QuestId) => ({ ...questDef(id), claimed: i.claimed.includes(id), partial: partial.includes(id) });
+  const finish = <T extends Omit<QuestStatus, 'canGiveAll'>>(q: T): QuestStatus => ({ ...q, canGiveAll: q.id !== 'bonus' && !q.done && !q.claimed });
   const steps = i.steps ?? 0;
-  const s = { ...base('steps'), progress: Math.min(1, steps / Math.max(1, i.stepGoal)), done: steps >= i.stepGoal, detail: `${fmt(steps)} / ${fmt(i.stepGoal)} Schritte` };
-  const w = { ...base('workout'), progress: i.workoutsToday > 0 ? 1 : 0, done: i.workoutsToday > 0, detail: i.workoutsToday > 0 ? 'Erledigt – stark!' : 'Noch kein Workout heute' };
+  const s = finish({ ...base('steps'), progress: Math.min(1, steps / Math.max(1, i.stepGoal)), done: steps >= i.stepGoal, detail: `${fmt(steps)} / ${fmt(i.stepGoal)} Schritte` });
+  let w: QuestStatus;
+  if (i.plan?.kind === 'rest') {
+    // rest day in the plan: active recovery instead of a workout
+    const goal = Math.round(i.stepGoal * 0.6);
+    const done = i.workoutsToday > 0 || steps >= goal;
+    w = finish({ ...base('workout'), title: 'Ruhetag: aktiv erholen', progress: done ? 1 : Math.min(1, steps / Math.max(1, goal)), done, detail: done ? 'Erholt – morgen geht’s weiter!' : `Lockerer Spaziergang: ${fmt(steps)} / ${fmt(goal)} Schritte` });
+  } else if (i.plan?.kind === 'train') {
+    const done = i.workoutsToday > 0;
+    w = finish({ ...base('workout'), title: `Plan: ${i.plan.name}`, progress: done ? 1 : 0, done, detail: done ? 'Plan-Einheit erledigt – stark!' : `Heute steht „${i.plan.name}“ in deinem Plan` });
+  } else w = finish({ ...base('workout'), progress: i.workoutsToday > 0 ? 1 : 0, done: i.workoutsToday > 0, detail: i.workoutsToday > 0 ? 'Erledigt – stark!' : 'Noch kein Workout heute' });
   let k: QuestStatus;
-  if (i.kcalTarget == null) k = { ...base('kcal'), progress: 0, done: false, detail: 'Ernährungsprofil ausfüllen, um ein Ziel zu bekommen' };
+  if (i.kcalTarget == null) k = finish({ ...base('kcal'), progress: 0, done: false, detail: 'Ernährungsprofil ausfüllen, um ein Ziel zu bekommen' });
   else {
     const r = i.kcal / i.kcalTarget;
     const done = r >= KCAL_MIN && r <= KCAL_MAX;
     const detail = r > KCAL_MAX ? `${fmt(i.kcal)} kcal – über dem Ziel` : `${fmt(i.kcal)} / ${fmt(i.kcalTarget)} kcal${done ? '' : ` (ab ${fmt(i.kcalTarget * KCAL_MIN)})`}`;
-    k = { ...base('kcal'), progress: Math.min(1, r / KCAL_MIN), done, detail };
+    k = finish({ ...base('kcal'), progress: Math.min(1, r / KCAL_MIN), done, detail });
   }
   const mains = [s, w, k];
-  const claimedMains = mains.filter((q) => q.claimed).length;
-  const bonus = { ...base('bonus'), progress: claimedMains / 3, done: claimedMains === 3, detail: `${claimedMains} / 3 Aufgaben abgeholt` };
+  // the bonus needs all three really reached – "alles gegeben" does not count
+  const full = mains.filter((q) => q.claimed && !q.partial).length;
+  const bonus = finish({ ...base('bonus'), progress: full / 3, done: full === 3, detail: `${full} / 3 Aufgaben voll geschafft` });
   return [s, w, k, bonus];
 }
 
@@ -144,6 +171,8 @@ export interface ShopItem {
   minLevel?: number;
   /** skin colours: light, dark, belly */
   colors?: [string, string, string];
+  /** not for sale – a gift (e.g. for inviting friends) */
+  gift?: 'invite';
 }
 
 export const ITEMS: ShopItem[] = [
@@ -163,6 +192,7 @@ export const ITEMS: ShopItem[] = [
   { id: 'acc-headphones', kind: 'accessory', name: 'Kopfhörer', price: 150 },
   { id: 'acc-medal', kind: 'accessory', name: 'Medaille', price: 200, minLevel: 5 },
   { id: 'acc-crown', kind: 'accessory', name: 'Krone', price: 500, minLevel: 15 },
+  { id: 'acc-friends', kind: 'accessory', name: 'Freundes-Herz', price: 0, gift: 'invite' },
   // backgrounds
   { id: 'bg-none', kind: 'background', name: 'Schlicht', price: 0 },
   { id: 'bg-gym', kind: 'background', name: 'Gym', price: 100 },
@@ -172,16 +202,41 @@ export const ITEMS: ShopItem[] = [
 ];
 
 export const itemById = (id: string) => ITEMS.find((i) => i.id === id);
-export const FREE_ITEMS = ITEMS.filter((i) => i.price === 0).map((i) => i.id);
+export const FREE_ITEMS = ITEMS.filter((i) => i.price === 0 && !i.gift).map((i) => i.id);
 export const DEFAULT_EQUIPPED = { skin: 'skin-classic', accessory: 'acc-none', background: 'bg-none' } as const;
 
 export type BuyCheck = { ok: true } | { ok: false; reason: string };
 
 export function canBuy(item: ShopItem, coins: number, level: number, owned: string[]): BuyCheck {
   if (owned.includes(item.id)) return { ok: false, reason: 'Schon gekauft' };
+  if (item.gift === 'invite') return { ok: false, reason: 'Geschenk fürs Einladen von Freunden' };
   if (item.minLevel && level < item.minLevel) return { ok: false, reason: `Ab Level ${item.minLevel}` };
   if (coins < item.price) return { ok: false, reason: `Dir fehlen ${item.price - coins} ${CURRENCY}` };
   return { ok: true };
 }
 
 export const DEFAULT_PET_NAME = 'Kettli';
+
+/* ---------------- invite friends ---------------- */
+
+/** Gains for sharing your invite (once) and for redeeming a friend's code (once). */
+export const INVITE_GIFT = 50;
+export const REDEEM_GIFT = 50;
+
+// no 0/O, 1/I/L – easy to read aloud
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const check = (body: string) => ALPHABET[[...body].reduce((t, c, i) => t + ALPHABET.indexOf(c) * (i + 3), 0) % ALPHABET.length];
+
+/** 6-character code: 5 random characters + 1 check character (catches typos). */
+export function makeInviteCode(rand: () => number = Math.random): string {
+  let body = '';
+  for (let i = 0; i < 5; i++) body += ALPHABET[Math.floor(rand() * ALPHABET.length)];
+  return body + check(body);
+}
+
+export const normalizeCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+export function isValidInviteCode(raw: string): boolean {
+  const c = normalizeCode(raw);
+  return c.length === 6 && [...c].every((x) => ALPHABET.includes(x)) && check(c.slice(0, 5)) === c[5];
+}

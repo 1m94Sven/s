@@ -150,6 +150,12 @@ export function Kettli({
               <path d="M145 141 l2.2 4.6 5 .6 -3.7 3.4 1 5 -4.5 -2.5 -4.5 2.5 1 -5 -3.7 -3.4 5 -.6z" fill="#fff" opacity="0.9" />
             </g>
           )}
+          {accessory === 'acc-friends' && (
+            <g>
+              <path d="M62 158 c-7 -6 -14 -10 -14 -17 a6.5 6.5 0 0 1 14 -2 a6.5 6.5 0 0 1 14 2 c0 7 -7 11 -14 17z" fill="#FF5C9A" stroke="#E6338A" strokeWidth="2" strokeLinejoin="round" />
+              <path d="M55 138 q3 -3 6 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.8" />
+            </g>
+          )}
           {accessory === 'acc-crown' && (
             <g>
               <path d="M78 46 L84 22 L94 36 L100 16 L106 36 L116 22 L122 46 Z" fill="#F7C63A" stroke="#D99A12" strokeWidth="2.5" strokeLinejoin="round" />

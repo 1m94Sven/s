@@ -17,6 +17,7 @@ import {
   RotateCcw,
   StickyNote,
   Trash2,
+  TrendingUp,
 } from 'lucide-react';
 import { db } from '@/db/db';
 import type { Workout, WorkoutExercise, WorkoutSet } from '@/db/types';
@@ -47,6 +48,9 @@ import { Badge } from '@/components/ui/Chip';
 import { SetRow, prevLabel, type Suggestion } from './SetRow';
 import { RestPicker } from './TimerPanel';
 import { SwapSheet } from '@/components/exercises/SwapSheet';
+import { ExerciseInfoSheet } from '@/components/exercises/ExerciseInfoSheet';
+import { adviseNext } from '@/coach/progression';
+import { fmtWeight } from '@/lib/units';
 
 interface Props {
   workout: Workout;
@@ -71,17 +75,28 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
   const [restPicker, setRestPicker] = useState(false);
   const [showOneOff, setShowOneOff] = useState(!!we.note);
   const [swap, setSwap] = useState(false);
+  const [info, setInfo] = useState(false);
 
   const ordered = useMemo(() => [...sets].sort((a, b) => a.order - b.order), [sets]);
   const lastSets = last?.sets ?? [];
   const doneCount = ordered.filter((s) => s.completed).length;
   const volume = sumVolume(ordered);
 
-  /** Suggestion per row: same set of last workout, otherwise previous row of today */
+  /** Progression advice for today (needs a target range, e.g. from a plan) */
+  const advice = useMemo(
+    () => (we.targetReps && last !== undefined ? adviseNext({ exerciseId: we.exerciseId, target: we.targetReps, tracking, last: lastSets, fmt: (kg) => fmtWeight(kg, settings.unit) }) : null),
+    [we.targetReps, we.exerciseId, tracking, last, lastSets, settings.unit],
+  );
+
+  /** Suggestion per row: the progression target, else same set of last workout, else previous row of today */
   const suggestions = useMemo(() => {
     const out: Suggestion[] = [];
     ordered.forEach((s, i) => {
-      const p = lastSets[i];
+      const p0 = lastSets[i];
+      const p =
+        advice && advice.kind !== 'first' && s.kind !== 'warmup'
+          ? { weight: advice.weight ?? p0?.weight ?? null, reps: tracking === 'duration' ? null : advice.reps, holdSec: tracking === 'duration' ? advice.reps : null }
+          : p0;
       const before = ordered[i - 1];
       const prevRow = before ? { weight: before.weight ?? out[i - 1]?.weight ?? null, reps: before.reps ?? out[i - 1]?.reps ?? null, holdSec: before.holdSec ?? out[i - 1]?.holdSec ?? null } : null;
       out.push({
@@ -92,7 +107,7 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
       void s;
     });
     return out;
-  }, [ordered, lastSets]);
+  }, [ordered, lastSets, advice, tracking]);
 
   const applyLast = async () => {
     const open = ordered.filter((s) => !s.completed);
@@ -121,7 +136,9 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
     <section id={`we-${we.id}`} className="card scroll-mt-40 p-3 sm:p-4 animate-rise" aria-label={name(we.snapshot)}>
       {/* Header */}
       <div className="flex items-start gap-3 px-1">
-        <MuscleIcon muscle={we.snapshot.muscleGroup} size={42} />
+        <button onClick={() => setInfo(true)} aria-label={`${name(we.snapshot)}: Muskeln ansehen`} className="shrink-0 rounded-xl transition active:scale-95">
+          <MuscleIcon muscle={we.snapshot.muscleGroup} size={42} />
+        </button>
         <div className="min-w-0 flex-1 pt-0.5">
           <h3 className="truncate text-[15.5px] font-bold leading-tight tracking-tight">{name(we.snapshot)}</h3>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted">
@@ -156,6 +173,19 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
           label="Workout-Notiz"
           tone="plain"
         />
+      )}
+
+      {/* Progression: how to increase today */}
+      {advice && ordered.some((x) => !x.completed) && (
+        <div className="mx-1 mt-2.5 flex gap-2.5 rounded-xl bg-area-train/10 px-3 py-2.5" data-testid="progression-advice">
+          <TrendingUp size={16} className="mt-0.5 shrink-0 text-area-train" />
+          <div className="min-w-0 flex-1">
+            <div className="text-[12.5px] font-bold">
+              Heute: <span className="num">{advice.title}</span>
+            </div>
+            <p className="mt-0.5 text-[11.5px] leading-snug text-muted">{advice.text}</p>
+          </div>
+        </div>
       )}
 
       {/* Last workout */}
@@ -329,6 +359,7 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
           </MenuList>
         )}
       </Sheet>
+      <ExerciseInfoSheet exerciseId={info ? we.exerciseId : null} onClose={() => setInfo(false)} />
     </section>
   );
 }

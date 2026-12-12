@@ -29,6 +29,13 @@ initDatabase()
     void requestPersistentStorage();
     // inside the iOS/Android app: connect Apple Health / Health Connect (no-op in the browser)
     void import('./health/capacitorBridge').then((m) => m.installNativeHealthBridge()).catch(() => {});
+    // daily motivational message: (re)plan in the app, show once per day in the browser
+    void import('./motivation/notify')
+      .then(async (m) => {
+        await m.syncMotivation();
+        await m.maybeShowWebMotivation();
+      })
+      .catch(() => {});
   })
   .catch((e) => {
     console.error(e);

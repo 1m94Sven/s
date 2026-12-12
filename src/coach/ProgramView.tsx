@@ -1,10 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { getLastPerformance } from '@/db/repo/workouts';
+import { adviseNext, type LastSet } from './progression';
 import clsx from 'clsx';
 import { ChevronDown, Droplets, Flame, HeartPulse, Info, Moon, Play, Repeat, Timer, TrendingUp } from 'lucide-react';
 import { useExerciseMap, useExerciseName } from '@/hooks/useData';
 import { Segmented } from '@/components/ui/Segmented';
 import { formatClock } from '@/lib/time';
-import { fmtNumber } from '@/lib/units';
+import { fmtNumber, fmtWeight } from '@/lib/units';
+import { useSettings } from '@/hooks/useData';
+import { ExerciseInfoSheet } from '@/components/exercises/ExerciseInfoSheet';
 import { INTENSITY_LABEL } from './generator';
 import { WEEKDAY_LONG } from './repo';
 import type { ProgramResult } from './types';
@@ -72,6 +77,18 @@ function Why({ items }: { items: string[] }) {
 function TrainingTab({ r, onSwap, onStart, startDisabled }: { r: ProgramResult; onSwap?: (d: number, e: number, id: string) => void; onStart?: (d: number) => void; startDisabled?: boolean }) {
   const exMap = useExerciseMap();
   const name = useExerciseName();
+  const settings = useSettings();
+  const [info, setInfo] = useState<string | null>(null);
+  const ids = useMemo(() => [...new Set(r.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))], [r]);
+  // last performance per exercise → concrete "next time" weight
+  const lastById = useLiveQuery(async () => {
+    const out: Record<string, LastSet[]> = {};
+    for (const id of ids) {
+      const l = await getLastPerformance(id);
+      if (l) out[id] = l.sets;
+    }
+    return out;
+  }, [ids.join()]);
   const maxSets = Math.max(1, ...r.weeklySets.map((w) => w.sets));
   // wait for the exercise names (avoids a flash of "Unbekannte Übung")
   if (!exMap.size) return <div className="card h-40 animate-pulse" />;
@@ -111,11 +128,23 @@ function TrainingTab({ r, onSwap, onStart, startDisabled }: { r: ProgramResult; 
                 <li key={`${e.exerciseId}-${ei}`} className="flex items-center gap-2 py-2">
                   <span className="num w-5 shrink-0 text-center text-[11px] font-bold text-subtle">{ei + 1}</span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13.5px] font-semibold">{name(exMap.get(e.exerciseId))}</div>
+                    <button onClick={() => setInfo(e.exerciseId)} className="block max-w-full truncate text-left text-[13.5px] font-semibold underline decoration-line decoration-dotted underline-offset-4" aria-label={`${name(exMap.get(e.exerciseId))} ansehen`}>
+                      {name(exMap.get(e.exerciseId))}
+                    </button>
                     <div className="num text-[11.5px] text-muted">
                       {e.sets} × {e.reps} · RIR {e.rir} · Pause {formatClock(e.restSec * 1000)}
-                      {e.suggestedKg != null && <span className="font-semibold text-fg"> · Start {fmtNumber(e.suggestedKg, 1)} kg</span>}
+                      {e.suggestedKg != null && !lastById?.[e.exerciseId] && <span className="font-semibold text-fg"> · Start {fmtNumber(e.suggestedKg, 1)} kg</span>}
                     </div>
+                    {(() => {
+                      const last = lastById?.[e.exerciseId];
+                      const tracking = exMap.get(e.exerciseId)?.trackingType ?? 'weight_reps';
+                      const a = last ? adviseNext({ exerciseId: e.exerciseId, target: e.reps, tracking, last, fmt: (kg) => fmtWeight(kg, settings.unit) }) : null;
+                      return a ? (
+                        <div className="mt-0.5 flex items-center gap-1 text-[11.5px] font-semibold text-area-train" data-testid="next-target">
+                          <TrendingUp size={12} className="shrink-0" /> <span className="num truncate">Nächstes Mal: {a.title}</span>
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
                   {onSwap && <SwapButton label={name(exMap.get(e.exerciseId))} onClick={() => onSwap(di, ei, e.exerciseId)} />}
                 </li>
@@ -152,6 +181,7 @@ function TrainingTab({ r, onSwap, onStart, startDisabled }: { r: ProgramResult; 
           ))}
         </ul>
       </div>
+      <ExerciseInfoSheet exerciseId={info} onClose={() => setInfo(null)} />
     </div>
   );
 }

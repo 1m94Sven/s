@@ -47,6 +47,7 @@ import { useFlip } from '@/hooks/useFlip';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { DuelBanner } from '@/components/social/DuelBanner';
 import { PetWidget } from '@/pet/PetWidget';
+import { TodayHero, WeekStrip, WeightMissingCard } from '@/components/dashboard/TodayHero';
 import { FEATURES } from '@/config/features';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
@@ -104,6 +105,12 @@ function Home({ settings }: { settings: SettingsT }) {
         )}
       </header>
 
+      {!editing && (
+        <>
+          <WeekStrip />
+          <WeightMissingCard />
+        </>
+      )}
       {!editing && FEATURES.social && <DuelBanner />}
 
       {editing ? (
@@ -356,9 +363,7 @@ function useCompleted() {
 function StartWidget({ compact }: { compact?: boolean }) {
   const active = useActiveWorkout();
   const now = useNow(!!active && !active.pausedAt, 1000);
-  const workouts = useCompleted();
   const start = useStart();
-  const last = useMemo(() => [...(workouts ?? [])].sort((a, b) => b.startedAt - a.startedAt)[0], [workouts]);
   if (compact)
     return active ? (
       <Link to="/workout" className="relative flex h-full min-h-[112px] flex-col justify-between overflow-hidden rounded-3xl bg-accent p-3.5 text-accent-fg">
@@ -395,24 +400,7 @@ function StartWidget({ compact }: { compact?: boolean }) {
         <div className="relative mt-2 text-[14px] font-medium opacity-75">{active.name}</div>
       </Link>
     );
-  return (
-    <div className="relative overflow-hidden rounded-3xl bg-surface p-5" style={{ boxShadow: 'var(--shadow)' }}>
-      <div aria-hidden className="drift pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-area-train/20 blur-3xl" />
-      <div aria-hidden className="drift-slow pointer-events-none absolute -bottom-28 -left-16 h-56 w-56 rounded-full bg-area-social/10 blur-3xl" />
-      <div className="relative">
-        <div className="label">Bereit?</div>
-        <div className="mt-1 text-[17px] font-semibold leading-snug tracking-[-0.02em]">
-          {last ? `Letztes Training ${relativeDay(last.startedAt).toLowerCase()}` : 'Dein erstes Workout wartet'}
-        </div>
-        <button
-          onClick={() => void start()}
-          className="mt-4 flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-accent text-[14px] font-semibold text-accent-fg transition active:scale-[.98]"
-        >
-          <Play size={17} fill="currentColor" /> Workout starten
-        </button>
-      </div>
-    </div>
-  );
+  return <TodayHero />;
 }
 
 function ShortcutsWidget({ compact }: { compact?: boolean }) {

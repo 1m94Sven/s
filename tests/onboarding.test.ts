@@ -219,7 +219,7 @@ describe('home screen layout', () => {
     expect(L.removeWidget([...l], 'training')).toEqual(['start', 'nutrition']);
     expect(L.addWidget([...l], 'records')).toEqual(['start', 'training', 'nutrition', 'records']);
     expect(L.addWidget([...l], 'start')).toEqual([...l]);
-    expect(L.hiddenWidgets(L.DEFAULT_LAYOUT).map((w) => w.id)).toEqual(['lastWorkout']);
+    expect(L.hiddenWidgets(L.DEFAULT_LAYOUT).map((w) => w.id)).toEqual(['shortcuts', 'progress', 'lastWorkout', 'records']);
   });
 });
 

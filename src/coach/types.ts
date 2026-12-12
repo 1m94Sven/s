@@ -21,6 +21,18 @@ export interface CoachAnswers {
   age: number;
   heightCm: number;
   weightKg: number;
+  /* ---- detail mode (all optional – older answers stay valid) ---- */
+  /** own training days, 0 = Monday … 6 = Sunday */
+  weekdays?: number[];
+  /** known best sets per exercise id, e.g. bench press 80 kg × 5 */
+  bests?: Record<string, { kg: number; reps: number }>;
+  /** average hours of sleep */
+  sleepH?: number;
+  stress?: 'low' | 'mid' | 'high';
+  /** activity at work → calorie need */
+  job?: 'sitting' | 'standing' | 'physical';
+  /** exercise ids the user does not want */
+  avoid?: string[];
 }
 
 /** What the app knows from the training history – makes the plan personal. */

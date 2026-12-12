@@ -6,7 +6,8 @@ import { useHealthContext, useProfile } from '@/hooks/useHealth';
 import { valueOn } from '@/health/merge';
 import { dayKey, parseDay } from '@/lib/day';
 import { dayTotals, useDayEntries, useTargets } from '@/components/nutrition/shared';
-import { levelInfo, moodOf, questStatus, stageOf, type QuestId } from './model';
+import { levelInfo, moodOf, questStatus, stageOf, type PlanToday, type QuestId } from './model';
+import type { ProgramResult } from '@/coach/types';
 import { DEFAULT_PET } from './repo';
 
 /** Kettli's stored state (undefined while loading). */
@@ -28,7 +29,8 @@ export function useTodayQuests() {
     [start],
   );
   const claims = useLiveQuery(() => db.questClaims.where('date').equals(today).toArray(), [today]);
-  const loaded = ctx.loaded && workoutsToday !== undefined && claims !== undefined && entries !== undefined;
+  const plan = usePlanToday(today);
+  const loaded = ctx.loaded && workoutsToday !== undefined && claims !== undefined && entries !== undefined && plan !== undefined;
   const quests = useMemo(() => {
     if (!loaded) return null;
     return questStatus({
@@ -38,8 +40,10 @@ export function useTodayQuests() {
       kcal: dayTotals(entries ?? []).kcal,
       kcalTarget: targets.kcal,
       claimed: (claims ?? []).map((c) => c.quest as QuestId),
+      partial: (claims ?? []).filter((c) => c.partial).map((c) => c.quest as QuestId),
+      plan,
     });
-  }, [loaded, ctx, today, profile.stepGoal, workoutsToday, entries, targets.kcal, claims]);
+  }, [loaded, ctx, today, profile.stepGoal, workoutsToday, entries, targets.kcal, claims, plan]);
   return { quests, today };
 }
 
@@ -52,4 +56,16 @@ export function usePetView(pet: PetState | undefined, claimedToday: number) {
     const days = pet.lastActiveDay ? Math.round((parseDay(today).getTime() - parseDay(pet.lastActiveDay).getTime()) / 86_400_000) : null;
     return { ...info, stage: stageOf(info.level), mood: moodOf({ claimedToday, daysSinceActive: days, hour: new Date().getHours() }) };
   }, [pet, claimedToday]);
+}
+
+/** Today's entry of the coach programme: a training day (with name), a rest day, or null without a programme. */
+export function usePlanToday(today = dayKey()): PlanToday | undefined {
+  return useLiveQuery(async () => {
+    const p = await db.programs.get('current');
+    if (!p) return null;
+    const r = p.result as ProgramResult;
+    const weekday = (parseDay(today).getDay() + 6) % 7; // 0 = Monday
+    const day = r.days.find((d) => d.weekday === weekday);
+    return day ? { kind: 'train' as const, name: day.name } : { kind: 'rest' as const };
+  }, [today]);
 }

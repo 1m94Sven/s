@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { Badge } from '@/components/ui/Chip';
 import { useFeedback } from '@/components/ui/Feedback';
-import { MuscleIcon } from '@/components/exercises/MuscleIcon';
+import { MuscleMap } from '@/components/exercises/MuscleMap';
 import { ExerciseForm } from '@/components/exercises/ExerciseForm';
 import { AutoNote } from '@/components/workout/ExerciseCard';
 import { describePR } from '@/components/workout/PRCelebration';
@@ -133,9 +133,9 @@ export default function ExerciseDetail() {
         </div>
       )}
 
-      <div className="card flex gap-4 p-3.5">
-        <MuscleIcon muscle={meta.muscleGroup} size={56} />
-        <div className="min-w-0 flex-1">
+      <div className="card p-3.5">
+        <MuscleMap primary={meta.muscleGroup} secondary={ex?.secondaryMuscles ?? []} className="mx-auto mb-3 h-64 w-full max-w-sm" />
+        <div className="min-w-0">
           <div className="flex flex-wrap gap-1.5">
             <Badge tone="accent">{MUSCLE_LABELS[meta.muscleGroup]}</Badge>
             <Badge>{CATEGORY_LABELS[meta.category]}</Badge>

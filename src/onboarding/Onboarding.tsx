@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
-import { Activity, ArrowLeft, ArrowRight, Check, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Ruler, Sparkles, Target, Timer, TrendingDown, TrendingUp, User } from 'lucide-react';
+import { Activity, ArrowLeft, ArrowRight, Check, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Ruler, Scale, Sparkles, Target, Timer, TrendingDown, TrendingUp, User } from 'lucide-react';
 import type { NutritionGoal, Sex, ThemeMode, WeightUnit } from '@/db/types';
 import { updateSettings } from '@/db/repo/settings';
 import { ACTIVITY_LEVELS, GOAL_LABELS, energyPlan } from '@/nutrition/calc';
@@ -89,7 +89,16 @@ export default function Onboarding() {
     window.scrollTo(0, 0);
   };
   const next = async () => {
-    if (Object.keys(errors).length) return setShowErrors(true);
+    if (Object.keys(errors).length) {
+      setShowErrors(true);
+      // jump to the first missing field – easy to overlook further down on small screens
+      requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el?.focus({ preventScroll: true });
+      });
+      return;
+    }
     if (stepId !== 'summary') return go(d.step + 1);
     const missing = firstIncompleteStep(d);
     if (missing >= 0) {
@@ -166,7 +175,20 @@ export default function Onboarding() {
 
           {stepId === 'body' && (
             <>
-              <Field label="Geschlecht" error={err('sex')} hint="Nur für die Formel des Grundumsatzes">
+              <section className={clsx('rounded-3xl p-4 ring-2 transition-colors', err('weight') ? 'bg-bad/5 ring-bad/60' : parsed(d).weightKg != null ? 'bg-area-body/10 ring-area-body/40' : 'bg-area-body/10 ring-area-body')} data-testid="weight-card">
+                <div className="mb-3 flex items-start gap-3">
+                  <span className="chip chip-body h-9 w-9 shrink-0"><Scale size={17} /></span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-[14.5px] font-semibold">
+                      Dein Gewicht
+                      <span className="rounded-full bg-bad/10 px-2 py-0.5 text-[10.5px] font-bold text-bad">Pflicht</span>
+                    </div>
+                    <p className="mt-0.5 text-[12px] leading-snug text-muted">Ohne Gewicht können Kalorien, Protein und Trainingsplan nicht berechnet werden.</p>
+                  </div>
+                </div>
+                <NumInput label="Aktuelles Körpergewicht" unit={d.unit} value={d.weight} onChange={(v) => set({ weight: v })} error={err('weight')} hint="Wird auch als erster Eintrag im Gewichtsverlauf gespeichert" required />
+              </section>
+              <Field label="Geschlecht" error={err('sex')} hint="Nur für die Formel des Grundumsatzes" required>
                 <Segmented<Sex>
                   value={(d.sex ?? '') as Sex}
                   onChange={(v) => set({ sex: v })}
@@ -178,10 +200,9 @@ export default function Onboarding() {
                 />
               </Field>
               <div className="grid grid-cols-2 gap-3">
-                <NumInput label="Alter" unit="Jahre" value={d.age} onChange={(v) => set({ age: v })} error={err('age')} integer />
-                <NumInput label="Größe" unit="cm" value={d.heightCm} onChange={(v) => set({ heightCm: v })} error={err('heightCm')} integer />
+                <NumInput label="Alter" unit="Jahre" value={d.age} onChange={(v) => set({ age: v })} error={err('age')} integer required />
+                <NumInput label="Größe" unit="cm" value={d.heightCm} onChange={(v) => set({ heightCm: v })} error={err('heightCm')} integer required />
               </div>
-              <NumInput label="Aktuelles Körpergewicht" unit={d.unit} value={d.weight} onChange={(v) => set({ weight: v })} error={err('weight')} hint="Wird auch als erster Eintrag im Gewichtsverlauf gespeichert" />
             </>
           )}
 
@@ -304,7 +325,11 @@ export default function Onboarding() {
           {stepId === 'welcome' ? "Los geht's" : stepId === 'summary' ? 'Training starten' : 'Weiter'}
           {stepId !== 'summary' && <ArrowRight size={18} />}
         </Button>
-        {showErrors && Object.keys(errors).length > 0 && <p className="mt-2 text-center text-[12.5px] text-bad">Bitte ergänze die markierten Angaben.</p>}
+        {showErrors && Object.keys(errors).length > 0 && (
+          <p className="mt-2 text-center text-[12.5px] text-bad" role="alert">
+            {errors.weight ? 'Bitte trage dein Gewicht ein – es ist Pflicht.' : 'Bitte ergänze die markierten Angaben.'}
+          </p>
+        )}
       </footer>
     </div>
   );
@@ -368,11 +393,14 @@ function Summary({ d, onEdit }: { d: OnboardingDraft; onEdit: (step: number) => 
   );
 }
 
-function Field({ label, children, error, hint, optional }: { label: string; children: ReactNode; error?: string; hint?: string; optional?: boolean }) {
+function Field({ label, children, error, hint, optional, required }: { label: string; children: ReactNode; error?: string; hint?: string; optional?: boolean; required?: boolean }) {
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <span className="text-[12.5px] font-semibold text-muted">{label}</span>
+        <span className="text-[12.5px] font-semibold text-muted">
+          {label}
+          {required && <span className="ml-0.5 text-bad" aria-hidden>*</span>}
+        </span>
         {optional && <span className="text-[11.5px] text-subtle">optional</span>}
       </div>
       {children}
@@ -381,9 +409,9 @@ function Field({ label, children, error, hint, optional }: { label: string; chil
   );
 }
 
-function NumInput({ label, unit, value, onChange, error, hint, integer, optional }: { label: string; unit: string; value: string; onChange: (v: string) => void; error?: string; hint?: string; integer?: boolean; optional?: boolean }) {
+function NumInput({ label, unit, value, onChange, error, hint, integer, optional, required }: { label: string; unit: string; value: string; onChange: (v: string) => void; error?: string; hint?: string; integer?: boolean; optional?: boolean; required?: boolean }) {
   return (
-    <Field label={label} error={error} hint={hint} optional={optional}>
+    <Field label={label} error={error} hint={hint} optional={optional} required={required}>
       <div className="relative">
         <input
           className={clsx('field num pr-16 text-[15.5px]', error && 'ring-2 ring-bad/60')}
@@ -392,6 +420,7 @@ function NumInput({ label, unit, value, onChange, error, hint, integer, optional
           value={value}
           aria-label={label}
           aria-invalid={!!error}
+          aria-required={required || undefined}
           onChange={(e) => onChange(integer ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^\d.,]/g, ''))}
         />
         <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[13px] text-subtle">{unit}</span>

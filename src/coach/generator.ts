@@ -31,7 +31,7 @@ export const EXPERIENCE_LABEL: Record<Experience, string> = { beginner: 'Einstei
 export const INTENSITY_LABEL: Record<Intensity, string> = { 1: 'Sanft', 2: 'Moderat', 3: 'Fordernd', 4: 'Hart', 5: 'Maximal' };
 export const CARDIO_LABEL: Record<CardioType, string> = { walk: 'Gehen / Steigung', run: 'Laufen', bike: 'Radfahren', row: 'Rudern', elliptical: 'Crosstrainer' };
 export const FOCUS_LABEL: Record<Focus, string> = { chest: 'Brust', back: 'Rücken', shoulders: 'Schultern', arms: 'Arme', legs: 'Beine', glutes: 'Po', core: 'Bauch' };
-export const JOINT_LABEL: Record<Joint, string> = { knee: 'Knie', shoulder: 'Schulter', lowback: 'unterer Rücken' };
+export const JOINT_LABEL: Record<Joint, string> = { knee: 'Knie', shoulder: 'Schulter', lowback: 'unterer Rücken', hip: 'Hüfte', wrist: 'Handgelenk', elbow: 'Ellbogen', neck: 'Nacken', ankle: 'Sprunggelenk' };
 const MUSCLE_LABEL: Partial<Record<MuscleGroup, string>> = {
   chest: 'Brust',
   back: 'Rücken',
@@ -84,6 +84,20 @@ export function chooseSplit(days: number, exp: Experience, goal: CoachGoal): { n
 }
 
 const WEEKDAYS: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+/** the user's own training days (detail mode) or a well-spread default */
+export function weekdaysFor(a: CoachAnswers): number[] {
+  const own = [...new Set(a.weekdays ?? [])].filter((d) => d >= 0 && d <= 6).sort((x, y) => x - y);
+  return own.length === a.days ? own : WEEKDAYS[a.days];
+}
+/** Recovery from sleep and stress (detail mode): less volume when recovery is poor. */
+export function recoveryFactor(a: CoachAnswers): number {
+  let f = 1;
+  if (a.sleepH != null && a.sleepH < 6) f -= 0.1;
+  if (a.stress === 'high') f -= 0.1;
+  return f;
+}
+/** Epley e1RM from a known set (kg × reps). */
+export const epley = (kg: number, reps: number) => kg * (1 + reps / 30);
 
 /** If nothing fits a pattern (equipment / joints), try a related one. */
 const FALLBACK: Partial<Record<Pattern, Pattern[]>> = {
@@ -105,6 +119,7 @@ const FALLBACK: Partial<Record<Pattern, Pattern[]>> = {
 function allowed(c: CatalogEntry, a: CoachAnswers): boolean {
   if (!c.env.includes(a.equipment)) return false;
   if (c.stress.some((j) => a.limits.includes(j))) return false;
+  if (a.avoid?.includes(c.id)) return false;
   if (a.experience === 'beginner' && c.level === 3) return false;
   return true;
 }
@@ -180,8 +195,17 @@ function suggested(id: string, repsRange: string, rir: string, h: CoachHistory |
 
 /* ---------------- main ---------------- */
 
-export function generateProgram(a: CoachAnswers, history?: CoachHistory): ProgramResult {
+export function generateProgram(a: CoachAnswers, historyIn?: CoachHistory): ProgramResult {
   const why: string[] = [];
+  // known best sets from the detail questionnaire complement the training history
+  let history = historyIn;
+  const bests = Object.entries(a.bests ?? {}).filter(([, b]) => b && b.kg > 0 && b.reps > 0 && b.reps <= 15);
+  if (bests.length) {
+    const e1rm = { ...(historyIn?.e1rm ?? {}) };
+    for (const [id, b] of bests) e1rm[id] = Math.max(e1rm[id] ?? 0, epley(b.kg, b.reps));
+    history = { e1rm, workoutsPerWeek: historyIn?.workoutsPerWeek ?? null };
+    why.push(`Startgewichte aus deinen Bestwerten berechnet (${bests.length} Übung${bests.length > 1 ? 'en' : ''}).`);
+  }
   const intensityCapped = a.experience === 'beginner' && a.intensity > 3;
   const I = (intensityCapped ? 3 : a.intensity) as Intensity;
   if (intensityCapped) why.push(`Als Einsteiger ist die Belastung auf „${INTENSITY_LABEL[3]}“ gedeckelt – Sehnen und Technik brauchen Zeit. Nach 3–6 Monaten kannst du höher gehen.`);
@@ -190,7 +214,10 @@ export function generateProgram(a: CoachAnswers, history?: CoachHistory): Progra
   why.push(`${split.name}: passt zu ${a.days} Trainingstagen${a.experience === 'beginner' ? ' und trainiert als Einsteiger jeden Muskel mehrmals pro Woche' : ''}.`);
 
   const focusMuscles = new Set(a.focus.flatMap((f) => FOCUS_MUSCLES[f]));
-  const volumeFactor = INT_VOLUME[I] * EXP_VOLUME[a.experience] * (a.goal === 'fitness' || a.goal === 'endurance' ? 0.85 : 1);
+  const rec = recoveryFactor(a);
+  const volumeFactor = INT_VOLUME[I] * EXP_VOLUME[a.experience] * (a.goal === 'fitness' || a.goal === 'endurance' ? 0.85 : 1) * rec;
+  if (rec < 1) why.push(`Wegen ${[a.sleepH != null && a.sleepH < 6 ? 'wenig Schlaf' : '', a.stress === 'high' ? 'hohem Stress' : ''].filter(Boolean).join(' und ')} etwas weniger Volumen – Erholung ist dein Engpass.`);
+  if (a.avoid?.length) why.push(`${a.avoid.length} Übung${a.avoid.length > 1 ? 'en' : ''}, die du nicht magst, ${a.avoid.length > 1 ? 'sind' : 'ist'} ausgeschlossen.`);
   const maxSets = a.experience === 'beginner' ? 4 : 5;
   const used = new Map<string, number>();
   const budgetSec = (a.minutes - (a.minutes <= 30 ? 5 : 8)) * 60; // warm-up
@@ -243,7 +270,7 @@ export function generateProgram(a: CoachAnswers, history?: CoachHistory): Progra
     return {
       key: `${key}-${di}`,
       name: tpl.name,
-      weekday: WEEKDAYS[a.days][di],
+      weekday: weekdaysFor(a)[di],
       estMinutes: Math.round(total() / 60) + (a.minutes <= 30 ? 5 : 8),
       exercises: items.map((i) => i.ex),
     };
@@ -319,6 +346,8 @@ export function generateProgram(a: CoachAnswers, history?: CoachHistory): Progra
     notes: [
       restDays >= 2 ? `${restDays} Ruhetage pro Woche – aktive Erholung wie Spazierengehen ist ideal.` : 'Nur ein Ruhetag: achte besonders auf Schlaf und Ernährung.',
       ...a.limits.map((j) => `${JOINT_LABEL[j]}: Übungen mit hoher Belastung sind ersetzt. Trainiere schmerzfrei – bei anhaltenden Beschwerden ärztlich abklären.`),
+      ...(a.sleepH != null && a.sleepH < 7 ? [`Du schläfst etwa ${a.sleepH} Stunden – schon 30–60 Minuten mehr Schlaf bringen spürbar mehr Kraft und Regeneration.`] : []),
+      ...(a.stress === 'high' ? ['Bei viel Stress lieber eine Einheit kürzer als ganz ausfallen lassen – Bewegung baut Stress ab.'] : []),
       'Muskelkater ist kein Maßstab für ein gutes Training. Fortschritt im Trainingslog schon.',
     ],
   };
@@ -352,9 +381,9 @@ function cardioPlan(a: CoachAnswers, I: Intensity): ProgramResult['cardio'] {
   const zone2: [number, number] = [Math.round(hrMax * 0.6), Math.round(hrMax * 0.7)];
   let type = a.cardio;
   const notes: string[] = [];
-  if (a.limits.includes('knee') && type === 'run') {
+  if ((a.limits.includes('knee') || a.limits.includes('ankle') || a.limits.includes('hip')) && type === 'run') {
     type = 'bike';
-    notes.push('Wegen der Knie: Radfahren statt Laufen – gleiche Wirkung, weniger Stoß.');
+    notes.push(`Wegen ${a.limits.includes('knee') ? 'der Knie' : a.limits.includes('ankle') ? 'der Sprunggelenke' : 'der Hüfte'}: Radfahren statt Laufen – gleiche Wirkung, weniger Stoß.`);
   }
   const intervals =
     I >= 4
@@ -372,7 +401,7 @@ function cardioPlan(a: CoachAnswers, I: Intensity): ProgramResult['cardio'] {
 
 export function nutritionPlan(a: CoachAnswers, I: Intensity): ProgramResult['nutrition'] {
   const bmr = bmrMifflin(a.sex, a.weightKg, a.heightCm, a.age);
-  const activity = a.days <= 3 ? 1.375 : a.days <= 5 ? 1.55 : 1.725;
+  const activity = Math.round(((a.days <= 3 ? 1.375 : a.days <= 5 ? 1.55 : 1.725) + ({ sitting: 0, standing: 0.075, physical: 0.15 } as const)[a.job ?? 'sitting']) * 1000) / 1000;
   const tdee = bmr * activity;
   const explanation = [`Grundumsatz ${Math.round(bmr)} kcal (Mifflin-St Jeor) × Aktivität ${String(activity).replace('.', ',')} = ${Math.round(tdee)} kcal`];
   let adjustment = 0;
