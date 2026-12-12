@@ -54,6 +54,9 @@ export const QUESTS: QuestDef[] = [
 ];
 export const questDef = (id: QuestId) => QUESTS.find((q) => q.id === id)!;
 
+/** Minutes of cardio that count as the day's workout (without a plan). */
+export const CARDIO_COUNTS_MIN = 20;
+
 /** Calories count as "kept" within 90–105 % of the target. */
 export const KCAL_MIN = 0.9;
 export const KCAL_MAX = 1.05;
@@ -73,6 +76,8 @@ export interface QuestInputs {
   steps: number | null;
   stepGoal: number;
   workoutsToday: number;
+  /** minutes of cardio logged today (walk, run, bike …) */
+  cardioMinToday?: number;
   kcal: number;
   kcalTarget: number | null;
   claimed: QuestId[];
@@ -101,17 +106,22 @@ export function questStatus(i: QuestInputs): QuestStatus[] {
   const base = (id: QuestId) => ({ ...questDef(id), claimed: i.claimed.includes(id), partial: partial.includes(id) });
   const finish = <T extends Omit<QuestStatus, 'canGiveAll'>>(q: T): QuestStatus => ({ ...q, canGiveAll: q.id !== 'bonus' && !q.done && !q.claimed });
   const steps = i.steps ?? 0;
+  const cardio = i.cardioMinToday ?? 0;
   const s = finish({ ...base('steps'), progress: Math.min(1, steps / Math.max(1, i.stepGoal)), done: steps >= i.stepGoal, detail: `${fmt(steps)} / ${fmt(i.stepGoal)} Schritte` });
   let w: QuestStatus;
   if (i.plan?.kind === 'rest') {
     // rest day in the plan: active recovery instead of a workout
     const goal = Math.round(i.stepGoal * 0.6);
-    const done = i.workoutsToday > 0 || steps >= goal;
+    const done = i.workoutsToday > 0 || cardio > 0 || steps >= goal;
     w = finish({ ...base('workout'), title: 'Ruhetag: aktiv erholen', progress: done ? 1 : Math.min(1, steps / Math.max(1, goal)), done, detail: done ? 'Erholt – morgen geht’s weiter!' : `Lockerer Spaziergang: ${fmt(steps)} / ${fmt(goal)} Schritte` });
   } else if (i.plan?.kind === 'train') {
     const done = i.workoutsToday > 0;
     w = finish({ ...base('workout'), title: `Plan: ${i.plan.name}`, progress: done ? 1 : 0, done, detail: done ? 'Plan-Einheit erledigt – stark!' : `Heute steht „${i.plan.name}“ in deinem Plan` });
-  } else w = finish({ ...base('workout'), progress: i.workoutsToday > 0 ? 1 : 0, done: i.workoutsToday > 0, detail: i.workoutsToday > 0 ? 'Erledigt – stark!' : 'Noch kein Workout heute' });
+  } else {
+    // without a plan a cardio session of 20+ minutes counts as a workout, too
+    const done = i.workoutsToday > 0 || cardio >= CARDIO_COUNTS_MIN;
+    w = finish({ ...base('workout'), progress: done ? 1 : Math.min(0.95, cardio / CARDIO_COUNTS_MIN), done, detail: done ? 'Erledigt – stark!' : cardio > 0 ? `${cardio} / ${CARDIO_COUNTS_MIN} Min. Ausdauer` : 'Noch kein Workout heute' });
+  }
   let k: QuestStatus;
   if (i.kcalTarget == null) k = finish({ ...base('kcal'), progress: 0, done: false, detail: 'Ernährungsprofil ausfüllen, um ein Ziel zu bekommen' });
   else {
@@ -173,17 +183,23 @@ export interface ShopItem {
   colors?: [string, string, string];
   /** not for sale – a gift (e.g. for inviting friends) */
   gift?: 'invite';
+  /** not for sale – unlocked by a one-off challenge */
+  challenge?: ChallengeId;
 }
 
 export const ITEMS: ShopItem[] = [
-  // skins
+  // colours – all free (gold from level 10, flame via challenge)
   { id: 'skin-classic', kind: 'skin', name: 'Klassik', price: 0, colors: ['#D8FF4A', '#8FD11A', '#F4FFD0'] },
-  { id: 'skin-ocean', kind: 'skin', name: 'Ozean', price: 80, colors: ['#6FD6FF', '#2C86E0', '#E2F6FF'] },
-  { id: 'skin-lava', kind: 'skin', name: 'Lava', price: 120, colors: ['#FFA04D', '#E5432B', '#FFE8D2'] },
-  { id: 'skin-bubblegum', kind: 'skin', name: 'Kaugummi', price: 120, colors: ['#FF9ED0', '#E6559F', '#FFE6F3'] },
-  { id: 'skin-ghost', kind: 'skin', name: 'Nebel', price: 150, colors: ['#F2F5FA', '#B5C1D1', '#FFFFFF'] },
-  { id: 'skin-night', kind: 'skin', name: 'Mitternacht', price: 180, colors: ['#8D8FF0', '#3B3C9A', '#E3E4FF'] },
-  { id: 'skin-gold', kind: 'skin', name: 'Gold', price: 400, minLevel: 10, colors: ['#FFE16A', '#D99A12', '#FFF6D0'] },
+  { id: 'skin-ocean', kind: 'skin', name: 'Ozean', price: 0, colors: ['#6FD6FF', '#2C86E0', '#E2F6FF'] },
+  { id: 'skin-mint', kind: 'skin', name: 'Minze', price: 0, colors: ['#8EF0C8', '#1FAF7E', '#E3FFF3'] },
+  { id: 'skin-lava', kind: 'skin', name: 'Lava', price: 0, colors: ['#FFA04D', '#E5432B', '#FFE8D2'] },
+  { id: 'skin-bubblegum', kind: 'skin', name: 'Kaugummi', price: 0, colors: ['#FF9ED0', '#E6559F', '#FFE6F3'] },
+  { id: 'skin-lilac', kind: 'skin', name: 'Flieder', price: 0, colors: ['#D3B4FF', '#8A55E8', '#F3EAFF'] },
+  { id: 'skin-sand', kind: 'skin', name: 'Sand', price: 0, colors: ['#F3DDB0', '#C29A5B', '#FFF7E6'] },
+  { id: 'skin-ghost', kind: 'skin', name: 'Nebel', price: 0, colors: ['#F2F5FA', '#B5C1D1', '#FFFFFF'] },
+  { id: 'skin-night', kind: 'skin', name: 'Mitternacht', price: 0, colors: ['#8D8FF0', '#3B3C9A', '#E3E4FF'] },
+  { id: 'skin-gold', kind: 'skin', name: 'Gold', price: 0, minLevel: 10, colors: ['#FFE16A', '#D99A12', '#FFF6D0'] },
+  { id: 'skin-flame', kind: 'skin', name: 'Flamme', price: 0, challenge: 'streak7', colors: ['#FFE066', '#FF4D2E', '#FFF3C4'] },
   // accessories
   { id: 'acc-none', kind: 'accessory', name: 'Ohne', price: 0 },
   { id: 'acc-headband', kind: 'accessory', name: 'Stirnband', price: 60 },
@@ -193,16 +209,30 @@ export const ITEMS: ShopItem[] = [
   { id: 'acc-medal', kind: 'accessory', name: 'Medaille', price: 200, minLevel: 5 },
   { id: 'acc-crown', kind: 'accessory', name: 'Krone', price: 500, minLevel: 15 },
   { id: 'acc-friends', kind: 'accessory', name: 'Freundes-Herz', price: 0, gift: 'invite' },
+  { id: 'acc-sweatbands', kind: 'accessory', name: 'Schweißbänder', price: 0, challenge: 'steps15k' },
+  { id: 'acc-belt', kind: 'accessory', name: 'Hebergürtel', price: 0, challenge: 'workouts10' },
+  { id: 'acc-dumbbell', kind: 'accessory', name: 'Mini-Hantel', price: 0, challenge: 'volume5t' },
+  { id: 'acc-cape', kind: 'accessory', name: 'Heldenumhang', price: 0, challenge: 'boss1' },
   // backgrounds
   { id: 'bg-none', kind: 'background', name: 'Schlicht', price: 0 },
   { id: 'bg-gym', kind: 'background', name: 'Gym', price: 100 },
   { id: 'bg-beach', kind: 'background', name: 'Strand', price: 150 },
   { id: 'bg-sunset', kind: 'background', name: 'Sonnenuntergang', price: 150 },
   { id: 'bg-space', kind: 'background', name: 'Weltall', price: 200, minLevel: 5 },
+  { id: 'bg-mountain', kind: 'background', name: 'Bergpanorama', price: 0, challenge: 'hike10' },
+  { id: 'bg-track', kind: 'background', name: 'Laufbahn', price: 0, challenge: 'run5' },
+  { id: 'bg-forest', kind: 'background', name: 'Wald', price: 0, challenge: 'bike30' },
+  { id: 'bg-lake', kind: 'background', name: 'Bergsee', price: 0, challenge: 'swim1' },
+  { id: 'bg-sunrise', kind: 'background', name: 'Morgenrot', price: 0, challenge: 'early' },
 ];
 
 export const itemById = (id: string) => ITEMS.find((i) => i.id === id);
-export const FREE_ITEMS = ITEMS.filter((i) => i.price === 0 && !i.gift).map((i) => i.id);
+/** Free for everyone from the start (no gift, challenge or level needed). */
+export const FREE_ITEMS = ITEMS.filter((i) => i.price === 0 && !i.gift && !i.challenge && !i.minLevel).map((i) => i.id);
+
+/** Can be worn right now: bought/unlocked, or free and the level is reached. */
+export const isAvailable = (item: ShopItem, level: number, owned: string[]) =>
+  owned.includes(item.id) || (item.price === 0 && !item.gift && !item.challenge && (!item.minLevel || level >= item.minLevel));
 export const DEFAULT_EQUIPPED = { skin: 'skin-classic', accessory: 'acc-none', background: 'bg-none' } as const;
 
 export type BuyCheck = { ok: true } | { ok: false; reason: string };
@@ -210,6 +240,7 @@ export type BuyCheck = { ok: true } | { ok: false; reason: string };
 export function canBuy(item: ShopItem, coins: number, level: number, owned: string[]): BuyCheck {
   if (owned.includes(item.id)) return { ok: false, reason: 'Schon gekauft' };
   if (item.gift === 'invite') return { ok: false, reason: 'Geschenk fürs Einladen von Freunden' };
+  if (item.challenge) return { ok: false, reason: `Challenge: ${challengeDef(item.challenge).title}` };
   if (item.minLevel && level < item.minLevel) return { ok: false, reason: `Ab Level ${item.minLevel}` };
   if (coins < item.price) return { ok: false, reason: `Dir fehlen ${item.price - coins} ${CURRENCY}` };
   return { ok: true };
@@ -239,4 +270,129 @@ export const normalizeCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-
 export function isValidInviteCode(raw: string): boolean {
   const c = normalizeCode(raw);
   return c.length === 6 && [...c].every((x) => ALPHABET.includes(x)) && check(c.slice(0, 5)) === c[5];
+}
+
+/* ---------------- one-off challenges (unlock looks) ---------------- */
+
+export type ChallengeId = 'hike10' | 'run5' | 'bike30' | 'swim1' | 'steps15k' | 'streak7' | 'workouts10' | 'early' | 'volume5t' | 'boss1';
+
+export interface ChallengeDef {
+  id: ChallengeId;
+  title: string;
+  text: string;
+  target: number;
+  unit: string;
+  /** shop item that is unlocked */
+  reward: string;
+  coins: number;
+  /** how to make progress: log cardio, or it happens automatically */
+  via: 'cardio' | 'auto';
+}
+
+export const CHALLENGES: ChallengeDef[] = [
+  { id: 'hike10', title: 'Gipfelstürmer', text: 'Eine Wanderung über mindestens 10 km', target: 10, unit: 'km', reward: 'bg-mountain', coins: 40, via: 'cardio' },
+  { id: 'run5', title: 'Fünf am Stück', text: '5 km am Stück laufen', target: 5, unit: 'km', reward: 'bg-track', coins: 40, via: 'cardio' },
+  { id: 'bike30', title: 'Waldrunde', text: 'Eine Radtour über 30 km', target: 30, unit: 'km', reward: 'bg-forest', coins: 40, via: 'cardio' },
+  { id: 'swim1', title: 'Wasserratte', text: '1 km schwimmen', target: 1, unit: 'km', reward: 'bg-lake', coins: 40, via: 'cardio' },
+  { id: 'steps15k', title: 'Schrittmaschine', text: '15.000 Schritte an einem Tag', target: 15000, unit: 'Schritte', reward: 'acc-sweatbands', coins: 30, via: 'auto' },
+  { id: 'streak7', title: 'Eine Woche Feuer', text: '7 Tage in Folge Aufgaben erledigen', target: 7, unit: 'Tage', reward: 'skin-flame', coins: 30, via: 'auto' },
+  { id: 'workouts10', title: 'Dranbleiber', text: '10 Workouts abschließen', target: 10, unit: 'Workouts', reward: 'acc-belt', coins: 30, via: 'auto' },
+  { id: 'early', title: 'Frühaufsteher', text: 'Ein Workout vor 7 Uhr morgens beginnen', target: 1, unit: 'Workout', reward: 'bg-sunrise', coins: 30, via: 'auto' },
+  { id: 'volume5t', title: 'Fünf Tonnen', text: '5.000 kg Volumen in einem Workout bewegen', target: 5000, unit: 'kg', reward: 'acc-dumbbell', coins: 30, via: 'auto' },
+  { id: 'boss1', title: 'Schweinehund-Bezwinger', text: 'Den ersten Wochen-Boss besiegen', target: 1, unit: 'Boss', reward: 'acc-cape', coins: 30, via: 'auto' },
+];
+export const challengeDef = (id: ChallengeId) => CHALLENGES.find((c) => c.id === id)!;
+
+export interface ChallengeStats {
+  /** longest single session in km per cardio type */
+  longestKm: Partial<Record<'walk' | 'hike' | 'run' | 'bike' | 'swim' | 'other', number>>;
+  bestSteps: number;
+  bestStreak: number;
+  workouts: number;
+  earlyWorkouts: number;
+  bestVolumeKg: number;
+  bossWins: number;
+}
+
+export interface ChallengeStatus extends ChallengeDef {
+  value: number;
+  progress: number;
+  done: boolean;
+  claimed: boolean;
+}
+
+export function challengeStatus(st: ChallengeStats, claimed: Record<string, number> | undefined): ChallengeStatus[] {
+  const value: Record<ChallengeId, number> = {
+    hike10: st.longestKm.hike ?? 0,
+    run5: st.longestKm.run ?? 0,
+    bike30: st.longestKm.bike ?? 0,
+    swim1: st.longestKm.swim ?? 0,
+    steps15k: st.bestSteps,
+    streak7: st.bestStreak,
+    workouts10: st.workouts,
+    early: st.earlyWorkouts,
+    volume5t: st.bestVolumeKg,
+    boss1: st.bossWins,
+  };
+  return CHALLENGES.map((c) => {
+    const v = value[c.id];
+    return { ...c, value: v, progress: Math.min(1, v / c.target), done: v >= c.target, claimed: !!claimed?.[c.id] };
+  });
+}
+
+/* ---------------- weekly boss ---------------- */
+
+export interface BossDef {
+  id: string;
+  name: string;
+  text: string;
+  /** body colour */
+  color: string;
+}
+
+export const BOSSES: BossDef[] = [
+  { id: 'schweinehund', name: 'Innerer Schweinehund', text: 'Er flüstert „Morgen ist auch noch ein Tag“.', color: '#F49AC1' },
+  { id: 'sofa', name: 'Sofa-Monster', text: 'Es will, dass du sitzen bleibst.', color: '#8C7AE6' },
+  { id: 'snack', name: 'Snack-Golem', text: 'Gebaut aus Chips und Ausreden.', color: '#F5A623' },
+  { id: 'snooze', name: 'Snooze-Drache', text: 'Er drückt jeden Morgen auf „Schlummern“.', color: '#4FC3A1' },
+];
+
+/** Monday of the week of `day` (YYYY-MM-DD). */
+export function weekStartKey(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7));
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+/** The boss rotates every week (stable for the same week). */
+export function bossOfWeek(weekKey: string): BossDef {
+  const [y, m, d] = weekKey.split('-').map(Number);
+  const weeks = Math.floor(Date.UTC(y, m - 1, d) / (7 * 86_400_000));
+  return BOSSES[((weeks % BOSSES.length) + BOSSES.length) % BOSSES.length];
+}
+
+/** Hit points: reaching the weekly workout goal plus about 60 % of the step goal on 7 days defeats it. */
+export function bossHp(o: { weeklyGoal: number; stepGoal: number }): number {
+  return Math.max(1, o.weeklyGoal) * 170 + Math.round((o.stepGoal * 7 * 0.6) / 100) + 100;
+}
+
+export const BOSS_DAMAGE = { set: 10, steps100: 1, cardioMin: 2, quest: 15 } as const;
+export const BOSS_REWARD = 75;
+
+export interface BossWeek {
+  sets: number;
+  steps: number;
+  cardioMin: number;
+  quests: number;
+}
+
+export function bossDamage(w: BossWeek) {
+  const parts = [
+    { key: 'sets', label: 'Sätze', amount: w.sets, damage: w.sets * BOSS_DAMAGE.set },
+    { key: 'steps', label: 'Schritte', amount: w.steps, damage: Math.floor(w.steps / 100) * BOSS_DAMAGE.steps100 },
+    { key: 'cardio', label: 'Ausdauer-Min.', amount: w.cardioMin, damage: w.cardioMin * BOSS_DAMAGE.cardioMin },
+    { key: 'quests', label: 'Aufgaben', amount: w.quests, damage: w.quests * BOSS_DAMAGE.quest },
+  ];
+  return { parts, total: parts.reduce((t, p) => t + p.damage, 0) };
 }

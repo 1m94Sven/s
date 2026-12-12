@@ -85,14 +85,17 @@ await page.getByText('50 / 100 XP').waitFor();
 if ((await coins()) !== 26) fail('coins not persisted');
 log('progress persisted');
 
-// shop: too expensive vs. affordable
-await page.getByRole('button', { name: 'Ozean kaufen' }).click();
-await page.getByText('Dir fehlen 54 Gains').waitFor();
+// shop: colours are free, accessories cost Gains
+await page.getByRole('button', { name: 'Ozean anlegen' }).click();
+await page.getByRole('button', { name: 'Ozean (angelegt)' }).waitFor();
+if ((await coins()) !== 26) fail('free colour cost Gains');
+await page.getByRole('radio', { name: 'Accessoires' }).click();
+await page.getByRole('button', { name: 'Cap kaufen' }).click();
+await page.getByText('Dir fehlen 74 Gains').waitFor();
 await page.getByRole('button', { name: 'Kaufen & anlegen' }).isDisabled().then((d) => d || fail('could buy without enough Gains'));
 await page.keyboard.press('Escape');
-await page.getByRole('radio', { name: 'Accessoires' }).click();
 await page.getByRole('button', { name: 'Stirnband kaufen' }).waitFor();
-log('shop shows prices, blocks purchases without enough Gains');
+log('colours free; shop shows prices, blocks purchases without enough Gains');
 
 if (errors.length) fail(errors.join('\n'));
 await b.close();

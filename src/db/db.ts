@@ -1,6 +1,8 @@
 import Dexie, { type Table } from 'dexie';
 import { buildSeedExercises } from './seed';
 import type {
+  CardioSession,
+  WaterDay,
   Exercise,
   ExerciseNote,
   Food,
@@ -50,6 +52,8 @@ export class ForgeDB extends Dexie {
   sleepEntries!: Table<SleepEntry, string>;
   progressEntries!: Table<ProgressEntry, string>;
   progressPhotos!: Table<ProgressPhoto, string>;
+  cardio!: Table<CardioSession, string>;
+  water!: Table<WaterDay, string>;
 
   constructor(name = 'forge') {
     super(name);
@@ -130,6 +134,8 @@ export class ForgeDB extends Dexie {
         const missing = buildSeedExercises().filter((e) => !have.has(e.id));
         if (missing.length) await tx.table('exercises').bulkAdd(missing);
       });
+    // v9: cardio sessions and water
+    this.version(9).stores({ cardio: 'id, date, kind', water: 'date' });
   }
 }
 

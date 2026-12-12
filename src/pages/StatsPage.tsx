@@ -11,7 +11,7 @@ import { MUSCLE_LABELS } from '@/lib/labels';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
 import { Segmented } from '@/components/ui/Segmented';
 import { Stat } from '@/components/ui/Stat';
-import { Empty } from '@/components/ui/Empty';
+import { Empty, StartWorkoutAction } from '@/components/ui/Empty';
 import { AreaTrend, BarTrend, LineTrend, RankBars } from '@/components/charts/Charts';
 
 export default function StatsPage() {
@@ -71,7 +71,7 @@ export default function StatsPage() {
       <Segmented value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r.key, label: r.label }))} label="Zeitraum" />
 
       {data.inRange.length === 0 ? (
-        <Empty icon={<BarChart3 size={28} />} title="Keine Daten im Zeitraum" text="Absolviere Workouts oder wähle einen längeren Zeitraum." />
+        <Empty icon={<BarChart3 size={28} />} title="Keine Daten im Zeitraum" text="Absolviere Workouts oder wähle einen längeren Zeitraum." action={<StartWorkoutAction label="Workout starten" />} />
       ) : (
         <>
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">

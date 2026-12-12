@@ -1,7 +1,7 @@
 import { db } from '@/db/db';
 import type { PetState, QuestClaim } from '@/db/types';
 import { addDays, dayKey } from '@/lib/day';
-import { DEFAULT_EQUIPPED, DEFAULT_PET_NAME, FREE_ITEMS, LEVEL_UP_COINS, canBuy, itemById, levelInfo, INVITE_GIFT, REDEEM_GIFT, isValidInviteCode, makeInviteCode, nextStreak, normalizeCode, partialReward, questDef, streakBonus, type QuestId } from './model';
+import { DEFAULT_EQUIPPED, DEFAULT_PET_NAME, FREE_ITEMS, LEVEL_UP_COINS, canBuy, isAvailable, itemById, challengeDef, challengeStatus, BOSS_REWARD, type ChallengeId, type ChallengeStats, levelInfo, INVITE_GIFT, REDEEM_GIFT, isValidInviteCode, makeInviteCode, nextStreak, normalizeCode, partialReward, questDef, streakBonus, type QuestId } from './model';
 
 export const DEFAULT_PET = (): PetState => ({
   id: 'pet',
@@ -56,7 +56,7 @@ export async function claimQuest(quest: QuestId, date = dayKey(), opts: { partia
     const coins = def.coins + streakCoins + (levelAfter - levelBefore) * LEVEL_UP_COINS;
     const claim: QuestClaim = { id, date, quest, xp: def.xp, coins, claimedAt: Date.now(), ...(opts.partial ? { partial: true } : {}) };
     await db.questClaims.put(claim);
-    await db.pet.put({ ...pet, xp, coins: pet.coins + coins, streak, lastActiveDay: date, updatedAt: Date.now() });
+    await db.pet.put({ ...pet, xp, coins: pet.coins + coins, streak, bestStreak: Math.max(pet.bestStreak ?? 0, streak), lastActiveDay: date, updatedAt: Date.now() });
     return { xp: def.xp, coins, streakCoins, levelBefore, levelAfter, streak };
   });
 }
@@ -77,7 +77,7 @@ export async function equipItem(itemId: string): Promise<void> {
   await db.transaction('rw', db.pet, async () => {
     const pet = await getPet();
     const item = itemById(itemId);
-    if (!item || !(pet.owned.includes(itemId) || item.price === 0)) throw new Error('Noch nicht gekauft');
+    if (!item || !isAvailable(item, levelInfo(pet.xp).level, pet.owned)) throw new Error('Noch nicht freigeschaltet');
     await db.pet.put({ ...pet, equipped: { ...pet.equipped, [item.kind]: item.id }, updatedAt: Date.now() });
   });
 }
@@ -116,5 +116,40 @@ export async function redeemInviteCode(raw: string): Promise<number> {
     if (pet.inviteCode === code) throw new Error('Das ist dein eigener Code – teile ihn mit Freunden.');
     await db.pet.put({ ...pet, coins: pet.coins + REDEEM_GIFT, redeemedCode: code, updatedAt: Date.now() });
     return REDEEM_GIFT;
+  });
+}
+
+/* ---------------- challenges & weekly boss ---------------- */
+
+/** Claims a finished challenge once: unlocks (and puts on) its look and pays the Gains. */
+export async function claimChallenge(id: ChallengeId, stats: ChallengeStats): Promise<{ item: string; coins: number } | null> {
+  return db.transaction('rw', db.pet, async () => {
+    const pet = await getPet();
+    const st = challengeStatus(stats, pet.challenges).find((c) => c.id === id);
+    if (!st || !st.done || st.claimed) return null;
+    const def = challengeDef(id);
+    const item = itemById(def.reward)!;
+    const owned = pet.owned.includes(item.id) ? pet.owned : [...pet.owned, item.id];
+    await db.pet.put({
+      ...pet,
+      coins: pet.coins + def.coins,
+      owned,
+      equipped: { ...pet.equipped, [item.kind]: item.id },
+      challenges: { ...(pet.challenges ?? {}), [id]: Date.now() },
+      updatedAt: Date.now(),
+    });
+    return { item: item.name, coins: def.coins };
+  });
+}
+
+/** Reward for defeating the boss of the week `weekKey` – once per week. */
+export async function claimBossWin(weekKey: string, damage: number, hp: number): Promise<number | null> {
+  if (damage < hp) return null;
+  return db.transaction('rw', db.pet, async () => {
+    const pet = await getPet();
+    const wins = pet.bossWins ?? [];
+    if (wins.includes(weekKey)) return null;
+    await db.pet.put({ ...pet, coins: pet.coins + BOSS_REWARD, bossWins: [...wins, weekKey], updatedAt: Date.now() });
+    return BOSS_REWARD;
   });
 }

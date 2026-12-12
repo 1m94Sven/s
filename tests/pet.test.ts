@@ -48,11 +48,11 @@ describe('Kettli model', () => {
   });
 
   it('shop rules', () => {
-    const gold = ITEMS.find((i) => i.id === 'skin-gold')!;
-    expect(canBuy(gold, 1000, 3, [])).toEqual({ ok: false, reason: 'Ab Level 10' });
-    expect(canBuy(gold, 10, 12, [])).toEqual({ ok: false, reason: 'Dir fehlen 390 Gains' });
-    expect(canBuy(gold, 400, 12, [])).toEqual({ ok: true });
-    expect(canBuy(gold, 400, 12, ['skin-gold']).ok).toBe(false);
+    const medal = ITEMS.find((i) => i.id === 'acc-medal')!;
+    expect(canBuy(medal, 1000, 3, [])).toEqual({ ok: false, reason: 'Ab Level 5' });
+    expect(canBuy(medal, 10, 12, [])).toEqual({ ok: false, reason: 'Dir fehlen 190 Gains' });
+    expect(canBuy(medal, 200, 12, [])).toEqual({ ok: true });
+    expect(canBuy(medal, 200, 12, ['acc-medal']).ok).toBe(false);
   });
 });
 
@@ -82,15 +82,15 @@ describe('Kettli repo', () => {
   });
 
   it('buy and equip', async () => {
-    await expect(buyItem('skin-ocean')).rejects.toThrow(/fehlen/);
-    await db.pet.put({ ...(await getPet()), coins: 100 });
-    await buyItem('skin-ocean');
+    await expect(buyItem('acc-cap')).rejects.toThrow(/fehlen/);
+    await db.pet.put({ ...(await getPet()), coins: 120 });
+    await buyItem('acc-cap');
     let pet = await getPet();
     expect(pet.coins).toBe(20);
-    expect(pet.equipped.skin).toBe('skin-ocean');
-    await equipItem('skin-classic'); // free items are always owned
-    expect((await getPet()).equipped.skin).toBe('skin-classic');
-    await expect(equipItem('skin-lava')).rejects.toThrow(/Noch nicht gekauft/);
+    expect(pet.equipped.accessory).toBe('acc-cap');
+    await equipItem('skin-ocean'); // colours are free
+    expect((await getPet()).equipped.skin).toBe('skin-ocean');
+    await expect(equipItem('acc-shades')).rejects.toThrow(/Noch nicht freigeschaltet/);
     pet = await getPet();
     expect(pet.name).toBe('Kettli');
   });

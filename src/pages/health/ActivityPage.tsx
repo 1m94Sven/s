@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight, Footprints, Link2, Plus, RefreshCw, Scale, Trophy } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CardioSection } from '@/cardio/CardioSection';
 import { useHealthContext, useProfile } from '@/hooks/useHealth';
 import { series, valueOn } from '@/health/merge';
 import { fmtMetric } from '@/health/meta';
@@ -34,6 +35,7 @@ export default function ActivityPage() {
   const [range, setRange] = useState<'7' | '30' | '90'>('30');
   const [metric, setMetric] = useState<MetricKey>('steps');
   const [entry, setEntry] = useState(false);
+  const [params] = useSearchParams();
   const today = dayKey();
   const [hourDay, setHourDay] = useState(today);
   const hourlyRows = useLiveQuery(() => db.healthHourly.where('date').equals(hourDay).toArray(), [hourDay]);
@@ -139,6 +141,8 @@ export default function ActivityPage() {
           Gesamt = Ruhe + Aktivität – die Werte werden nie zusätzlich addiert. „–“ = von deiner Quelle nicht geliefert.
         </p>
       </div>
+
+      <CardioSection openInitially={params.get('cardio') === '1'} />
 
       <SectionTitle
         action={

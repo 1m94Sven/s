@@ -36,7 +36,6 @@ export function Kettli({
   const [light, dark, belly] = itemById(skin)?.colors ?? ['#D8FF4A', '#8FD11A', '#F4FFD0'];
   const stage = stageOf(level);
   const scale = stage === 'baby' ? 0.82 : stage === 'junior' ? 0.92 : 1;
-  const arms = stage !== 'baby';
   const buff = stage === 'athlete' || stage === 'legend';
   const ink = '#1B1C20';
 
@@ -80,19 +79,15 @@ export function Kettli({
             <path d="M44 120 C40 22, 160 22, 156 120" fill="none" stroke="#2A2C33" strokeWidth="7" strokeLinecap="round" />
           )}
 
-          {/* arms */}
-          {arms && (
-            <>
-              <ellipse cx={buff ? 39 : 42} cy="142" rx={buff ? 12 : 9} ry={buff ? 17 : 14} fill={dark} transform={`rotate(${buff ? 28 : 18} ${buff ? 39 : 42} 142)`} />
-              <ellipse cx={buff ? 161 : 158} cy="142" rx={buff ? 12 : 9} ry={buff ? 17 : 14} fill={dark} transform={`rotate(${buff ? -28 : -18} ${buff ? 161 : 158} 142)`} />
-              {buff && (
-                <>
-                  <circle cx="33" cy="131" r="7" fill={light} opacity="0.55" />
-                  <circle cx="167" cy="131" r="7" fill={light} opacity="0.55" />
-                </>
-              )}
-            </>
+          {accessory === 'acc-cape' && (
+            <g>
+              <path d="M62 108 C48 140, 34 172, 30 196 Q100 212 170 196 C166 172, 152 140, 138 108 Z" fill="#C7311C" />
+              <path d="M62 108 C52 138, 42 168, 40 192" fill="none" stroke="#E5432B" strokeWidth="6" strokeLinecap="round" opacity="0.7" />
+            </g>
           )}
+
+          {/* arms – every Kettli has them; they grow with the stage, athletes flex */}
+          <Arms buff={buff} stage={stage} light={light} dark={dark} accessory={accessory} />
 
           {/* base + body */}
           <ellipse cx="100" cy="190" rx="38" ry="8" fill={dark} />
@@ -104,6 +99,14 @@ export function Kettli({
           <text x="100" y="164.5" textAnchor="middle" fontSize="15" fontWeight="800" fill={dark} style={{ fontFamily: 'system-ui, sans-serif', letterSpacing: '-0.02em' }}>
             {level} kg
           </text>
+
+          {accessory === 'acc-belt' && (
+            <g>
+              <path d="M44 172 Q100 190 156 172 L153 184 Q100 202 47 184 Z" fill="#6B4423" />
+              <rect x="90" y="176" width="20" height="16" rx="3" fill="#F7C63A" stroke="#D99A12" strokeWidth="2" />
+              <rect x="96" y="181" width="8" height="6" rx="1.5" fill="#6B4423" />
+            </g>
+          )}
 
           {/* cheeks */}
           <ellipse cx="70" cy="130" rx="9" ry="5" fill="#FF6FA0" opacity="0.4" />
@@ -238,6 +241,47 @@ function Face({ mood, ink, animated }: { mood: Mood; ink: string; animated: bool
   );
 }
 
+/** Hands per pose: [hand x, hand y]; the wrist sits a bit towards the shoulder. */
+const POSE = {
+  hang: { l: [27, 174], wl: [31, 163], path: 'M54 146 Q32 154 27 172' },
+  flex: { l: [25, 102], wl: [24, 115], path: 'M54 142 C32 148, 16 134, 24 106' },
+} as const;
+
+function Arms({ buff, stage, light, dark, accessory }: { buff: boolean; stage: string; light: string; dark: string; accessory: string }) {
+  const pose = buff ? POSE.flex : POSE.hang;
+  const width = buff ? 15 : stage === 'baby' ? 10 : 12.5;
+  const hand = buff ? 10 : stage === 'baby' ? 7 : 8.5;
+  const side = (mirror: boolean) => {
+    const t = mirror ? 'translate(200 0) scale(-1 1)' : undefined;
+    return (
+      <g transform={t}>
+        <path d={pose.path} fill="none" stroke={dark} strokeWidth={width} strokeLinecap="round" />
+        {buff && <circle cx="26" cy="134" r="11" fill={dark} />}
+        {buff && <circle cx="23" cy="130" r="4.5" fill={light} opacity="0.5" />}
+        {accessory === 'acc-sweatbands' && (
+          <rect x={pose.wl[0] - 8} y={pose.wl[1] - 4} width="16" height="8" rx="3.5" fill="#E5432B" stroke="#fff" strokeWidth="1.5" transform={buff ? undefined : `rotate(-28 ${pose.wl[0]} ${pose.wl[1]})`} />
+        )}
+        <circle cx={pose.l[0]} cy={pose.l[1]} r={hand} fill={light} stroke={dark} strokeWidth="2.5" />
+      </g>
+    );
+  };
+  const r = [200 - pose.l[0], pose.l[1]];
+  return (
+    <g>
+      {side(false)}
+      {side(true)}
+      {accessory === 'acc-dumbbell' && (
+        <g>
+          <rect x={r[0] - 15} y={r[1] - 2.5} width="30" height="5" rx="2" fill="#5B606B" />
+          <rect x={r[0] - 19} y={r[1] - 9} width="7" height="18" rx="2.5" fill="#2A2C33" />
+          <rect x={r[0] + 12} y={r[1] - 9} width="7" height="18" rx="2.5" fill="#2A2C33" />
+          <circle cx={r[0]} cy={r[1]} r={hand} fill={light} stroke={dark} strokeWidth="2.5" />
+        </g>
+      )}
+    </g>
+  );
+}
+
 function Sparkle({ x, y, s }: { x: number; y: number; s: number }) {
   return <path className="kettli-sparkle" d={`M${x} ${y - 10 * s} L${x + 3 * s} ${y - 3 * s} L${x + 10 * s} ${y} L${x + 3 * s} ${y + 3 * s} L${x} ${y + 10 * s} L${x - 3 * s} ${y + 3 * s} L${x - 10 * s} ${y} L${x - 3 * s} ${y - 3 * s} Z`} fill="#FFD54A" />;
 }
@@ -310,6 +354,91 @@ function Background({ id, uid }: { id: string; uid: string }) {
         <circle cx="166" cy="40" r="14" fill="#F472B6" />
         <ellipse cx="166" cy="40" rx="24" ry="5" fill="none" stroke="#FDE68A" strokeWidth="2.5" transform="rotate(-18 166 40)" />
         <ellipse cx="100" cy="214" rx="140" ry="34" fill="#2E2F7A" />
+      </g>
+    );
+  if (id === 'bg-mountain')
+    return (
+      <g clipPath={clip}>
+        <defs>
+          <linearGradient id={`mt${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#9AD7FF" />
+            <stop offset="1" stopColor="#E8F6FF" />
+          </linearGradient>
+        </defs>
+        <rect width="200" height="220" fill={`url(#mt${uid})`} />
+        <circle cx="40" cy="38" r="14" fill="#FFE27A" />
+        <path d="M-10 170 L50 70 L86 120 L120 52 L210 170 Z" fill="#7C8CA8" />
+        <path d="M50 70 L38 90 L50 86 L60 94 L66 84 Z" fill="#fff" />
+        <path d="M120 52 L104 80 L118 74 L128 84 L138 74 Z" fill="#fff" />
+        <path d="M-10 176 Q40 150 100 168 T210 160 V220 H-10 Z" fill="#6DBE6A" />
+        <path d="M-10 196 Q60 176 120 190 T210 184 V220 H-10 Z" fill="#4E9F4C" />
+      </g>
+    );
+  if (id === 'bg-track')
+    return (
+      <g clipPath={clip}>
+        <rect width="200" height="220" fill="#BFE6FF" />
+        <rect y="120" width="200" height="40" fill="#5FB35A" />
+        <rect y="150" width="200" height="70" fill="#D9573B" />
+        {[162, 176, 190, 204].map((y) => (
+          <rect key={y} y={y} width="200" height="1.6" fill="#fff" opacity="0.85" />
+        ))}
+        <rect x="150" y="96" width="4" height="54" fill="#fff" />
+        <rect x="150" y="96" width="30" height="16" fill="#fff" />
+        <path d="M152 98 h6 v6 h-6z M164 98 h6 v6 h-6z M158 104 h6 v6 h-6z M170 104 h6 v6 h-6z" fill="#1B1C20" />
+      </g>
+    );
+  if (id === 'bg-forest')
+    return (
+      <g clipPath={clip}>
+        <rect width="200" height="220" fill="#DFF3D8" />
+        <rect y="170" width="200" height="50" fill="#8DC26F" />
+        <path d="M0 220 Q100 160 200 220" fill="#C9A66B" opacity="0.8" />
+        {[
+          [18, 168, 1.1],
+          [52, 160, 0.8],
+          [150, 162, 0.9],
+          [184, 170, 1.15],
+          [120, 150, 0.6],
+        ].map(([x, y, k], i) => (
+          <g key={i}>
+            <rect x={x - 3 * k} y={y - 8 * k} width={6 * k} height={14 * k} fill="#7A5232" />
+            <path d={`M${x} ${y - 80 * k} L${x + 24 * k} ${y - 26 * k} L${x - 24 * k} ${y - 26 * k} Z`} fill="#2F8A4B" />
+            <path d={`M${x} ${y - 60 * k} L${x + 30 * k} ${y - 6 * k} L${x - 30 * k} ${y - 6 * k} Z`} fill="#256F3C" />
+          </g>
+        ))}
+      </g>
+    );
+  if (id === 'bg-lake')
+    return (
+      <g clipPath={clip}>
+        <rect width="200" height="220" fill="#CDEBFF" />
+        <path d="M-10 140 L40 80 L80 130 L130 70 L210 140 Z" fill="#8FA3BF" />
+        <path d="M130 70 L118 88 L130 84 L140 92 L146 84 Z" fill="#fff" />
+        <rect y="138" width="200" height="82" fill="#3BA3D8" />
+        {[150, 164, 178].map((y, i) => (
+          <path key={y} d={`M${20 + i * 30} ${y} q10 -4 20 0 M${110 - i * 10} ${y + 6} q10 -4 20 0`} stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.6" />
+        ))}
+        <rect y="196" width="200" height="24" fill="#D9C38F" />
+      </g>
+    );
+  if (id === 'bg-sunrise')
+    return (
+      <g clipPath={clip}>
+        <defs>
+          <linearGradient id={`sr${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FDE1F0" />
+            <stop offset="0.6" stopColor="#FFC58A" />
+            <stop offset="1" stopColor="#FF9F6B" />
+          </linearGradient>
+        </defs>
+        <rect width="200" height="220" fill={`url(#sr${uid})`} />
+        <circle cx="100" cy="172" r="40" fill="#FFE27A" />
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+          const a = Math.PI * (0.15 + (i * 0.7) / 6);
+          return <path key={i} d={`M${100 - Math.cos(a) * 50} ${172 - Math.sin(a) * 50} L${100 - Math.cos(a) * 66} ${172 - Math.sin(a) * 66}`} stroke="#FFE27A" strokeWidth="4" strokeLinecap="round" />;
+        })}
+        <rect y="172" width="200" height="48" fill="#7A6BB8" />
       </g>
     );
   return null;

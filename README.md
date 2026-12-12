@@ -66,10 +66,18 @@ Unten in der Leiste (anstelle von „Freunde“) lebt **Kettli**, ein kleines Ke
 
 - **Tagesaufgaben:** Schrittziel erreichen, ein Workout absolvieren (mit mindestens einem Satz), Kalorienziel einhalten (90–105 % des Ziels) und als Bonus „alle drei geschafft“. An Trainingstagen heißt die Workout-Aufgabe nach dem Plan des Tages, an Ruhetagen „aktiv erholen“. Belohnungen werden per Tipp abgeholt, jede genau einmal pro Tag. Wer es nicht ganz geschafft hat, aber alles gegeben hat, bekommt mit **„Alles gegeben“** die halbe Belohnung (zählt nicht für den Bonus).
 - **Freunde einladen:** Jeder hat einen Freundes-Code. Beim ersten Teilen gibt es 50 Gains und das „Freundes-Herz“, wer einen Code einlöst, bekommt ebenfalls 50 Gains (einmal; ohne Server wird nur das Format geprüft).
-- **Level & Entwicklung:** XP lassen Kettli steigen (Level 2 nach 100 XP, danach je +20 XP mehr). Ab Level 5 Junior (Arme), ab 10 Athlet (Muskeln), ab 20 Legende (goldene Aura). Jedes Level gibt 20 Gains.
-- **Währung „Gains“** (Hantelscheibe): pro Aufgabe 10–25, dazu ein Serienbonus von bis zu +10 pro Tag in Folge. Im **Shop** gibt es Farben, Accessoires (Stirnband, Cap, Brille, Kopfhörer, Medaille, Krone) und Hintergründe; manche erst ab einem Level.
+- **Level & Entwicklung:** XP lassen Kettli steigen (Level 2 nach 100 XP, danach je +20 XP mehr). Kettli hat von Anfang an Arme; ab Level 5 Junior (größer), ab 10 Athlet (spannt die Muskeln an), ab 20 Legende (goldene Aura). Jedes Level gibt 20 Gains.
+- **Looks:** Alle Farben sind gratis (Gold ab Level 10). Accessoires und einige Hintergründe gibt es im Shop für **Gains** (Hantelscheibe: pro Aufgabe 10–25, dazu ein Serienbonus von bis zu +10 pro Tag in Folge).
+- **Challenges:** zehn einmalige Aufgaben schalten Looks frei, die man nicht kaufen kann – z. B. eine Wanderung über 10 km → Hintergrund „Bergpanorama“, 5 km am Stück laufen → „Laufbahn“, 30 km Rad → „Wald“, 1 km schwimmen → „Bergsee“, 15.000 Schritte → Schweißbänder, 7 Tage Serie → Farbe „Flamme“, 10 Workouts → Hebergürtel, Workout vor 7 Uhr → „Morgenrot“, 5 t Volumen in einem Workout → Mini-Hantel, ersten Wochen-Boss besiegt → Heldenumhang.
+- **Wochen-Boss:** Jeden Montag erscheint ein neuer Gegner (Innerer Schweinehund, Sofa-Monster, Snack-Golem, Snooze-Drache). Jeder Satz (10), je 100 Schritte (1), jede Ausdauer-Minute (2) und jede Tagesaufgabe (15) zieht ihm Lebenspunkte ab. Die Lebenspunkte richten sich nach Wochenziel und Schrittziel; besiegt gibt es 75 Gains.
 - **Stimmung:** Kettli freut sich über erledigte Aufgaben, wird müde bei Pausen und vermisst dich nach mehreren Tagen; bestraft wird nie. Antippen lässt ihn springen und sprechen.
 - Fortschritt ist im JSON-Backup enthalten. Der Freunde-Bereich ist im Code erhalten und lässt sich in `src/config/features.ts` wieder einschalten.
+
+## Ausdauer, Wasser & Datensicherung
+
+- **Ausdauer eintragen** (Training → „Ausdauer eintragen“ oder Aktivität → Ausdauer): Spaziergang, Wandern, Laufen, Radfahren, Schwimmen mit Dauer und Strecke; kcal-Schätzung über MET × Gewicht, Tempo pro km. Ohne Plan zählen 20 Minuten als Tages-Workout für Kettli.
+- **Wasser:** Gläser (250 ml) auf der Ernährungsseite; Ziel aus dem Coach-Programm oder 35 ml pro kg (2–4 l).
+- **Backup-Erinnerung:** Alle Daten liegen nur auf dem Gerät. Ab 3 Workouts erinnert die Startseite alle 30 Tage an ein Backup („Später“ pausiert 7 Tage); in den Einstellungen steht das Datum des letzten Backups.
 
 ## Startseite anpassen
 

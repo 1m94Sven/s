@@ -48,6 +48,7 @@ import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { DuelBanner } from '@/components/social/DuelBanner';
 import { PetWidget } from '@/pet/PetWidget';
 import { TodayHero, WeekStrip, WeightMissingCard } from '@/components/dashboard/TodayHero';
+import { BackupReminder } from '@/components/dashboard/BackupReminder';
 import { FEATURES } from '@/config/features';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
@@ -109,6 +110,7 @@ function Home({ settings }: { settings: SettingsT }) {
         <>
           <WeekStrip />
           <WeightMissingCard />
+          <BackupReminder />
         </>
       )}
       {!editing && FEATURES.social && <DuelBanner />}

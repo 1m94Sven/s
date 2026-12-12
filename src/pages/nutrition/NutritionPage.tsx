@@ -18,6 +18,7 @@ import { RenameSheet } from '@/pages/WorkoutPage';
 import { AddFoodSheet } from '@/components/nutrition/AddFoodSheet';
 import { KcalRing, MacroBar, MacroLine, NutrientTable, dayTotals, useDayEntries, useTargets } from '@/components/nutrition/shared';
 import { Badge } from '@/components/ui/Chip';
+import { WaterCard } from '@/cardio/WaterCard';
 
 export default function NutritionPage() {
   const [params, setParams] = useSearchParams();
@@ -138,6 +139,8 @@ export default function NutritionPage() {
           </ul>
         )}
       </section>
+
+      <WaterCard date={date} />
 
       {/* meals */}
       <div className="stagger mt-4 space-y-3">

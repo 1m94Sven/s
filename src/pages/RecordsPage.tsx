@@ -11,7 +11,7 @@ import { RECORD_LABELS } from '@/lib/labels';
 import { relativeDay, fmtDate } from '@/lib/time';
 import { fmtVolume } from '@/lib/units';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
-import { Empty } from '@/components/ui/Empty';
+import { Empty, StartWorkoutAction } from '@/components/ui/Empty';
 import { MuscleIcon } from '@/components/exercises/MuscleIcon';
 import { describePR } from '@/components/workout/PRCelebration';
 import { matchesSearch } from '@/db/repo/exercises';
@@ -55,7 +55,7 @@ export default function RecordsPage() {
   return (
     <div className="page">
       <PageHeader back title="Bestleistungen" subtitle="Automatisch erkannt aus deinem Verlauf" />
-      {records && records.length === 0 && <Empty icon={<Trophy size={28} />} title="Noch keine Rekorde" text="Sobald du Workouts abschließt, erscheinen hier deine Bestleistungen." />}
+      {records && records.length === 0 && <Empty icon={<Trophy size={28} />} title="Noch keine Rekorde" text="Sobald du Workouts abschließt, erscheinen hier deine Bestleistungen." action={<StartWorkoutAction />} />}
 
       {workoutBest && (
         <Link to={`/history/${workoutBest.workoutId}`} className="relative block overflow-hidden rounded-3xl bg-accent p-5 text-accent-fg">

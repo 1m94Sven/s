@@ -429,6 +429,12 @@ export interface PetState {
   invitedAt?: number | null;
   /** friend's code that was redeemed (once) */
   redeemedCode?: string | null;
+  /** longest streak ever (for the 7-day challenge) */
+  bestStreak?: number;
+  /** claimed one-off challenges: id → timestamp */
+  challenges?: Record<string, number>;
+  /** weeks (Monday day keys) whose weekly boss was defeated and rewarded */
+  bossWins?: string[];
   createdAt: number;
   updatedAt: number;
 }
@@ -507,4 +513,31 @@ export interface ProgressPhoto {
   width: number;
   height: number;
   createdAt: number;
+}
+
+/* ======================================================================
+ * CARDIO sessions (walk, hike, run, bike, swim) and WATER
+ * ==================================================================== */
+
+export type CardioKind = 'walk' | 'hike' | 'run' | 'bike' | 'swim' | 'other';
+
+export interface CardioSession {
+  id: string;
+  /** local day YYYY-MM-DD */
+  date: string;
+  kind: CardioKind;
+  minutes: number;
+  /** distance in km (optional) */
+  km: number | null;
+  /** estimated energy (MET × weight × hours) */
+  kcal: number | null;
+  note: string;
+  createdAt: number;
+}
+
+/** Water drunk on one day (ml). */
+export interface WaterDay {
+  date: string;
+  ml: number;
+  updatedAt: number;
 }

@@ -345,3 +345,15 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 .chip-orange { --chip: 251 146 60; }
 :root:not(.dark) .chip-emerald { --chip: 5 150 105; }
 :root:not(.dark) .chip-orange { --chip: 234 88 12; }
+
+/* weekly boss */
+@keyframes boss-sway { 0%, 100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-3px); } }
+@keyframes boss-hit {
+  0% { transform: none; filter: none; }
+  20% { transform: translateX(-8px) rotate(-5deg); filter: brightness(1.6); }
+  40% { transform: translateX(7px) rotate(4deg); }
+  60% { transform: translateX(-4px); filter: brightness(1.2); }
+  100% { transform: none; filter: none; }
+}
+.boss-idle { transform-origin: 50% 90%; animation: boss-sway 2.8s ease-in-out infinite; }
+.boss-hit { transform-origin: 50% 90%; animation: boss-hit .6s var(--ease-out); }

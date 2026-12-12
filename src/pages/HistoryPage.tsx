@@ -7,7 +7,7 @@ import { useExerciseName, useSettings } from '@/hooks/useData';
 import { formatDuration, fmtTime } from '@/lib/time';
 import { fmtVolume } from '@/lib/units';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { Empty } from '@/components/ui/Empty';
+import { Empty, StartWorkoutAction } from '@/components/ui/Empty';
 
 const monthFmt = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
 const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
@@ -48,7 +48,7 @@ export default function HistoryPage() {
         </div>
       )}
       {workouts && workouts.length === 0 && (
-        <Empty icon={<History size={28} />} title="Noch keine Workouts" text="Abgeschlossene Trainings erscheinen hier – mit allen Sätzen, Zeiten und Notizen." />
+        <Empty icon={<History size={28} />} title="Noch keine Workouts" text="Abgeschlossene Trainings erscheinen hier – mit allen Sätzen, Zeiten und Notizen." action={<StartWorkoutAction />} />
       )}
       <div className="space-y-6">
         {groups.map(([month, ws]) => (

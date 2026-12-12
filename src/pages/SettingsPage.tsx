@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Compass, Quote, Database, HeartPulse, Download, FileJson, FileSpreadsheet, Info, Moon, RotateCcw, Smartphone, Timer, Trash2, Upload, User } from 'lucide-react';
 import { updateSettings } from '@/db/repo/settings';
-import { downloadText, exportCSV, exportJSON, exportNutritionCSV, importJSON, wipeAllData } from '@/db/repo/backup';
+import { downloadText, exportCSV, exportNutritionCSV, importJSON, wipeAllData } from '@/db/repo/backup';
+import { lastBackupAt, saveBackup } from '@/lib/backupReminder';
 import { restoreStandardExercises } from '@/db/init';
 import { restartOnboarding } from '@/onboarding/model';
 import { restartTour } from '@/tour/state';
@@ -23,6 +24,7 @@ export default function SettingsPage() {
   const nav = useNavigate();
   const { toast, confirm } = useFeedback();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [lastBackup, setLastBackup] = useState(() => lastBackupAt());
   const [name, setName] = useState(s.userName);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [usage, setUsage] = useState<string>('');
@@ -196,8 +198,14 @@ export default function SettingsPage() {
         <div className="px-3.5 py-2.5">
           <div className="text-[13.5px] font-semibold">Exportieren</div>
           <div className="text-[11.5px] text-muted">JSON-Backup (ohne Zugangsdaten) oder Tabellen für Excel</div>
+          <div className="mt-0.5 text-[11.5px] text-muted" data-testid="last-backup">
+            Letztes Backup: {lastBackup ? new Date(lastBackup).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : 'noch keins – alle Daten liegen nur auf diesem Gerät'}
+          </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Button size="sm" icon={<FileJson size={15} />} onClick={async () => downloadText(`heben-backup-${stamp}.json`, await exportJSON(), 'application/json')}>
+            <Button size="sm" icon={<FileJson size={15} />} onClick={async () => {
+                await saveBackup();
+                setLastBackup(lastBackupAt());
+              }}>
               Backup (JSON)
             </Button>
             <Button size="sm" icon={<FileSpreadsheet size={15} />} onClick={async () => downloadText(`heben-saetze-${stamp}.csv`, await exportCSV(), 'text/csv;charset=utf-8')}>

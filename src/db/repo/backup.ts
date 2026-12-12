@@ -32,6 +32,8 @@ export async function exportJSON(): Promise<string> {
     programs: await db.programs.toArray(),
     sleepEntries: await db.sleepEntries.toArray(),
     progressEntries: (await db.progressEntries.toArray()).map((e) => ({ ...e, photoIds: [] })),
+    cardio: await db.cardio.toArray(),
+    water: await db.water.toArray(),
   };
   // Only include rows that belong to completed workouts
   const done = new Set(data.workouts.map((w) => w.id));
@@ -104,7 +106,7 @@ export async function importJSON(text: string): Promise<{ workouts: number }> {
 
   await db.transaction(
     'rw',
-    [db.exercises, db.exerciseNotes, db.plans, db.workouts, db.workoutExercises, db.sets, db.records, db.settings, db.healthMetrics, db.healthHourly, db.foods, db.foodLog, db.recipes, db.profile, db.pet, db.questClaims, db.programs, db.sleepEntries, db.progressEntries],
+    [db.exercises, db.exerciseNotes, db.plans, db.workouts, db.workoutExercises, db.sets, db.records, db.settings, db.healthMetrics, db.healthHourly, db.foods, db.foodLog, db.recipes, db.profile, db.pet, db.questClaims, db.programs, db.sleepEntries, db.progressEntries, db.cardio, db.water],
     async () => {
       const active = await db.workouts.where('status').equals('active').toArray();
       const activeIds = new Set(active.map((w) => w.id));
@@ -132,7 +134,7 @@ export async function importJSON(text: string): Promise<{ workouts: number }> {
           if (Array.isArray(data[t])) await (db[t] as any).bulkPut(data[t]);
         }
       }
-      for (const t of ['programs', 'sleepEntries'] as const)
+      for (const t of ['programs', 'sleepEntries', 'cardio', 'water'] as const)
         if (Array.isArray(data[t])) {
           await db[t].clear();
           await (db[t] as any).bulkPut(data[t]);
