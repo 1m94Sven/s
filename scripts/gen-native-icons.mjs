@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const svg = readFileSync(new URL('../public/favicon.svg', import.meta.url)).toString();
-const BG = '#0E0F11';
+const BG = '#FFFFFF';
 const path = (p) => new URL(`../${p}`, import.meta.url).pathname;
 // logo only (no background), scaled into the centre – used as adaptive-icon foreground
 const logo = (scale) =>
