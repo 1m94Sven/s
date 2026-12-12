@@ -47,7 +47,9 @@
   --c-pet: 219 39 119;
   --shadow: 0 1px 2px rgb(16 18 27 / 0.03), 0 6px 24px -8px rgb(16 18 27 / 0.08);
   /* Android (Capacitor SystemBars "css") injects --safe-area-inset-*; iOS and browsers use env() */
-  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  /* capped: real devices need ≤ 59px, but some embedding viewers (e.g. the iOS artifact viewer) report a much larger
+     inset, which left an empty band above the header */
+  --safe-top: min(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)), 88px);
   --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --nav-h: 64px;
   color-scheme: light;
