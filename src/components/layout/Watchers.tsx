@@ -6,6 +6,7 @@ import { restRemainingMs } from '@/lib/time';
 import { playRestDone, systemNotify, unlockAudio, vibrate } from '@/services/feedback';
 import { useFeedback } from '@/components/ui/Feedback';
 import { autoSync } from '@/health/sync';
+import { sampleSteps } from '@/health/stepSensor';
 import { onAppLeave } from '@/lib/leave';
 import { FEATURES } from '@/config/features';
 
@@ -146,9 +147,16 @@ function HealthAutoSync() {
     const id = setInterval(run, 30 * 60_000);
     document.addEventListener('visibilitychange', run);
     window.addEventListener('online', run);
+    // own step counter: read the phone's step sensor on start, when back in the foreground and every minute
+    const steps = () => document.visibilityState === 'visible' && void sampleSteps();
+    steps();
+    const sid = setInterval(steps, 60_000);
+    document.addEventListener('visibilitychange', steps);
     return () => {
       clearInterval(id);
+      clearInterval(sid);
       document.removeEventListener('visibilitychange', run);
+      document.removeEventListener('visibilitychange', steps);
       window.removeEventListener('online', run);
     };
   }, []);

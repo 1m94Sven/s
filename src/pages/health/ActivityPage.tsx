@@ -18,6 +18,7 @@ import { SourceBadge } from '@/components/health/SourceBadge';
 import { MetricEntrySheet } from '@/components/health/ManualEntry';
 import { Kv } from '@/components/health/Kv';
 import { useSync } from './useSync';
+import { isAndroidApp } from '@/health/stepSensor';
 import { useSources } from '@/hooks/useHealth';
 import { relativeDay } from '@/lib/time';
 import type { MetricKey } from '@/db/types';
@@ -30,7 +31,7 @@ export default function ActivityPage() {
   const sources = useSources();
   const sync = useSync();
   const connected = (sources ?? []).filter((x) => x.connected && x.id !== 'manual');
-  const canSync = connected.some((x) => x.id === 'bridge');
+  const canSync = connected.some((x) => x.id === 'bridge' || x.id === 'phone');
   const lastSync = connected.reduce<number | null>((m, x) => (x.lastSyncAt && (!m || x.lastSyncAt > m) ? x.lastSyncAt : m), null);
   const [range, setRange] = useState<'7' | '30' | '90'>('30');
   const [metric, setMetric] = useState<MetricKey>('steps');
@@ -109,7 +110,7 @@ export default function ActivityPage() {
           </span>
           <div className="flex-1">
             <div className="font-bold">Datenquelle verbinden</div>
-            <div className="text-[12.5px] text-muted">Apple-Health-Export oder manuelle Eingabe</div>
+            <div className="text-[12.5px] text-muted">{isAndroidApp() ? 'Schrittzähler des Handys oder Health Connect' : 'Apple Health, Health Connect oder manuelle Eingabe'}</div>
           </div>
           <ChevronRight className="text-subtle" />
         </Link>

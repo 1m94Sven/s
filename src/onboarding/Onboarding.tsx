@@ -14,6 +14,7 @@ import { formatClock } from '@/lib/time';
 import { fmtNumber, parseDecimal, unitToKg, weightInputValue } from '@/lib/units';
 import { getBridge } from '@/health/bridge';
 import { connectBridge, syncSource } from '@/health/sync';
+import { enableStepSensor, isAndroidApp } from '@/health/stepSensor';
 import { STEPS, applyDraft, firstIncompleteStep, initialDraft, parsed, saveDraft, skipOnboarding, stepErrors, type OnboardingDraft, type StepId } from './model';
 
 const STEP_META: Record<StepId, { area: Area; icon: ReactNode; title: string; text: string }> = {
@@ -478,6 +479,43 @@ function HealthConnectOffer() {
           }}
         >
           {state === 'busy' ? 'Verbinde …' : `Mit ${name} verbinden`}
+        </Button>
+      )}
+      {state === 'error' && <p className="mt-2 text-[12px] text-bad">{msg}</p>}
+      {isAndroidApp() && <PhoneStepsOffer />}
+    </div>
+  );
+}
+
+/** Android: heben's own step counter (phone sensor) – works without Health Connect. */
+function PhoneStepsOffer() {
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+  const [msg, setMsg] = useState('');
+  return (
+    <div className="mt-3 border-t border-line/60 pt-3" data-testid="onboarding-phone-steps">
+      <div className="text-[12.5px] text-muted">Kein Health Connect? heben kann deine Schritte auch selbst mit dem Sensor des Handys zählen.</div>
+      {state === 'done' ? (
+        <p className="nav-ink mt-2 flex items-center gap-1.5 text-[13px] font-semibold">
+          <Check size={15} /> Schrittzähler läuft
+        </p>
+      ) : (
+        <Button
+          size="sm"
+          className="mt-2"
+          disabled={state === 'busy'}
+          icon={<Footprints size={15} />}
+          onClick={async () => {
+            setState('busy');
+            try {
+              await enableStepSensor();
+              setState('done');
+            } catch (e) {
+              setMsg((e as Error).message);
+              setState('error');
+            }
+          }}
+        >
+          Eigenen Schrittzähler nutzen
         </Button>
       )}
       {state === 'error' && <p className="mt-2 text-[12px] text-bad">{msg}</p>}

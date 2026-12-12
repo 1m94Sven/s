@@ -219,7 +219,7 @@ export interface Settings {
  * ==================================================================== */
 
 /** Where a health value came from. */
-export type HealthSourceId = 'google' | 'apple' | 'bridge' | 'manual';
+export type HealthSourceId = 'google' | 'apple' | 'bridge' | 'phone' | 'manual';
 
 /** Data categories the user can grant individually per source. */
 export type HealthCategory = 'activity' | 'body';
@@ -283,6 +283,8 @@ export interface HealthSourceState {
   /** raw response samples for transparency / debugging, per data type */
   diagnostics?: Record<string, string>;
   consentAt?: number | null;
+  /** own step counter (source 'phone'): last reading of the phone's step sensor */
+  stepSensor?: { total: number; at: number; bootAt: number };
 }
 
 /* ======================================================================

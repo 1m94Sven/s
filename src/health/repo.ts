@@ -8,7 +8,7 @@ import type {
   Profile,
   ValueKind,
 } from '@/db/types';
-import { DEFAULT_PRIORITY } from './merge';
+import { DEFAULT_PRIORITY, normalizePriority } from './merge';
 import { METRIC_META } from './meta';
 
 export const ALL_CATEGORIES: HealthCategory[] = ['activity', 'body'];
@@ -144,7 +144,8 @@ export const DEFAULT_PROFILE: Profile = {
 };
 
 export async function getProfile(): Promise<Profile> {
-  return { ...DEFAULT_PROFILE, ...((await db.profile.get('profile')) ?? {}) };
+  const p = { ...DEFAULT_PROFILE, ...((await db.profile.get('profile')) ?? {}) };
+  return { ...p, sourcePriority: normalizePriority(p.sourcePriority) };
 }
 
 export async function updateProfile(patch: Partial<Omit<Profile, 'id'>>): Promise<void> {

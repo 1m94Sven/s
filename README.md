@@ -79,6 +79,16 @@ Unten in der Leiste (anstelle von „Freunde“) lebt **Kettli**, ein kleines Ke
 - **Wasser:** Gläser (250 ml) auf der Ernährungsseite; Ziel aus dem Coach-Programm oder 35 ml pro kg (2–4 l).
 - **Backup-Erinnerung:** Alle Daten liegen nur auf dem Gerät. Ab 3 Workouts erinnert die Startseite alle 30 Tage an ein Backup („Später“ pausiert 7 Tage); in den Einstellungen steht das Datum des letzten Backups.
 
+## Eigener Schrittzähler (Android)
+
+Unter **Mehr → Datenquellen → Schrittzähler des Handys** (oder bei der Einrichtung) zählt heben Schritte selbst – ohne Health Connect.
+Das eigene Capacitor-Plugin `android/app/src/main/java/app/heben/fitness/StepSensorPlugin.java` liest den Hardware-Sensor
+`TYPE_STEP_COUNTER` (Summe seit dem letzten Neustart, zählt auch bei geschlossener App). `src/health/stepSensor.ts` liest ihn beim Start,
+beim Zurückkehren in die App und jede Minute, verteilt die Differenz gleichmäßig auf die Stunden dazwischen (Quelle `phone`) und
+schätzt die Distanz über die Schrittlänge (0,415 × Körpergröße). Nach einem Neustart zählt der Sensor ab 0 weiter; Plausibilitätsgrenze 250 Schritte/Minute.
+Liefert auch Health Connect Schritte, entscheidet die Quellen-Priorität (Health Connect zuerst) – nichts wird doppelt gezählt.
+iPhone: Schritte kommen aus Apple Health. Browser: kein Zugriff auf den Sensor.
+
 ## Strecke aufzeichnen (GPS)
 
 Unter **Training → Strecke aufzeichnen** (oder Mehr → Strecke) zeichnet heben Wanderungen, Spaziergänge, Läufe und Radtouren per GPS auf.

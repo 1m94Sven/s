@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, ChevronDown, FileArchive, Link2, Loader2, RefreshCw, ShieldCheck, Smartphone, Trash2, Unplug } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Footprints, ChevronDown, FileArchive, Link2, Loader2, RefreshCw, ShieldCheck, Smartphone, Trash2, Unplug } from 'lucide-react';
 import type { HealthCategory, HealthSourceId, HealthSourceState } from '@/db/types';
 import { useProfile, useSources } from '@/hooks/useHealth';
 import { ALL_CATEGORIES, defaultSourceState, deleteSourceData, disconnectSource, updateProfile } from '@/health/repo';
@@ -9,6 +9,7 @@ import { connectBridge, importAppleExport, syncSource } from '@/health/sync';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
 import { getBridge } from '@/health/bridge';
+import { disableStepSensor, enableStepSensor, isAndroidApp, sampleSteps } from '@/health/stepSensor';
 import { relativeDay } from '@/lib/time';
 import { addDays, dayKey } from '@/lib/day';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
@@ -46,6 +47,7 @@ export default function SourcesPage() {
         </div>
       </div>
 
+      <PhoneStepsCard s={get('phone')} />
       <AppleCard s={get('apple')} />
       <BridgeCard s={get('bridge')} />
       <ManualCard />
@@ -288,6 +290,89 @@ function AppleCard({ s }: { s: HealthSourceState }) {
 }
 
 /* ---------------- Native bridge ---------------- */
+
+function PhoneStepsCard({ s }: { s: HealthSourceState }) {
+  const { toast, confirm } = useFeedback();
+  const [busy, setBusy] = useState(false);
+  const android = isAndroidApp();
+  return (
+    <section data-testid="phone-steps">
+      <Card
+        icon={<Footprints size={20} />}
+        title="Schrittzähler des Handys"
+        badge={s.connected ? <Badge tone="good">Zählt mit</Badge> : android ? <Badge>Aus</Badge> : <Badge>Nur in der Android-App</Badge>}
+      >
+        <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
+          heben zählt deine Schritte selbst – mit dem Schrittsensor deines Handys, ganz ohne Google Fit oder Health Connect. Der Sensor zählt den ganzen Tag, auch wenn heben geschlossen ist; beim
+          Öffnen werden die neuen Schritte übernommen. Die Schritte bleiben nur auf diesem Gerät.
+        </p>
+        {android ? (
+          s.connected ? (
+            <>
+              <StatusLine s={s} />
+              <div className="mt-3 flex gap-2">
+                <Button
+                  variant="primary"
+                  icon={<RefreshCw size={15} />}
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const n = await sampleSteps();
+                      toast(n ? `${n.toLocaleString('de-DE')} neue Schritte` : 'Keine neuen Schritte', 'success');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Jetzt aktualisieren
+                </Button>
+                <Button
+                  icon={<Unplug size={15} />}
+                  onClick={async () => {
+                    if (await confirm({ title: 'Schrittzähler ausschalten?', text: 'Bisher gezählte Schritte bleiben erhalten. Löschen kannst du sie unten.', confirmLabel: 'Ausschalten' })) await disableStepSensor();
+                  }}
+                >
+                  Ausschalten
+                </Button>
+              </div>
+              <DataActions s={s} />
+              <Collapsible title="Gut zu wissen">
+                Öffne heben am besten einmal am Tag – dann landen die Schritte auf dem richtigen Tag. Warst du länger nicht in der App, verteilt heben die Schritte gleichmäßig auf die Zeit dazwischen.
+                Nach einem Neustart des Handys beginnt der Sensor wieder bei 0; Schritte zwischen dem letzten Öffnen und dem Neustart gehen dabei verloren. Liefert Health Connect auch Schritte, gilt die
+                Quellen-Priorität unten – es wird nichts doppelt gezählt. Die Distanz wird aus Schritten × Schrittlänge (aus deiner Größe) geschätzt.
+              </Collapsible>
+            </>
+          ) : (
+            <Button
+              variant="primary"
+              block
+              className="mt-3"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await enableStepSensor();
+                  toast('Schrittzähler läuft – ab jetzt zählt heben mit', 'success');
+                } catch (e) {
+                  toast((e as Error).message, 'error');
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Schrittzähler einschalten
+            </Button>
+          )
+        ) : (
+          <p className="mt-2 text-[12px] text-subtle">
+            Im Browser gibt es keinen Zugriff auf den Schrittsensor. Auf dem iPhone kommen die Schritte in der App aus Apple Health (Karte „Health Connect / HealthKit“).
+          </p>
+        )}
+      </Card>
+    </section>
+  );
+}
 
 function BridgeCard({ s }: { s: HealthSourceState }) {
   const { toast } = useFeedback();

@@ -2,13 +2,16 @@ import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
 import { DEFAULT_PROFILE } from '@/health/repo';
-import { mergeDaily } from '@/health/merge';
+import { mergeDaily, normalizePriority } from '@/health/merge';
 import type { HealthMetric, HealthSourceState, Profile } from '@/db/types';
 import { addDays, dayKey } from '@/lib/day';
 
 export function useProfile(): Profile {
   const p = useLiveQuery(() => db.profile.get('profile'), []);
-  return useMemo(() => ({ ...DEFAULT_PROFILE, ...(p ?? {}) }), [p]);
+  return useMemo(() => {
+    const m = { ...DEFAULT_PROFILE, ...(p ?? {}) };
+    return { ...m, sourcePriority: normalizePriority(m.sourcePriority) };
+  }, [p]);
 }
 
 export function useSources(): HealthSourceState[] | undefined {

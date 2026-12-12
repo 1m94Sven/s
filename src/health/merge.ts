@@ -1,6 +1,18 @@
 import type { HealthMetric, HealthSourceId, MetricKey } from '@/db/types';
 
-export const DEFAULT_PRIORITY: HealthSourceId[] = ['google', 'bridge', 'apple', 'manual'];
+export const DEFAULT_PRIORITY: HealthSourceId[] = ['google', 'bridge', 'apple', 'phone', 'manual'];
+
+/** Stored priority lists from older versions lack newer sources: add them in default order (before 'manual'). */
+export function normalizePriority(p: HealthSourceId[] | undefined): HealthSourceId[] {
+  const out = (p ?? []).filter((x) => DEFAULT_PRIORITY.includes(x));
+  for (const id of DEFAULT_PRIORITY) {
+    if (out.includes(id)) continue;
+    const m = out.indexOf('manual');
+    if (id !== 'manual' && m >= 0) out.splice(m, 0, id);
+    else out.push(id);
+  }
+  return out;
+}
 
 /**
  * Several sources may report the same metric for the same day (e.g. the native bridge and an Apple Health

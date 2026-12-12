@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { db } from '@/db/db';
 import { syncSource } from '@/health/sync';
+import { sampleSteps } from '@/health/stepSensor';
 import { useFeedback } from '@/components/ui/Feedback';
 
 /** Manual "sync now" for all connected sources. */
@@ -9,13 +10,19 @@ export function useSync() {
   const [busy, setBusy] = useState(false);
   const run = async () => {
     if (busy) return;
-    if (!navigator.onLine) {
-      toast('Offline – Synchronisierung nicht möglich. Lokale Daten bleiben verfügbar.', 'warn');
-      return;
-    }
     setBusy(true);
     try {
-      const sources = (await db.healthSources.toArray()).filter((s) => s.connected && s.id === 'bridge');
+      const all = (await db.healthSources.toArray()).filter((s) => s.connected);
+      if (all.some((s) => s.id === 'phone')) {
+        const n = await sampleSteps();
+        toast(n ? `Schrittzähler: ${n.toLocaleString('de-DE')} neue Schritte` : 'Schrittzähler aktuell', 'success');
+      }
+      const sources = all.filter((s) => s.id === 'bridge');
+      if (sources.length && !navigator.onLine) {
+        toast('Offline – Synchronisierung nicht möglich. Lokale Daten bleiben verfügbar.', 'warn');
+        return;
+      }
+      if (!sources.length && all.some((s) => s.id === 'phone')) return;
       if (!sources.length) {
         toast('Keine automatisch synchronisierbare Quelle verbunden.', 'info');
         return;

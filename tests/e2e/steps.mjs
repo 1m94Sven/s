@@ -1,0 +1,41 @@
+// E2E: own step counter card on the sources page (browser: explains it needs the Android app) and the priority list.
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let pw;
+try { pw = require('playwright'); } catch { pw = require('/opt/node-tools/node_modules/playwright'); }
+const BASE = process.argv[2] ?? 'http://localhost:4173';
+const SHOTS = process.argv[3] ?? null;
+const log = (...a) => console.log('✓', ...a);
+const fail = (m) => { throw new Error(m); };
+const errors = [];
+const b = await pw.chromium.launch();
+const ctx = await b.newContext({ ...pw.devices['iPhone 13'] });
+const page = await ctx.newPage();
+page.setDefaultTimeout(8000);
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(BASE);
+await page.getByRole('button', { name: 'Ohne Einrichtung starten' }).or(page.getByRole('button', { name: /überspringen/i })).first().click().catch(async () => {
+  await page.getByRole('button', { name: "Los geht's" }).click();
+  await page.getByRole('radio', { name: 'Männlich' }).click();
+  await page.getByLabel('Alter').fill('28');
+  await page.getByLabel('Größe').fill('182');
+  await page.getByRole('button', { name: /^Weiter( |$)/ }).click();
+  await page.getByLabel('Aktuelles Körpergewicht').fill('80');
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: /^Weiter( |$)/ }).click();
+  await page.getByRole('button', { name: 'Training starten' }).click();
+});
+await page.getByRole('button', { name: 'Tour beenden' }).click().catch(() => {});
+await page.evaluate(() => { history.pushState({}, '', '/health/sources'); dispatchEvent(new PopStateEvent('popstate')); });
+const card = page.getByTestId('phone-steps');
+await card.getByText('Schrittzähler des Handys').first().waitFor();
+await card.getByText('Nur in der Android-App').waitFor();
+await card.getByText(/keinen Zugriff auf den Schrittsensor/).waitFor();
+if (await card.getByRole('button', { name: 'Schrittzähler einschalten' }).count()) fail('switch-on button must not show in the browser');
+log('Schrittzähler-Karte erklärt: nur in der Android-App');
+const prio = await page.locator('text=Quellen-Priorität').locator('xpath=following::div[1]').innerText();
+if (!/Schrittzähler des Handys[\s\S]*Manuelle Eingabe/.test(prio)) fail('phone sensor missing in priority list: ' + prio);
+log('Handy-Sensor steht in der Quellen-Priorität vor „Manuell“');
+if (SHOTS) await page.screenshot({ path: `${SHOTS}/steps-sources.png`, fullPage: true });
+if (errors.length) fail(errors.join('\n'));
+await b.close();
+console.log('STEPS E2E PASSED');

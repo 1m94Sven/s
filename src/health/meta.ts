@@ -26,6 +26,7 @@ export const SOURCE_META: Record<HealthSourceId, { label: string; short: string 
   google: { label: 'Google Health (früher)', short: 'Google Health' },
   apple: { label: 'Apple Health (Export-Import)', short: 'Apple Health' },
   bridge: { label: 'Native App-Brücke (Health Connect / HealthKit)', short: 'Native Brücke' },
+  phone: { label: 'Schrittzähler des Handys', short: 'Handy-Sensor' },
   manual: { label: 'Manuelle Eingabe', short: 'Manuell' },
 };
 
