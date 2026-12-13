@@ -43,11 +43,11 @@ export function Segmented<T extends string>({
   }, [idx, options.length]);
 
   return (
-    <div ref={wrap} role="radiogroup" aria-label={label} className={clsx('scroll-x relative flex max-w-full overflow-x-auto rounded-full bg-elevated p-1', className)}>
+    <div ref={wrap} role="radiogroup" aria-label={label} className={clsx('glass-track scroll-x relative flex max-w-full overflow-x-auto rounded-full p-1', className)}>
       {idx >= 0 && pill && (
         <span
           aria-hidden
-          className="pointer-events-none absolute bottom-1 top-1 rounded-full bg-surface shadow-[0_1px_3px_rgb(0_0_0/0.12)] transition-[transform,width] duration-300 ease-[cubic-bezier(.3,1.25,.55,1)] dark:bg-line"
+          className="pointer-events-none absolute bottom-1 top-1 glass-knob rounded-full transition-[transform,width] duration-300 ease-[cubic-bezier(.3,1.25,.55,1)]"
           style={{ left: 0, width: pill.w, transform: `translateX(${pill.x}px)` }}
         />
       )}

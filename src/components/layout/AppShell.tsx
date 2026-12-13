@@ -56,7 +56,7 @@ export function AppShell() {
                   className={({ isActive }) =>
                     clsx(
                       `chip-${tint ?? area ?? 'neutral'} flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold transition`,
-                      isActive ? 'nav-pill text-fg' : 'text-muted hover:bg-elevated/60 hover:text-fg',
+                      isActive ? 'glass-lens text-fg' : 'text-muted hover:bg-elevated/60 hover:text-fg',
                     )
                   }
                 >
@@ -100,7 +100,7 @@ export function AppShell() {
           {...scrub.handlers}
           data-testid="tab-bar"
           data-scrubbing={scrub.x != null ? 'true' : undefined}
-          className="relative mx-auto flex h-[var(--nav-h)] max-w-md touch-none select-none items-stretch justify-around rounded-[26px] bg-surface/80 px-1.5 shadow-[0_10px_40px_-10px_rgb(0_0_0/0.45),0_0_0_0.5px_rgb(var(--fg)/0.08)] backdrop-blur-2xl backdrop-saturate-150"
+          className="relative mx-auto flex h-[var(--nav-h)] max-w-md touch-none select-none items-stretch justify-around glass-bar rounded-[28px] px-1.5"
         >
           {/* one highlight that glides from tab to tab */}
           <span
@@ -109,7 +109,7 @@ export function AppShell() {
             className={clsx(`tab-glider chip-${glider} pointer-events-none absolute inset-y-0 left-1.5 flex flex-col items-center justify-center gap-[3px]`, scrub.x != null && 'tab-glider-drag')}
             style={{ width: `calc((100% - 12px) / ${slots})`, transform: scrub.x != null ? `translateX(${scrub.x}px)` : `translateX(${tabIdx * 100}%)` }}
           >
-            <span className="nav-pill h-8 w-14 rounded-full" />
+            <span className="glass-lens h-8 w-14 rounded-full" data-testid="tab-lens" />
             <span className="h-[10px]" />
           </span>
           {primary.map(({ to, label, icon: I, center, area }) => (
@@ -147,7 +147,7 @@ export function AppShell() {
               }}
               className={clsx(
                 `chip-${tint ?? area ?? 'neutral'} flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-[12.5px] font-medium transition`,
-                loc.pathname.startsWith(to) ? 'nav-pill' : 'hover:bg-elevated',
+                loc.pathname.startsWith(to) ? 'glass-lens' : 'hover:bg-elevated',
               )}
             >
               <span className={clsx('chip h-10 w-10 rounded-2xl', `chip-${tint ?? area ?? 'neutral'}`)}>
