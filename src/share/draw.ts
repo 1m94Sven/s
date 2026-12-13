@@ -219,26 +219,45 @@ export function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, si
   ctx.restore();
 }
 
-/** Brand at the bottom: a glass pill with logo, name and claim – the advert for the app. */
-function brand(ctx: CanvasRenderingContext2D, t: Theme, url?: string) {
-  const y = 1572;
-  const h = 128;
-  ctx.font = font(800, 50);
-  const nameW = ctx.measureText('heben').width;
-  ctx.font = font(500, 30);
-  const claim = url ? url.replace(/^https?:\/\//, '').replace(/\/$/, '') : 'Fitness & Lifestyle App';
-  const claimW = ctx.measureText(claim).width;
-  const w = 36 + 76 + 26 + Math.max(nameW, claimW) + 44;
-  const x = (CARD_W - w) / 2;
-  rrect(ctx, x, y, w, h, h / 2);
-  ctx.fillStyle = t.light ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.12)';
+/** The bare logo mark (the "h" with its lime bar, no tile) in the given colour; h = height of the glyph. */
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, color: string) {
+  // glyph bounds inside the 512 grid: x 121…381, y 104…412
+  const k = h / 308;
+  ctx.save();
+  ctx.translate(x - 121 * k, y - 104 * k);
+  ctx.scale(k, k);
+  rrect(ctx, 121, 112, 70, 300, 35);
+  ctx.fillStyle = color;
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = t.light ? 'rgba(14,15,17,0.08)' : 'rgba(255,255,255,0.22)';
-  ctx.stroke();
-  drawLogo(ctx, x + 36, y + (h - 76) / 2, 76);
-  text(ctx, 'heben', x + 36 + 76 + 26, y + 62, 800, 50, t.ink, 'left', -1);
-  text(ctx, claim, x + 36 + 76 + 26, y + 100, 500, 30, t.sub, 'left');
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 70;
+  ctx.lineCap = 'round';
+  ctx.stroke(new Path2D('M156 300c0-62 40-98 96-98s94 36 94 98v77'));
+  const g = ctx.createLinearGradient(231, 104, 391, 140);
+  g.addColorStop(0, '#9BE21C');
+  g.addColorStop(1, '#5C9608');
+  rrect(ctx, 231, 104, 160, 36, 18);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Brand at the bottom: logo mark + wordmark, a quiet claim (or link) below – the advert for the app. */
+function brand(ctx: CanvasRenderingContext2D, t: Theme, url?: string) {
+  const base = 1606; // baseline of the wordmark
+  const markH = 60;
+  const markW = (260 / 308) * markH;
+  const gap = 16;
+  ctx.font = font(800, 62);
+  setSpacing(ctx, -2);
+  const nameW = ctx.measureText('heben').width;
+  setSpacing(ctx, 0);
+  const w = markW + gap + nameW;
+  const x = (CARD_W - w) / 2;
+  drawMark(ctx, x, base - markH + 2, markH, t.ink);
+  text(ctx, 'heben', x + markW + gap, base, 800, 62, t.ink, 'left', -2);
+  const claim = url ? url.replace(/^https?:\/\//, '').replace(/\/$/, '') : 'FITNESS & LIFESTYLE APP';
+  text(ctx, claim, CARD_W / 2, base + 52, 600, 24, t.sub, 'center', url ? 0 : 5);
 }
 
 function range(ctx: CanvasRenderingContext2D, d: ShareData, y: number, t: Theme) {
