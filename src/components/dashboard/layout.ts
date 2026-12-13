@@ -33,11 +33,11 @@ export const DEFAULT_LAYOUT: WidgetId[] = ['start', 'pet', 'nutrition', 'activit
 const KNOWN = new Set<string>(WIDGETS.map((w) => w.id));
 
 /** Stored list → valid, de-duplicated ids (unknown ids from older/newer versions are dropped). */
-export function normalizeLayout(stored: string[] | null | undefined): WidgetId[] {
-  if (!stored) return [...DEFAULT_LAYOUT];
+export function normalizeLayout(stored: string[] | null | undefined, clean = false): WidgetId[] {
   const out: WidgetId[] = [];
-  for (const id of stored) if (KNOWN.has(id) && !out.includes(id as WidgetId)) out.push(id as WidgetId);
-  return out;
+  for (const id of stored ?? DEFAULT_LAYOUT) if (KNOWN.has(id) && !out.includes(id as WidgetId)) out.push(id as WidgetId);
+  // clean mode hides Kettli without touching the stored layout (it comes back when clean mode is switched off)
+  return clean ? out.filter((id) => id !== 'pet') : out;
 }
 
 export function moveWidget(list: WidgetId[], id: WidgetId, to: number): WidgetId[] {
@@ -54,7 +54,7 @@ export const removeWidget = (list: WidgetId[], id: WidgetId): WidgetId[] => list
 /** Added widgets go to the end – the user can move them afterwards. */
 export const addWidget = (list: WidgetId[], id: WidgetId): WidgetId[] => (list.includes(id) ? list : [...list, id]);
 
-export const hiddenWidgets = (list: WidgetId[]): WidgetMeta[] => WIDGETS.filter((w) => !list.includes(w.id));
+export const hiddenWidgets = (list: WidgetId[], clean = false): WidgetMeta[] => WIDGETS.filter((w) => !list.includes(w.id) && !(clean && w.id === 'pet'));
 
 export const widgetMeta = (id: WidgetId): WidgetMeta => WIDGETS.find((w) => w.id === id)!;
 
@@ -68,5 +68,18 @@ export function setWidgetSize(sizes: Record<string, WidgetSize> | null | undefin
   const next = { ...(sizes ?? {}) };
   if (size === widgetMeta(id).size) delete next[id];
   else next[id] = size;
+  return next;
+}
+
+/**
+ * Applies an edit made on the visible list. In clean mode Kettli is hidden, so it is kept
+ * at its old place in the stored layout instead of being lost.
+ */
+export function editLayout(stored: string[] | null | undefined, clean: boolean, fn: (l: WidgetId[]) => WidgetId[]): WidgetId[] {
+  const full = normalizeLayout(stored);
+  if (!clean) return fn(full);
+  const next = fn(normalizeLayout(stored, true));
+  const at = full.indexOf('pet');
+  if (at >= 0 && !next.includes('pet')) next.splice(Math.min(at, next.length), 0, 'pet');
   return next;
 }

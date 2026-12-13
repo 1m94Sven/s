@@ -21,6 +21,7 @@
         var t = localStorage.getItem('forge-theme') || 'light';
         var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.classList.toggle('clean', localStorage.getItem('heben-clean') === '1');
       } catch (e) {}
     </script>
   </head>

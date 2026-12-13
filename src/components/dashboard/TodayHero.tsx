@@ -13,6 +13,7 @@ import { useLatestWeight } from '@/components/nutrition/shared';
 import { useFeedback } from '@/components/ui/Feedback';
 import { unlockAudio } from '@/services/feedback';
 import { lineFor } from '@/motivation/notify';
+import { useClean } from '@/lib/clean';
 import { dayKey } from '@/lib/day';
 import { parseDecimal, unitToKg } from '@/lib/units';
 
@@ -69,7 +70,7 @@ export function WeekStrip() {
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h2 className="text-[13.5px] font-semibold">Deine Woche</h2>
         <span className="num text-[12px] text-muted" data-testid="week-count">
-          {count} von {goal} Workouts{count >= goal && goal > 0 ? ' – Ziel erreicht 🎉' : ''}
+          {count} von {goal} Workouts{count >= goal && goal > 0 ? (settings.cleanMode ? ' – Ziel erreicht' : ' – Ziel erreicht 🎉') : ''}
         </span>
       </div>
       <div className="grid grid-cols-7 gap-1" role="list" aria-label="Diese Woche">
@@ -122,6 +123,22 @@ export function WeekStrip() {
           </span>
         )}
       </p>
+      <Link
+        to="/recap?p=week"
+        data-testid="recap-link"
+        className="mt-3 flex items-center gap-3 rounded-xl bg-elevated/70 px-3 py-2.5 transition active:scale-[.98]"
+      >
+        <span className="recap-ring grid h-9 w-9 shrink-0 place-items-center rounded-full">
+          <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-surface">
+            <Play size={13} className="ml-0.5 fill-current" />
+          </span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-semibold">Dein Rückblick</span>
+          <span className="block truncate text-[11.5px] text-muted">Die letzten 7 Tage als Story</span>
+        </span>
+        <ChevronRight size={16} className="text-subtle" />
+      </Link>
     </section>
   );
 }
@@ -134,6 +151,7 @@ export function TodayHero() {
   const trained = useWeekTrained();
   const exMap = useExerciseMap();
   const name = useExerciseName();
+  const clean = useClean();
   const line = useLiveQuery(() => lineFor(), []);
   const [busy, setBusy] = useState(false);
   if (program === undefined || trained === undefined) return <div className="card h-[188px] animate-pulse" />;
@@ -211,7 +229,7 @@ export function TodayHero() {
           )}
         </div>
 
-        {line && (
+        {line && !clean && (
           <p className="mt-4 flex gap-2 border-t border-line/70 pt-3 text-[12.5px] italic leading-snug text-muted" data-testid="daily-line">
             <Quote size={14} className="mt-0.5 shrink-0 text-subtle" /> {line}
           </p>

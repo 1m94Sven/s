@@ -2,14 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db/db';
 import { initDatabase } from '@/db/init';
 import {
-  BOSSES,
-  BOSS_REWARD,
   CHALLENGES,
   FREE_ITEMS,
   ITEMS,
-  bossDamage,
-  bossHp,
-  bossOfWeek,
   canBuy,
   challengeStatus,
   isAvailable,
@@ -18,13 +13,13 @@ import {
   weekStartKey,
   type ChallengeStats,
 } from '@/pet/model';
-import { DEFAULT_PET, claimBossWin, claimChallenge, claimQuest, equipItem, getPet } from '@/pet/repo';
+import { DEFAULT_PET, claimChallenge, claimQuest, equipItem, getPet } from '@/pet/repo';
 import { cardioKcal, pace, waterGoalMl } from '@/cardio/model';
 import { addCardio, addWater } from '@/cardio/repo';
 import { backupDue } from '@/lib/backupReminder';
 import { exportJSON, importJSON } from '@/db/repo/backup';
 
-const stats = (o: Partial<ChallengeStats> = {}): ChallengeStats => ({ longestKm: {}, bestSteps: 0, bestStreak: 0, workouts: 0, earlyWorkouts: 0, bestVolumeKg: 0, bossWins: 0, ...o });
+const stats = (o: Partial<ChallengeStats> = {}): ChallengeStats => ({ longestKm: {}, bestSteps: 0, bestStreak: 0, workouts: 0, earlyWorkouts: 0, bestVolumeKg: 0, ...o });
 
 describe('Kettli looks', () => {
   it('all normal colours are free from the start; gold needs level 10; flame needs a challenge', () => {
@@ -62,20 +57,15 @@ describe('challenges', () => {
   });
 });
 
-describe('weekly boss', () => {
-  it('week starts on Monday; the boss is stable within a week and rotates', () => {
+describe('weeks', () => {
+  it('week starts on Monday', () => {
     expect(weekStartKey('2026-12-12')).toBe('2026-12-07'); // Saturday → Monday
     expect(weekStartKey('2026-12-07')).toBe('2026-12-07');
     expect(weekStartKey('2026-12-13')).toBe('2026-12-07'); // Sunday
-    const ids = new Set(['2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28'].map((w) => bossOfWeek(w).id));
-    expect(ids.size).toBe(BOSSES.length);
   });
-  it('reaching the weekly goal with normal steps defeats the boss, doing nothing does not', () => {
-    const hp = bossHp({ weeklyGoal: 3, stepGoal: 10000 });
-    expect(bossDamage({ sets: 0, steps: 14000, cardioMin: 0, quests: 0 }).total).toBeLessThan(hp);
-    const good = bossDamage({ sets: 3 * 18, steps: 7 * 6000, cardioMin: 30, quests: 8 });
-    expect(good.total).toBeGreaterThanOrEqual(hp);
-    expect(good.parts.find((p) => p.key === 'sets')!.damage).toBe(540);
+  it('the hero cape now comes from 25 workouts', () => {
+    expect(itemById('acc-cape')!.challenge).toBe('workouts25');
+    expect(challengeStatus(stats({ workouts: 25 }), {}).find((c) => c.id === 'workouts25')!.done).toBe(true);
   });
 });
 
@@ -111,7 +101,7 @@ describe('cardio & water', () => {
   });
 });
 
-describe('DB: challenges, boss, cardio, water', () => {
+describe('DB: challenges, cardio, water', () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-12T12:00:00'));
@@ -139,12 +129,6 @@ describe('DB: challenges, boss, cardio, water', () => {
     expect((await getPet()).equipped.skin).toBe('skin-lilac');
   });
 
-  it('boss reward only when defeated, once per week', async () => {
-    expect(await claimBossWin('2026-12-07', 500, 900)).toBeNull();
-    expect(await claimBossWin('2026-12-07', 950, 900)).toBe(BOSS_REWARD);
-    expect(await claimBossWin('2026-12-07', 950, 900)).toBeNull();
-    expect((await getPet()).bossWins).toEqual(['2026-12-07']);
-  });
 
   it('best streak is remembered', async () => {
     await claimQuest('steps', '2026-12-10');

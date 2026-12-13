@@ -34,6 +34,7 @@ Beim ersten Start fragt ein Onboarding in 6 Schritten alles ab, was die App brau
 ## Gestaltung
 
 - Jeder Bereich hat eine feste Farbe (Training Grün, Ernährung Orange, Aktivität Cyan, Körper Violett, Freunde Pink). Im Menü tragen die Symbole immer ihre Bereichsfarbe; der ausgewählte Bereich wird einheitlich mit einer getönten Fläche in derselben Farbe hervorgehoben. „Mehr“ übernimmt die Farbe des geöffneten Unterbereichs.
+- **Clean-Modus** (Einstellungen → Darstellung, auch im Onboarding unter „Stil“): aufgeräumt und sachlich für Erwachsene. Kettli verschwindet (Tab, Kachel, Tour-Station; `/pet` leitet zur Startseite), an seine Stelle in der unteren Leiste rückt „Statistik“. Kein Tagesspruch, keine Emojis in Hinweisen, keine Glanz- und Hüpfanimationen, Symbole und Menü in neutralen Grautönen – nur die Akzentfarbe bleibt. Die Kettli-Kachel bleibt im gespeicherten Layout erhalten und kommt beim Ausschalten zurück.
 - Kompakte Darstellung: etwas kleinere Schrift, engere Abstände, zusammengefasste Kacheln – im Schnitt rund 17 % weniger Scrollen, auf der Startseite rund ein Drittel.
 
 ## Coach: Trainingsplan per Fragebogen
@@ -68,8 +69,7 @@ Unten in der Leiste (anstelle von „Freunde“) lebt **Kettli**, ein kleines Ke
 - **Freunde einladen:** Jeder hat einen Freundes-Code. Beim ersten Teilen gibt es 50 Gains und das „Freundes-Herz“, wer einen Code einlöst, bekommt ebenfalls 50 Gains (einmal; ohne Server wird nur das Format geprüft).
 - **Level & Entwicklung:** XP lassen Kettli steigen (Level 2 nach 100 XP, danach je +20 XP mehr). Kettli hat von Anfang an Arme; ab Level 5 Junior (größer), ab 10 Athlet (spannt die Muskeln an), ab 20 Legende (goldene Aura). Jedes Level gibt 20 Gains.
 - **Looks:** Alle Farben sind gratis (Gold ab Level 10). Accessoires und einige Hintergründe gibt es im Shop für **Gains** (Hantelscheibe: pro Aufgabe 10–25, dazu ein Serienbonus von bis zu +10 pro Tag in Folge).
-- **Challenges:** zehn einmalige Aufgaben schalten Looks frei, die man nicht kaufen kann – z. B. eine Wanderung über 10 km → Hintergrund „Bergpanorama“, 5 km am Stück laufen → „Laufbahn“, 30 km Rad → „Wald“, 1 km schwimmen → „Bergsee“, 15.000 Schritte → Schweißbänder, 7 Tage Serie → Farbe „Flamme“, 10 Workouts → Hebergürtel, Workout vor 7 Uhr → „Morgenrot“, 5 t Volumen in einem Workout → Mini-Hantel, ersten Wochen-Boss besiegt → Heldenumhang.
-- **Wochen-Boss:** Jeden Montag erscheint ein neuer Gegner (Innerer Schweinehund, Sofa-Monster, Snack-Golem, Snooze-Drache). Jeder Satz (10), je 100 Schritte (1), jede Ausdauer-Minute (2) und jede Tagesaufgabe (15) zieht ihm Lebenspunkte ab. Die Lebenspunkte richten sich nach Wochenziel und Schrittziel; besiegt gibt es 75 Gains.
+- **Challenges:** zehn einmalige Aufgaben schalten Looks frei, die man nicht kaufen kann – z. B. eine Wanderung über 10 km → Hintergrund „Bergpanorama“, 5 km am Stück laufen → „Laufbahn“, 30 km Rad → „Wald“, 1 km schwimmen → „Bergsee“, 15.000 Schritte → Schweißbänder, 7 Tage Serie → Farbe „Flamme“, 10 Workouts → Hebergürtel, Workout vor 7 Uhr → „Morgenrot“, 5 t Volumen in einem Workout → Mini-Hantel, 25 Workouts → Heldenumhang.
 - **Stimmung:** Kettli freut sich über erledigte Aufgaben, wird müde bei Pausen und vermisst dich nach mehreren Tagen; bestraft wird nie. Antippen lässt ihn springen und sprechen.
 - Fortschritt ist im JSON-Backup enthalten. Der Freunde-Bereich ist im Code erhalten und lässt sich in `src/config/features.ts` wieder einschalten.
 
@@ -108,9 +108,13 @@ Oben zeigt ein Wochenstreifen geplante, erledigte und verpasste Tage; die Karte 
 
 Die Startseite besteht aus Widgets: Workout starten, Schnellzugriffe, Training, Ernährung, Aktivität, Körper, Trainingsfortschritt, Letztes Workout und Bestleistungen. Über das Regler-Symbol oben rechts („Startseite anpassen“) lassen sie sich per Ziehen oder mit den Pfeilen verschieben, mit ✕ entfernen und über „Widget hinzufügen“ wieder einfügen. Mit ⤡/⤢ wird jede Kachel klein (halbe Breite, kompakte Ansicht) oder groß (ganze Breite). „Standard wiederherstellen“ setzt Reihenfolge und Größen zurück. Jede Änderung wird sofort gespeichert. Die Trainingspläne stehen nicht mehr auf der Startseite, sondern auf der Seite **Training**, mit Vorschau der Übungen, „Neuer Plan“ und „Verwalten“.
 
+## Rückblick als Stories
+
+Auf der Startseite („Dein Rückblick“ unter „Deine Woche“) und in der Statistik öffnet sich ein Vollbild-Rückblick im Story-Format – wahlweise über 7 oder 30 Tage: aktive Tage, Workouts mit Minuten/Sätzen/Wiederholungen und Vergleich zum Zeitraum davor, bewegtes Gewicht im Alltagsvergleich (z. B. „so viel wie 1,3 Linienbusse“), Lieblingsübung mit bestem Satz, neue Bestleistungen, Schritte mit Kilometern und stärkstem Tag, Ausdauer und zum Schluss alles auf einen Blick. Seiten ohne Daten werden weggelassen. Tippen rechts/links blättert, Gedrückthalten pausiert, nach 6 Sekunden geht es von selbst weiter; Escape oder ✕ schließt. Alles wird lokal aus den Daten auf dem Gerät berechnet. Im Clean-Modus sind die Seiten schlicht dunkel statt farbig.
+
 ## Bewegung & Animationen
 
-Seiten gleiten beim Wechsel herein, Listen erscheinen gestaffelt, Kacheln gleiten beim Verschieben und Größenwechsel an ihren neuen Platz (FLIP), Zahlen zählen hoch, Balken und der Kalorienring laufen auf, Sheets schließen mit einer Gleitbewegung, Segment-Schalter haben eine gleitende Auswahl, und der Wechsel zwischen hell und dunkel blendet weich über. Ist auf dem Gerät „Bewegung reduzieren“ eingestellt, werden alle Animationen abgeschaltet.
+Beim Wechsel zwischen den Tabs der unteren Leiste gleitet die neue Seite aus der Richtung des Tabs herein (rechts liegender Tab → von rechts, links → von links), und die Markierung gleitet mit leichtem Nachfedern zum neuen Tab. Seiten gleiten beim Wechsel herein, Listen erscheinen gestaffelt, Kacheln gleiten beim Verschieben und Größenwechsel an ihren neuen Platz (FLIP), Zahlen zählen hoch, Balken und der Kalorienring laufen auf, Sheets schließen mit einer Gleitbewegung, Segment-Schalter haben eine gleitende Auswahl, und der Wechsel zwischen hell und dunkel blendet weich über. Ist auf dem Gerät „Bewegung reduzieren“ eingestellt, werden alle Animationen abgeschaltet.
 
 ## Architektur
 

@@ -52,7 +52,7 @@ import {
   rewardInvite,
 } from "@/pet/repo";
 import { useChallenges, usePet, usePetView, useTodayQuests } from "@/pet/hooks";
-import { BossCard, ChallengesSection } from "@/pet/PetExtras";
+import { ChallengesSection } from "@/pet/PetExtras";
 import type { PetState } from "@/db/types";
 
 const QUEST_ICON: Record<QuestId, ReactNode> = {
@@ -300,13 +300,6 @@ function PetHome({
         und 105 % deines Ziels.
       </p>
 
-      <BossCard
-        pet={pet}
-        onWin={(texts) => {
-          setJump((j) => j + 1);
-          float(texts);
-        }}
-      />
 
       <ChallengesSection
         pet={pet}

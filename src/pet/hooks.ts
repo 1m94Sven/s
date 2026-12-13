@@ -4,10 +4,9 @@ import { db } from '@/db/db';
 import type { PetState } from '@/db/types';
 import { useHealthContext, useProfile } from '@/hooks/useHealth';
 import { valueOn } from '@/health/merge';
-import { addDays, dayKey, parseDay } from '@/lib/day';
-import { useSettings } from '@/hooks/useData';
+import { dayKey, parseDay } from '@/lib/day';
 import { dayTotals, useDayEntries, useTargets } from '@/components/nutrition/shared';
-import { bossDamage, bossHp, bossOfWeek, challengeStatus, levelInfo, moodOf, questStatus, stageOf, weekStartKey, type ChallengeStats, type PlanToday, type QuestId } from './model';
+import { challengeStatus, levelInfo, moodOf, questStatus, stageOf, type ChallengeStats, type PlanToday, type QuestId } from './model';
 import type { ProgramResult } from '@/coach/types';
 import { DEFAULT_PET } from './repo';
 
@@ -75,7 +74,7 @@ export function usePlanToday(today = dayKey()): PlanToday | undefined {
 
 /** Numbers for the one-off challenges (undefined while loading). */
 export function useChallenges(pet: PetState | undefined) {
-  const stats = useLiveQuery(async (): Promise<Omit<ChallengeStats, 'bestStreak' | 'bossWins'>> => {
+  const stats = useLiveQuery(async (): Promise<Omit<ChallengeStats, 'bestStreak'>> => {
     const longestKm: ChallengeStats['longestKm'] = {};
     for (const c of await db.cardio.toArray()) if (c.km != null) longestKm[c.kind] = Math.max(longestKm[c.kind] ?? 0, c.km);
     let bestSteps = 0;
@@ -91,32 +90,7 @@ export function useChallenges(pet: PetState | undefined) {
   }, []);
   return useMemo(() => {
     if (!stats || !pet) return null;
-    const full: ChallengeStats = { ...stats, bestStreak: Math.max(pet.bestStreak ?? 0, pet.streak), bossWins: pet.bossWins?.length ?? 0 };
+    const full: ChallengeStats = { ...stats, bestStreak: Math.max(pet.bestStreak ?? 0, pet.streak) };
     return { stats: full, list: challengeStatus(full, pet.challenges) };
   }, [stats, pet]);
-}
-
-/** This week's boss: hit points, damage dealt from sets, steps, cardio and quests. */
-export function useBossWeek(today = dayKey()) {
-  const week = weekStartKey(today);
-  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(week, i)), [week]);
-  const settings = useSettings();
-  const profile = useProfile();
-  const ctx = useHealthContext(8);
-  const counts = useLiveQuery(async () => {
-    const from = parseDay(week).getTime();
-    const to = parseDay(addDays(week, 7)).getTime();
-    const sets = await db.sets.where('completedAt').between(from, to, true, false).filter((x) => x.completed === 1).count();
-    const cardioMin = (await db.cardio.where('date').between(week, addDays(week, 7), true, false).toArray()).reduce((t, c) => t + c.minutes, 0);
-    const quests = await db.questClaims.where('date').between(week, addDays(week, 7), true, false).count();
-    return { sets, cardioMin, quests };
-  }, [week]);
-  return useMemo(() => {
-    if (!counts || !ctx.loaded) return null;
-    const steps = days.reduce((t, d) => t + (valueOn(ctx.merged, 'steps', d)?.value ?? 0), 0);
-    const dmg = bossDamage({ ...counts, steps });
-    const hp = bossHp({ weeklyGoal: settings.weeklyGoal, stepGoal: profile.stepGoal });
-    const daysLeft = 7 - days.indexOf(today);
-    return { week, boss: bossOfWeek(week), hp, ...dmg, left: Math.max(0, hp - dmg.total), defeated: dmg.total >= hp, daysLeft };
-  }, [counts, ctx, days, settings.weeklyGoal, profile.stepGoal, week, today]);
 }

@@ -42,7 +42,7 @@ import { describePR } from '@/components/workout/PRCelebration';
 import { RECORD_LABELS } from '@/lib/labels';
 import { unlockAudio } from '@/services/feedback';
 import { ActivityWidget, BodyWidget, HealthHint, NutritionWidget, TrainingWidget } from '@/components/dashboard/TodayOverview';
-import { DEFAULT_LAYOUT, addWidget, hiddenWidgets, moveWidget, normalizeLayout, removeWidget, setWidgetSize, widgetMeta, widgetSize, type WidgetId, type WidgetSize } from '@/components/dashboard/layout';
+import { DEFAULT_LAYOUT, addWidget, editLayout, hiddenWidgets, moveWidget, normalizeLayout, removeWidget, setWidgetSize, widgetMeta, widgetSize, type WidgetId, type WidgetSize } from '@/components/dashboard/layout';
 import { useFlip } from '@/hooks/useFlip';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { DuelBanner } from '@/components/social/DuelBanner';
@@ -64,13 +64,14 @@ export default function Dashboard() {
 }
 
 function Home({ settings }: { settings: SettingsT }) {
-  const layout = normalizeLayout(settings.homeWidgets);
+  const clean = !!settings.cleanMode;
+  const layout = normalizeLayout(settings.homeWidgets, clean);
   const sizes = settings.homeWidgetSizes;
   const sizeOf = (id: WidgetId) => widgetSize(id, sizes);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   // every change is stored immediately – computed from the stored state, so fast taps never overwrite each other
-  const edit = (fn: (l: WidgetId[]) => WidgetId[]) => void updateSettingsWith((cur) => ({ homeWidgets: fn(normalizeLayout(cur.homeWidgets)) }));
+  const edit = (fn: (l: WidgetId[]) => WidgetId[]) => void updateSettingsWith((cur) => ({ homeWidgets: editLayout(cur.homeWidgets, clean, fn) }));
   const resize = (id: WidgetId, size: WidgetSize) => void updateSettingsWith((cur) => ({ homeWidgetSizes: setWidgetSize(cur.homeWidgetSizes, id, size) }));
   const grid = useRef<HTMLDivElement>(null);
   const skipFlip = useRef(false);
@@ -165,11 +166,11 @@ function Home({ settings }: { settings: SettingsT }) {
       )}
 
       <Sheet open={adding} onClose={() => setAdding(false)} title="Widget hinzufügen">
-        {hiddenWidgets(layout).length === 0 ? (
+        {hiddenWidgets(layout, clean).length === 0 ? (
           <p className="py-4 text-center text-[13px] text-muted">Alle Widgets sind bereits auf deiner Startseite.</p>
         ) : (
           <div className="space-y-1.5">
-            {hiddenWidgets(layout).map((w) => (
+            {hiddenWidgets(layout, clean).map((w) => (
               <button
                 key={w.id}
                 onClick={() => {

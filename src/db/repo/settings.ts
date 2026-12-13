@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tourSeenAt: null,
   homeWidgets: null,
   homeWidgetSizes: null,
+  cleanMode: false,
   updatedAt: 0,
 };
 

@@ -5,7 +5,8 @@ import clsx from 'clsx';
 import { Apple, ArrowLeft, ArrowRight, Home, MoreHorizontal, Timer, Users, X } from 'lucide-react';
 import { db } from '@/db/db';
 import { Button } from '@/components/ui/Button';
-import { TOUR, type TourIcon } from './steps';
+import { TOUR as ALL_TOUR, type TourIcon } from './steps';
+import { isClean } from '@/lib/clean';
 import { KettliIcon } from '@/pet/KettliIcon';
 import { finishTour, loadTourStep, rememberTourOrigin, saveTourStep, tourOrigin } from './state';
 
@@ -41,9 +42,11 @@ export function AppTour() {
 }
 
 function TourOverlay() {
+  // clean mode has no Kettli
+  const [TOUR] = useState(() => (isClean() ? ALL_TOUR.filter((t) => t.id !== 'pet') : ALL_TOUR));
   const nav = useNavigate();
   const loc = useLocation();
-  const [i, setI] = useState(loadTourStep);
+  const [i, setI] = useState(() => Math.min(loadTourStep(), TOUR.length - 1));
   // must run before the first navigation below
   useState(() => rememberTourOrigin(loc.pathname + loc.search));
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -80,7 +83,7 @@ function TourOverlay() {
     nav(tourOrigin(), { replace: true }); // back to where the tour started (e.g. an invite link)
     void finishTour();
   }, [nav]);
-  const go = useCallback((d: number) => setI((x) => Math.min(TOUR.length - 1, Math.max(0, x + d))), []);
+  const go = useCallback((d: number) => setI((x) => Math.min(TOUR.length - 1, Math.max(0, x + d))), [TOUR.length]);
   const next = () => (last ? close() : go(1));
 
   useEffect(() => {

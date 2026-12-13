@@ -211,6 +211,8 @@ export interface Settings {
   homeWidgets: string[] | null;
   /** per widget: 'full' (whole width) or 'half' (small tile); missing → widget default */
   homeWidgetSizes: Record<string, 'full' | 'half'> | null;
+  /** "Clean": sober adult look – no Kettli, no quotes, no confetti, no emojis, calm colours */
+  cleanMode?: boolean;
   updatedAt: number;
 }
 
@@ -435,8 +437,6 @@ export interface PetState {
   bestStreak?: number;
   /** claimed one-off challenges: id → timestamp */
   challenges?: Record<string, number>;
-  /** weeks (Monday day keys) whose weekly boss was defeated and rewarded */
-  bossWins?: string[];
   createdAt: number;
   updatedAt: number;
 }

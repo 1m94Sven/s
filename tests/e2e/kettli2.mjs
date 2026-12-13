@@ -1,5 +1,5 @@
 // E2E for the second handwritten list: Kettli arms, free colours, challenge looks (10 km hike → mountain),
-// the five improvements (no cut-off toggles, cardio log, water, backup info, empty pages) and the weekly boss.
+// the five improvements (no cut-off toggles, cardio log, water, backup info, empty pages) (the weekly boss was removed again).
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let pw;
@@ -86,7 +86,7 @@ await water.getByRole('button', { name: 'Ein Glas weniger' }).click();
 await until(async () => /0,25 \/ 2,8 l/.test(await page.getByTestId('water-amount').innerText()), 'water not reduced');
 log('water: glasses add up, goal 2,8 l from the body weight');
 
-// 5) Kettli: free colours, arms, challenge unlock, boss
+// 5) Kettli: free colours, arms, challenge unlock – no boss any more
 await page.getByRole('link', { name: 'Kettli' }).first().click();
 await page.getByRole('button', { name: "Los geht's" }).click();
 await page.getByTestId('kettli').waitFor();
@@ -98,14 +98,8 @@ await page.getByText(/Bergpanorama freigeschaltet/).waitFor();
 if ((await page.getByTestId('challenge-run5').getByRole('button', { name: /freischalten/ }).count()) > 0) fail('run challenge unlocked without running');
 log('10,5 km hike → challenge "Gipfelstürmer" unlocks the mountain background (+40 Gains)');
 
-const boss = page.getByTestId('boss-card');
-await boss.waitFor();
-const hpText = await page.getByTestId('boss-hp').innerText();
-const [left, hp] = hpText.replace(/\./g, '').match(/\d+/g).map(Number);
-// 150 cardio minutes × 2 + 1 quest × 15 = 315 damage
-if (hp - left !== 315) fail(`boss damage ${hp - left} instead of 315 (${hpText})`);
-await boss.getByText('Ausdauer-Min.').waitFor();
-log(`weekly boss: ${hpText} after 150 cardio minutes and one quest`);
+if (await page.getByTestId('boss-card').count()) fail('the weekly boss should be gone');
+log('no weekly boss on the Kettli page');
 
 await page.getByRole('radio', { name: 'Hintergründe' }).click();
 await page.getByRole('button', { name: 'Bergpanorama (angelegt)' }).waitFor();
@@ -126,10 +120,11 @@ await page.getByTestId('kettli').scrollIntoViewIfNeeded();
 await shot('k2-pet');
 log('Kettli has arms from level 1');
 
-// home: boss line on the Kettli tile
+// home: no boss line on the Kettli tile
 await page.getByRole('link', { name: 'Heute' }).first().click();
-await page.getByTestId('boss-line').waitFor();
-log('home: weekly boss line on the Kettli tile');
+await page.locator('[data-widget="pet"]').or(page.getByText('Tagesaufgaben').first()).first().waitFor();
+if (await page.getByTestId('boss-line').count()) fail('boss line still on the home tile');
+log('home: Kettli tile without the boss');
 
 if (errors.length) fail(errors.join('\n'));
 await b.close();

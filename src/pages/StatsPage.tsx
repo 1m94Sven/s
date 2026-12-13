@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
-import { BarChart3, ChevronRight, Clock, Dumbbell, Flame, Repeat2, Trophy, Weight } from 'lucide-react';
+import { BarChart3, ChevronRight, Clock, Dumbbell, Flame, PlayCircle, Repeat2, Trophy, Weight } from 'lucide-react';
 import { db } from '@/db/db';
 import { useExerciseMap, useExerciseName, useSettings } from '@/hooks/useData';
 import { buckets, exerciseProgress, muscleDistribution, RANGES, rangeStart, totals, type RangeKey } from '@/lib/stats';
@@ -67,7 +67,15 @@ export default function StatsPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Statistik" subtitle="Dein Training in Zahlen" />
+      <PageHeader
+        title="Statistik"
+        subtitle="Dein Training in Zahlen"
+        actions={
+          <Link to="/recap?p=month" data-testid="recap-stats" className="flex h-9 items-center gap-1.5 rounded-full bg-elevated px-3 text-[12.5px] font-semibold">
+            <PlayCircle size={15} /> Rückblick
+          </Link>
+        }
+      />
       <Segmented value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r.key, label: r.label }))} label="Zeitraum" />
 
       {data.inRange.length === 0 ? (

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { tone as cleanText } from '@/lib/clean';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
@@ -39,7 +40,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback<Ctx['toast']>((text, tone = 'info', action) => {
     const id = ++idRef.current;
-    setToasts((t) => [...t.slice(-2), { id, text, tone, action }]);
+    setToasts((t) => [...t.slice(-2), { id, text: cleanText(text), tone, action }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 5000 : 3200);
   }, []);
 

@@ -140,7 +140,7 @@ export function CardioSection({ openInitially = false }: { openInitially?: boole
             <span className="chip chip-move h-10 w-10 shrink-0 rounded-xl">
               <Timer size={18} />
             </span>
-            <span className="text-[12.5px] text-muted">Spaziergang, Wanderung, Lauf, Radtour oder Schwimmen hinzufügen – zählt für Kettlis Aufgaben, Challenges und den Wochen-Boss.</span>
+            <span className="text-[12.5px] text-muted">Spaziergang, Wanderung, Lauf, Radtour oder Schwimmen hinzufügen – zählt für Kettlis Aufgaben und Challenges.</span>
           </button>
         ) : (
           <ul className="divide-y divide-line/60">

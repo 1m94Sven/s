@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import { MoreHorizontal, WifiOff } from 'lucide-react';
 import { Sheet } from '@/components/ui/Sheet';
-import { NAV } from './nav';
+import { navFor } from './nav';
 import { ActiveWorkoutBar } from './ActiveWorkoutBar';
-import { useActiveWorkout, useOnline } from '@/hooks/useData';
+import { useActiveWorkout, useOnline, useSettings } from '@/hooks/useData';
 import { Logo } from './Logo';
 import { AppTour } from '@/tour/AppTour';
 
@@ -16,11 +16,17 @@ export function AppShell() {
   const onWorkout = loc.pathname.startsWith('/workout');
   const nav = useNavigate();
   const [more, setMore] = useState(false);
+  const { cleanMode } = useSettings();
+  const NAV = navFor(!!cleanMode);
   const secondary = NAV.filter((n) => !n.primary);
   const moreItem = secondary.find((n) => loc.pathname.startsWith(n.to));
   const moreActive = !!moreItem;
   // "Mehr" takes the colour of the area that is currently open behind it
   const moreArea = moreItem?.tint ?? moreItem?.area ?? 'neutral';
+  const primary = NAV.filter((n) => n.primary);
+  const tabIdx = tabIndex(loc.pathname, primary.map((n) => n.to));
+  const slide = useSlideDirection(loc.pathname, tabIdx);
+  const glider = tabIdx === primary.length ? moreArea : (primary[tabIdx]?.area ?? 'neutral');
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -34,7 +40,7 @@ export function AppShell() {
           </div>
         </div>
         <nav className="flex flex-col gap-0.5 overflow-y-auto" aria-label="Hauptnavigation">
-          {(['Heute', 'Training', 'Kettli', 'Freunde', 'Körper & Ernährung', 'App'] as const).map((g) => (
+          {(['Heute', 'Training', 'Kettli', 'Freunde', 'Körper & Ernährung', 'App'] as const).filter((g) => NAV.some((n) => n.group === g)).map((g) => (
             <div key={g} className="mb-3">
               {g !== 'Heute' && <div className="label mb-1 px-3">{g}</div>}
               {NAV.filter((n) => n.group === g).map(({ to, label, icon: I, area, tint }) => (
@@ -65,14 +71,14 @@ export function AppShell() {
         )}
       </aside>
 
-      <main className="min-w-0 flex-1">
+      <main className="min-w-0 flex-1 overflow-x-clip">
         {!online && (
           <div className="flex items-center justify-center gap-2 bg-elevated py-1 text-[11.5px] font-medium text-muted lg:hidden" style={{ paddingTop: 'calc(var(--safe-top) + 4px)' }}>
             <WifiOff size={13} /> Offline-Modus – Daten werden lokal gespeichert
           </div>
         )}
         {/* keyed by path → every page change plays the entry animation */}
-        <div key={loc.pathname} className="page-transition">
+        <div key={loc.pathname} className={slide > 0 ? 'slide-from-right' : slide < 0 ? 'slide-from-left' : 'page-transition'} data-slide={slide}>
           <Outlet />
         </div>
       </main>
@@ -85,12 +91,22 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden"
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 8px)' }}
       >
-        <div className="mx-auto flex h-[var(--nav-h)] max-w-md items-stretch justify-around rounded-[26px] bg-surface/80 px-1.5 shadow-[0_10px_40px_-10px_rgb(0_0_0/0.45),0_0_0_0.5px_rgb(var(--fg)/0.08)] backdrop-blur-2xl backdrop-saturate-150">
-          {NAV.filter((n) => n.primary).map(({ to, label, icon: I, center, area }) => (
+        <div className="relative mx-auto flex h-[var(--nav-h)] max-w-md items-stretch justify-around rounded-[26px] bg-surface/80 px-1.5 shadow-[0_10px_40px_-10px_rgb(0_0_0/0.45),0_0_0_0.5px_rgb(var(--fg)/0.08)] backdrop-blur-2xl backdrop-saturate-150">
+          {/* one highlight that glides from tab to tab */}
+          <span
+            aria-hidden
+            data-testid="tab-glider"
+            className={`tab-glider chip-${glider} pointer-events-none absolute inset-y-0 left-1.5 flex flex-col items-center justify-center gap-[3px]`}
+            style={{ width: `calc((100% - 12px) / ${primary.length + 1})`, transform: `translateX(${tabIdx * 100}%)` }}
+          >
+            <span className="nav-pill h-8 w-14 rounded-full" />
+            <span className="h-[10px]" />
+          </span>
+          {primary.map(({ to, label, icon: I, center, area }) => (
             <NavLink key={to} to={to} end={to === '/'} data-tour={`nav-${to}`} className={`chip-${area ?? 'neutral'} relative flex flex-1 flex-col items-center justify-center gap-[3px]`}>
               {({ isActive }) => (
                 <>
-                  <span className={clsx('nav-ink relative flex h-8 w-14 items-center justify-center rounded-full transition', isActive && 'nav-pill nav-pop')}>
+                  <span className={clsx('nav-ink relative flex h-8 w-14 items-center justify-center rounded-full transition', isActive && 'nav-pop')}>
                     <I size={21} strokeWidth={isActive ? 2.3 : 1.9} />
                     {center && active && <span className="nav-dot absolute right-2.5 top-1 h-2 w-2 animate-pulse rounded-full" aria-hidden />}
                   </span>
@@ -100,7 +116,7 @@ export function AppShell() {
             </NavLink>
           ))}
           <button onClick={() => setMore(true)} data-tour="nav-more" className={`chip-${moreArea} flex flex-1 flex-col items-center justify-center gap-[3px]`} aria-label="Weitere Bereiche">
-            <span className={clsx('nav-ink flex h-8 w-14 items-center justify-center rounded-full transition', moreActive && 'nav-pill nav-pop')}>
+            <span className={clsx('nav-ink flex h-8 w-14 items-center justify-center rounded-full transition', moreActive && 'nav-pop')}>
               <MoreHorizontal size={21} strokeWidth={moreActive ? 2.3 : 1.9} />
             </span>
             <span className={clsx('text-[10px] leading-none', moreActive ? 'nav-ink font-semibold' : 'font-medium text-subtle')}>Mehr</span>
@@ -134,4 +150,17 @@ export function AppShell() {
       </Sheet>
     </div>
   );
+}
+
+/** Position of a path in the bottom bar: its tab, or the "Mehr" slot for everything else. */
+export function tabIndex(path: string, tabs: string[]): number {
+  const i = tabs.findIndex((t) => (t === '/' ? path === '/' : path === t || path.startsWith(`${t}/`)));
+  return i >= 0 ? i : tabs.length;
+}
+
+/** +1 = the new page lies to the right in the bottom bar (slides in from the right), -1 = to the left, 0 = same tab. */
+function useSlideDirection(path: string, idx: number): number {
+  const last = useRef({ path, idx, dir: 0 });
+  if (last.current.path !== path) last.current = { path, idx, dir: Math.sign(idx - last.current.idx) };
+  return last.current.dir;
 }

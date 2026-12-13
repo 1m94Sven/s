@@ -1,7 +1,7 @@
 import { db } from '@/db/db';
 import type { PetState, QuestClaim } from '@/db/types';
 import { addDays, dayKey } from '@/lib/day';
-import { DEFAULT_EQUIPPED, DEFAULT_PET_NAME, FREE_ITEMS, LEVEL_UP_COINS, canBuy, isAvailable, itemById, challengeDef, challengeStatus, BOSS_REWARD, type ChallengeId, type ChallengeStats, levelInfo, INVITE_GIFT, REDEEM_GIFT, isValidInviteCode, makeInviteCode, nextStreak, normalizeCode, partialReward, questDef, streakBonus, type QuestId } from './model';
+import { DEFAULT_EQUIPPED, DEFAULT_PET_NAME, FREE_ITEMS, LEVEL_UP_COINS, canBuy, isAvailable, itemById, challengeDef, challengeStatus, type ChallengeId, type ChallengeStats, levelInfo, INVITE_GIFT, REDEEM_GIFT, isValidInviteCode, makeInviteCode, nextStreak, normalizeCode, partialReward, questDef, streakBonus, type QuestId } from './model';
 
 export const DEFAULT_PET = (): PetState => ({
   id: 'pet',
@@ -119,7 +119,7 @@ export async function redeemInviteCode(raw: string): Promise<number> {
   });
 }
 
-/* ---------------- challenges & weekly boss ---------------- */
+/* ---------------- challenges ---------------- */
 
 /** Claims a finished challenge once: unlocks (and puts on) its look and pays the Gains. */
 export async function claimChallenge(id: ChallengeId, stats: ChallengeStats): Promise<{ item: string; coins: number } | null> {
@@ -139,17 +139,5 @@ export async function claimChallenge(id: ChallengeId, stats: ChallengeStats): Pr
       updatedAt: Date.now(),
     });
     return { item: item.name, coins: def.coins };
-  });
-}
-
-/** Reward for defeating the boss of the week `weekKey` – once per week. */
-export async function claimBossWin(weekKey: string, damage: number, hp: number): Promise<number | null> {
-  if (damage < hp) return null;
-  return db.transaction('rw', db.pet, async () => {
-    const pet = await getPet();
-    const wins = pet.bossWins ?? [];
-    if (wins.includes(weekKey)) return null;
-    await db.pet.put({ ...pet, coins: pet.coins + BOSS_REWARD, bossWins: [...wins, weekKey], updatedAt: Date.now() });
-    return BOSS_REWARD;
   });
 }

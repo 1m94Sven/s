@@ -212,7 +212,7 @@ export const ITEMS: ShopItem[] = [
   { id: 'acc-sweatbands', kind: 'accessory', name: 'Schweißbänder', price: 0, challenge: 'steps15k' },
   { id: 'acc-belt', kind: 'accessory', name: 'Hebergürtel', price: 0, challenge: 'workouts10' },
   { id: 'acc-dumbbell', kind: 'accessory', name: 'Mini-Hantel', price: 0, challenge: 'volume5t' },
-  { id: 'acc-cape', kind: 'accessory', name: 'Heldenumhang', price: 0, challenge: 'boss1' },
+  { id: 'acc-cape', kind: 'accessory', name: 'Heldenumhang', price: 0, challenge: 'workouts25' },
   // backgrounds
   { id: 'bg-none', kind: 'background', name: 'Schlicht', price: 0 },
   { id: 'bg-gym', kind: 'background', name: 'Gym', price: 100 },
@@ -274,7 +274,7 @@ export function isValidInviteCode(raw: string): boolean {
 
 /* ---------------- one-off challenges (unlock looks) ---------------- */
 
-export type ChallengeId = 'hike10' | 'run5' | 'bike30' | 'swim1' | 'steps15k' | 'streak7' | 'workouts10' | 'early' | 'volume5t' | 'boss1';
+export type ChallengeId = 'hike10' | 'run5' | 'bike30' | 'swim1' | 'steps15k' | 'streak7' | 'workouts10' | 'early' | 'volume5t' | 'workouts25';
 
 export interface ChallengeDef {
   id: ChallengeId;
@@ -299,7 +299,7 @@ export const CHALLENGES: ChallengeDef[] = [
   { id: 'workouts10', title: 'Dranbleiber', text: '10 Workouts abschließen', target: 10, unit: 'Workouts', reward: 'acc-belt', coins: 30, via: 'auto' },
   { id: 'early', title: 'Frühaufsteher', text: 'Ein Workout vor 7 Uhr morgens beginnen', target: 1, unit: 'Workout', reward: 'bg-sunrise', coins: 30, via: 'auto' },
   { id: 'volume5t', title: 'Fünf Tonnen', text: '5.000 kg Volumen in einem Workout bewegen', target: 5000, unit: 'kg', reward: 'acc-dumbbell', coins: 30, via: 'auto' },
-  { id: 'boss1', title: 'Schweinehund-Bezwinger', text: 'Den ersten Wochen-Boss besiegen', target: 1, unit: 'Boss', reward: 'acc-cape', coins: 30, via: 'auto' },
+  { id: 'workouts25', title: 'Stammgast', text: '25 Workouts abschließen', target: 25, unit: 'Workouts', reward: 'acc-cape', coins: 50, via: 'auto' },
 ];
 export const challengeDef = (id: ChallengeId) => CHALLENGES.find((c) => c.id === id)!;
 
@@ -311,7 +311,6 @@ export interface ChallengeStats {
   workouts: number;
   earlyWorkouts: number;
   bestVolumeKg: number;
-  bossWins: number;
 }
 
 export interface ChallengeStatus extends ChallengeDef {
@@ -332,7 +331,7 @@ export function challengeStatus(st: ChallengeStats, claimed: Record<string, numb
     workouts10: st.workouts,
     early: st.earlyWorkouts,
     volume5t: st.bestVolumeKg,
-    boss1: st.bossWins,
+    workouts25: st.workouts,
   };
   return CHALLENGES.map((c) => {
     const v = value[c.id];
@@ -340,22 +339,7 @@ export function challengeStatus(st: ChallengeStats, claimed: Record<string, numb
   });
 }
 
-/* ---------------- weekly boss ---------------- */
-
-export interface BossDef {
-  id: string;
-  name: string;
-  text: string;
-  /** body colour */
-  color: string;
-}
-
-export const BOSSES: BossDef[] = [
-  { id: 'schweinehund', name: 'Innerer Schweinehund', text: 'Er flüstert „Morgen ist auch noch ein Tag“.', color: '#F49AC1' },
-  { id: 'sofa', name: 'Sofa-Monster', text: 'Es will, dass du sitzen bleibst.', color: '#8C7AE6' },
-  { id: 'snack', name: 'Snack-Golem', text: 'Gebaut aus Chips und Ausreden.', color: '#F5A623' },
-  { id: 'snooze', name: 'Snooze-Drache', text: 'Er drückt jeden Morgen auf „Schlummern“.', color: '#4FC3A1' },
-];
+/* ---------------- weeks ---------------- */
 
 /** Monday of the week of `day` (YYYY-MM-DD). */
 export function weekStartKey(day: string): string {
@@ -363,36 +347,4 @@ export function weekStartKey(day: string): string {
   const dt = new Date(y, m - 1, d);
   dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7));
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-}
-
-/** The boss rotates every week (stable for the same week). */
-export function bossOfWeek(weekKey: string): BossDef {
-  const [y, m, d] = weekKey.split('-').map(Number);
-  const weeks = Math.floor(Date.UTC(y, m - 1, d) / (7 * 86_400_000));
-  return BOSSES[((weeks % BOSSES.length) + BOSSES.length) % BOSSES.length];
-}
-
-/** Hit points: reaching the weekly workout goal plus about 60 % of the step goal on 7 days defeats it. */
-export function bossHp(o: { weeklyGoal: number; stepGoal: number }): number {
-  return Math.max(1, o.weeklyGoal) * 170 + Math.round((o.stepGoal * 7 * 0.6) / 100) + 100;
-}
-
-export const BOSS_DAMAGE = { set: 10, steps100: 1, cardioMin: 2, quest: 15 } as const;
-export const BOSS_REWARD = 75;
-
-export interface BossWeek {
-  sets: number;
-  steps: number;
-  cardioMin: number;
-  quests: number;
-}
-
-export function bossDamage(w: BossWeek) {
-  const parts = [
-    { key: 'sets', label: 'Sätze', amount: w.sets, damage: w.sets * BOSS_DAMAGE.set },
-    { key: 'steps', label: 'Schritte', amount: w.steps, damage: Math.floor(w.steps / 100) * BOSS_DAMAGE.steps100 },
-    { key: 'cardio', label: 'Ausdauer-Min.', amount: w.cardioMin, damage: w.cardioMin * BOSS_DAMAGE.cardioMin },
-    { key: 'quests', label: 'Aufgaben', amount: w.quests, damage: w.quests * BOSS_DAMAGE.quest },
-  ];
-  return { parts, total: parts.reduce((t, p) => t + p.damage, 0) };
 }

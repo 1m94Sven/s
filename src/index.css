@@ -258,6 +258,13 @@
 
 /* page change: new page fades & slides in (fill none → no transform left behind for fixed/sticky children) */
 .page-transition { animation: page-in .34s var(--ease-out); }
+/* switching categories in the bottom bar: the new page slides in from the side of its tab */
+@keyframes slide-from-right { from { opacity: .35; transform: translateX(22%); } to { opacity: 1; transform: none; } }
+@keyframes slide-from-left { from { opacity: .35; transform: translateX(-22%); } to { opacity: 1; transform: none; } }
+.slide-from-right { animation: slide-from-right .38s cubic-bezier(.22, 1, .36, 1); }
+.slide-from-left { animation: slide-from-left .38s cubic-bezier(.22, 1, .36, 1); }
+/* the highlight in the bottom bar glides to the tapped tab */
+.tab-glider { transition: transform .42s cubic-bezier(.34, 1.36, .64, 1), opacity .2s; }
 .sheet-closing .sheet-backdrop { animation: fade-out .22s ease-in forwards; }
 .sheet-closing .sheet-panel { animation: sheet-out .24s cubic-bezier(.4, 0, .9, .6) forwards; }
 @media (min-width: 640px) {
@@ -351,14 +358,31 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 .chip-teal { --chip: 45 212 191; }
 :root:not(.dark) .chip-teal { --chip: 15 118 110; }
 
-/* weekly boss */
-@keyframes boss-sway { 0%, 100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-3px); } }
-@keyframes boss-hit {
-  0% { transform: none; filter: none; }
-  20% { transform: translateX(-8px) rotate(-5deg); filter: brightness(1.6); }
-  40% { transform: translateX(7px) rotate(4deg); }
-  60% { transform: translateX(-4px); filter: brightness(1.2); }
-  100% { transform: none; filter: none; }
+
+/* ---------- Clean mode: sober adult look ----------
+   one accent colour, neutral icon chips, no decorative motion (page slides stay – they carry meaning) */
+.clean [class*='chip-'] { --chip: var(--fg) !important; }
+.clean .chip { background: rgb(var(--fg) / 0.06); color: rgb(var(--fg) / 0.78); }
+.clean .nav-pill { background: rgb(var(--fg) / 0.08); }
+.clean .nav-dot { background: rgb(var(--accent)); }
+.clean .nav-pop,
+.clean .icon-bounce,
+.clean .animate-pop,
+.clean .animate-shimmer,
+.clean .stagger > * { animation: none !important; }
+.clean .clean-hide { display: none !important; }
+
+/* ---------- Rückblick (stories) ---------- */
+@keyframes recap-progress { from { width: 0; } to { width: 100%; } }
+.recap-progress { animation-name: recap-progress; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes recap-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.recap-rise { animation: recap-rise .55s cubic-bezier(.22, 1, .36, 1) both; }
+/* clean mode: one calm surface instead of colour gradients */
+.clean .recap { background: #111215 !important; }
+.clean .recap .recap-card { background: rgb(255 255 255 / .06); }
+.clean .recap .recap-btn-primary { background: rgb(205 255 64); }
+@media (prefers-reduced-motion: reduce) {
+  .recap-rise { animation: none; }
 }
-.boss-idle { transform-origin: 50% 90%; animation: boss-sway 2.8s ease-in-out infinite; }
-.boss-hit { transform-origin: 50% 90%; animation: boss-hit .6s var(--ease-out); }
+.recap-ring { background: conic-gradient(#9BE21C, #E2621B, #4F46E5, #0891B2, #9BE21C); }
+.clean .recap-ring { background: rgb(var(--fg) / .25); }

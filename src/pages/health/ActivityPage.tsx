@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTone } from '@/lib/clean';
 import { ChevronRight, Footprints, Link2, Plus, RefreshCw, Scale, Trophy } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CardioSection } from '@/cardio/CardioSection';
@@ -26,6 +27,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
 
 export default function ActivityPage() {
+  const tone = useTone();
   const ctx = useHealthContext(400);
   const profile = useProfile();
   const sources = useSources();
@@ -127,7 +129,7 @@ export default function ActivityPage() {
         </div>
         <ProgressBar className="mt-3 h-3" value={steps} max={profile.stepGoal} area="move" tone={steps >= profile.stepGoal ? 'good' : undefined} />
         <div className="mt-2 flex justify-between text-[11.5px] text-muted">
-          <span>{remaining > 0 ? `Noch ${fmtNumber(remaining)} Schritte` : 'Tagesziel erreicht 🎉'}</span>
+          <span>{remaining > 0 ? `Noch ${fmtNumber(remaining)} Schritte` : tone('Tagesziel erreicht 🎉')}</span>
           {v('steps') && <SourceBadge m={v('steps')} />}
         </div>
         <div className="mt-3 grid grid-cols-3 gap-1.5">

@@ -106,6 +106,12 @@ export default function SettingsPage() {
             label="Design"
           />
         </Row>
+        <ToggleRow
+          label="Clean-Modus"
+          hint="Aufgeräumt und sachlich: ohne Kettli, Sprüche, Konfetti und Emojis – ruhige Farben, Statistik in der Leiste"
+          checked={!!s.cleanMode}
+          onChange={(v) => updateSettings({ cleanMode: v })}
+        />
         <Row label="Gewichtseinheit" hint="Daten werden intern in kg gespeichert">
           <Segmented
             value={s.unit}

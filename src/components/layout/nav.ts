@@ -38,3 +38,18 @@ const ALL_NAV: NavItem[] = [
 
 /** Freunde is switched off for now (FEATURES.social) – Kettli takes its place in the bottom bar. */
 export const NAV: NavItem[] = ALL_NAV.filter((n) => (n.to === '/social' ? FEATURES.social : n.to === '/pet' ? !FEATURES.social : true));
+
+/**
+ * Clean mode: no Kettli at all – the free slot in the bottom bar goes to Statistik,
+ * and the menu drops the playful extra colours.
+ */
+export const CLEAN_NAV: NavItem[] = NAV.filter((n) => n.to !== '/pet').map((n) =>
+  n.to === '/stats' && !NAV.some((x) => x.to === '/social') ? { ...n, primary: true, area: 'train', group: 'Training' } : n,
+);
+
+export function navFor(clean: boolean): NavItem[] {
+  if (!clean) return NAV;
+  // keep the bottom bar order: Heute, Training, Ernährung, Statistik
+  const primary = CLEAN_NAV.filter((n) => n.primary);
+  return [...primary, ...CLEAN_NAV.filter((n) => !n.primary)];
+}

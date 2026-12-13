@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { useActiveWorkout, useNow, useRest, useSettings } from '@/hooks/useData';
+import { tone } from '@/lib/clean';
+import { useActiveWorkout, useNow, useLoadedSettings, useRest, useSettings } from '@/hooks/useData';
 import { markRestDone, stopRest } from '@/db/repo/timers';
 import { nextOpenSet, startSetTimer } from '@/db/repo/workouts';
 import { restRemainingMs } from '@/lib/time';
@@ -21,6 +22,7 @@ export function Watchers() {
     <>
       <RestWatcher />
       <ThemeSync />
+      <CleanSync />
       <WakeLock />
       <AudioUnlock />
       <HealthAutoSync />
@@ -50,7 +52,7 @@ function RestWatcher() {
         if (settings.sound) playRestDone();
         if (settings.vibration) vibrate([200, 100, 200]);
         toast('Pause vorbei – auf zum nächsten Satz!', 'success');
-        void systemNotify('Pause vorbei', 'Zeit für den nächsten Satz 💪');
+        void systemNotify('Pause vorbei', tone('Zeit für den nächsten Satz 💪'));
       }
       if (did && settings.autoStartSetTimer && rest.workoutId && !late) {
         const next = await nextOpenSet(rest.workoutId, rest.workoutExerciseId);
@@ -71,6 +73,22 @@ function RestWatcher() {
 }
 
 let themeAnimTimer: ReturnType<typeof setTimeout> | undefined;
+function CleanSync() {
+  // only once the stored value is known – the defaults would switch clean mode off for a moment
+  const cleanMode = useLoadedSettings()?.cleanMode;
+  const loaded = cleanMode !== undefined;
+  useEffect(() => {
+    if (!loaded) return;
+    document.documentElement.classList.toggle('clean', !!cleanMode);
+    try {
+      localStorage.setItem('heben-clean', cleanMode ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  }, [cleanMode, loaded]);
+  return null;
+}
+
 function ThemeSync() {
   const { theme } = useSettings();
   useEffect(() => {

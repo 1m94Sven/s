@@ -1,97 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { Check, ChevronRight, Footprints, Swords, Timer, Trophy, Dumbbell, ListChecks } from 'lucide-react';
+import { Check, ChevronRight, Trophy } from 'lucide-react';
 import { SectionTitle } from '@/components/ui/PageHeader';
-import { Button } from '@/components/ui/Button';
 import { useFeedback } from '@/components/ui/Feedback';
 import { fmtNumber } from '@/lib/units';
 import type { PetState } from '@/db/types';
-import { Boss } from './Boss';
 import { Kettli } from './Kettli';
-import { BOSS_DAMAGE, BOSS_REWARD, CURRENCY, bossOfWeek, itemById, type ChallengeStats, type ChallengeStatus } from './model';
-import { claimBossWin, claimChallenge } from './repo';
-import { useBossWeek } from './hooks';
-import { addDays } from '@/lib/day';
-
-const PART_ICON = { sets: <Dumbbell size={14} />, steps: <Footprints size={14} />, cardio: <Timer size={14} />, quests: <ListChecks size={14} /> } as const;
-const PART_RULE = { sets: `${BOSS_DAMAGE.set} pro Satz`, steps: `${BOSS_DAMAGE.steps100} pro 100 Schritte`, cardio: `${BOSS_DAMAGE.cardioMin} pro Minute`, quests: `${BOSS_DAMAGE.quest} pro Aufgabe` } as const;
-
-/* ---------------- weekly boss ---------------- */
-
-export function BossCard({ pet, onWin }: { pet: PetState; onWin: (texts: string[]) => void }) {
-  const b = useBossWeek();
-  const { toast } = useFeedback();
-  const [hit, setHit] = useState(0);
-  const last = useRef<number | null>(null);
-  useEffect(() => {
-    if (!b) return;
-    if (last.current != null && b.total > last.current) setHit((h) => h + 1);
-    last.current = b.total;
-  }, [b]);
-  if (!b) return null;
-  const won = pet.bossWins?.includes(b.week) ?? false;
-  const pct = b.left / b.hp;
-  const nextBoss = bossOfWeek(addDays(b.week, 7));
-  return (
-    <>
-      <SectionTitle area="pet">Wochen-Boss</SectionTitle>
-      <section className="card overflow-hidden p-4" data-testid="boss-card" data-defeated={b.defeated ? 'true' : 'false'}>
-        <div className="flex items-center gap-3">
-          <div className="shrink-0">
-            <Boss key={hit} boss={b.boss} hp={pct} size={118} hit={hit > 0} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-area-pet">{b.defeated ? 'Besiegt!' : `Noch ${b.daysLeft} ${b.daysLeft === 1 ? 'Tag' : 'Tage'}`}</div>
-            <div className="text-[16px] font-bold leading-tight">{b.boss.name}</div>
-            <p className="mt-0.5 text-[12px] leading-snug text-muted">{b.defeated ? 'Du hast ihn diese Woche in die Knie gezwungen.' : b.boss.text}</p>
-            <div className="mt-2 h-3 overflow-hidden rounded-full bg-elevated" role="progressbar" aria-label="Lebenspunkte des Bosses" aria-valuemin={0} aria-valuemax={b.hp} aria-valuenow={b.left}>
-              <div className={clsx('h-full rounded-full transition-[width] duration-700', pct > 0.35 ? 'bg-bad' : 'bg-warn')} style={{ width: `${Math.max(0, pct * 100)}%` }} />
-            </div>
-            <div className="num mt-1 text-[11.5px] text-muted" data-testid="boss-hp">
-              {fmtNumber(b.left, 0)} / {fmtNumber(b.hp, 0)} HP
-            </div>
-          </div>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-1.5">
-          {b.parts.map((p) => (
-            <div key={p.key} className="rounded-xl bg-elevated/70 px-2.5 py-2">
-              <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                {PART_ICON[p.key as keyof typeof PART_ICON]} {p.label}
-              </div>
-              <div className="num flex items-baseline justify-between">
-                <span className="text-[13.5px] font-bold">{fmtNumber(p.amount, 0)}</span>
-                <span className={clsx('text-[12px] font-bold', p.damage > 0 ? 'text-bad' : 'text-subtle')}>−{fmtNumber(p.damage, 0)}</span>
-              </div>
-              <div className="text-[10px] text-subtle">{PART_RULE[p.key as keyof typeof PART_RULE]}</div>
-            </div>
-          ))}
-        </div>
-        {b.defeated && !won && (
-          <Button
-            variant="primary"
-            block
-            className="mt-3 animate-pop"
-            icon={<Swords size={16} />}
-            onClick={async () => {
-              const g = await claimBossWin(b.week, b.total, b.hp);
-              if (g) {
-                onWin([`+${g} ${CURRENCY}`]);
-                toast(`${b.boss.name} besiegt! +${g} ${CURRENCY}`, 'success');
-              }
-            }}
-          >
-            Sieg einsammeln · +{BOSS_REWARD} {CURRENCY}
-          </Button>
-        )}
-        <p className="mt-3 text-[11px] text-subtle">
-          {won ? `Belohnung eingesammelt. Nächste Woche wartet: ${nextBoss.name}.` : 'Jeder Satz, jeder Schritt, jede Ausdauer-Minute und jede Tagesaufgabe trifft den Boss. Er kommt jeden Montag neu.'}
-          {(pet.bossWins?.length ?? 0) > 0 && ` Bisher besiegt: ${pet.bossWins!.length}.`}
-        </p>
-      </section>
-    </>
-  );
-}
+import { CURRENCY, itemById, type ChallengeStats, type ChallengeStatus } from './model';
+import { claimChallenge } from './repo';
 
 /* ---------------- one-off challenges ---------------- */
 

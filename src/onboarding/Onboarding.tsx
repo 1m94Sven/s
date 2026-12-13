@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useClean } from '@/lib/clean';
 import clsx from 'clsx';
 import { Activity, ArrowLeft, ArrowRight, Check, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Ruler, Scale, Sparkles, Target, Timer, TrendingDown, TrendingUp, User } from 'lucide-react';
 import type { NutritionGoal, Sex, ThemeMode, WeightUnit } from '@/db/types';
@@ -41,6 +42,7 @@ const GOAL_HINTS: Record<NutritionGoal, string> = {
 const STEP_GOALS = [6000, 8000, 10000, 12000, 15000];
 
 export default function Onboarding() {
+  const clean = useClean();
   const [d, setD] = useState<OnboardingDraft | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -312,6 +314,20 @@ export default function Onboarding() {
                   ]}
                   label="Darstellung"
                 />
+              </Field>
+              <Field label="Stil">
+                <Segmented<'playful' | 'clean'>
+                  value={clean ? 'clean' : 'playful'}
+                  onChange={(v) => void updateSettings({ cleanMode: v === 'clean' })}
+                  options={[
+                    { value: 'playful', label: 'Verspielt' },
+                    { value: 'clean', label: 'Clean' },
+                  ]}
+                  label="Stil"
+                />
+                <p className="mt-1.5 text-[12px] leading-snug text-muted">
+                  {clean ? 'Sachlich und aufgeräumt – ohne Kettli, Sprüche und Konfetti.' : 'Mit Kettli, deinem kleinen Trainingspartner, Aufgaben und Belohnungen.'}
+                </p>
               </Field>
               <HealthConnectOffer />
             </>

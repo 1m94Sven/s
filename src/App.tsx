@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { useClean } from '@/lib/clean';
 import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { AppShell } from './components/layout/AppShell';
@@ -28,6 +29,7 @@ const BodyPage = lazy(() => import('./pages/health/BodyPage'));
 const SourcesPage = lazy(() => import('./pages/health/SourcesPage'));
 const SocialPage = lazy(() => import('./pages/social/SocialPage'));
 const PetPage = lazy(() => import('./pages/PetPage'));
+const RecapPage = lazy(() => import('./recap/RecapPage'));
 const CoachPage = lazy(() => import('./pages/CoachPage'));
 const ProgramPage = lazy(() => import('./pages/ProgramPage'));
 const SleepPage = lazy(() => import('./pages/SleepPage'));
@@ -58,6 +60,8 @@ export default function App() {
         <OnboardingGate>
           <Suspense fallback={<div className="page" />}>
             <Routes>
+              {/* full-screen story, outside the shell (no bottom bar, no page slide) */}
+              <Route path="recap" element={<RecapPage />} />
               <Route element={<AppShell />}>
                 <Route index element={<Dashboard />} />
                 <Route path="workout" element={<WorkoutPage />} />
@@ -84,7 +88,7 @@ export default function App() {
                 ) : (
                   <Route path="social/*" element={<Navigate to="/pet" replace />} />
                 )}
-                <Route path="pet" element={<PetPage />} />
+                <Route path="pet" element={<CleanGate><PetPage /></CleanGate>} />
                 <Route path="coach" element={<CoachPage />} />
                 <Route path="program" element={<ProgramPage />} />
                 <Route path="sleep" element={<SleepPage />} />
@@ -103,4 +107,10 @@ export default function App() {
       </FeedbackProvider>
     </Router>
   );
+}
+
+/** Kettli does not exist in clean mode – old links lead to the start page. */
+function CleanGate({ children }: { children: ReactNode }) {
+  const clean = useClean();
+  return clean ? <Navigate to="/" replace /> : <>{children}</>;
 }
