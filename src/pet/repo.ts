@@ -1,7 +1,7 @@
 import { db } from '@/db/db';
 import type { PetState, QuestClaim } from '@/db/types';
 import { addDays, dayKey } from '@/lib/day';
-import { DEFAULT_EQUIPPED, DEFAULT_PET_NAME, FREE_ITEMS, LEVEL_UP_COINS, canBuy, isAvailable, itemById, challengeDef, challengeStatus, type ChallengeId, type ChallengeStats, levelInfo, INVITE_GIFT, REDEEM_GIFT, isValidInviteCode, makeInviteCode, nextStreak, normalizeCode, partialReward, questDef, streakBonus, type QuestId } from './model';
+import { DEFAULT_EQUIPPED, DEFAULT_PET_NAME, FREE_ITEMS, LEVEL_UP_COINS, canBuy, isAvailable, itemById, challengeDef, challengeStatus, tierCoins, type ChallengeId, type Tier, type ChallengeStats, levelInfo, INVITE_GIFT, REDEEM_GIFT, isValidInviteCode, makeInviteCode, nextStreak, normalizeCode, partialReward, questDef, streakBonus, type QuestId } from './model';
 
 export const DEFAULT_PET = (): PetState => ({
   id: 'pet',
@@ -121,23 +121,31 @@ export async function redeemInviteCode(raw: string): Promise<number> {
 
 /* ---------------- challenges ---------------- */
 
-/** Claims a finished challenge once: unlocks (and puts on) its look and pays the Gains. */
-export async function claimChallenge(id: ChallengeId, stats: ChallengeStats): Promise<{ item: string; coins: number } | null> {
+/**
+ * Claims the next reached tier of a challenge. Bronze unlocks (and puts on) the look,
+ * Silber and Gold upgrade it – every tier pays Gains.
+ */
+export async function claimChallenge(id: ChallengeId, stats: ChallengeStats): Promise<{ item: string; coins: number; tier: Tier } | null> {
   return db.transaction('rw', db.pet, async () => {
     const pet = await getPet();
-    const st = challengeStatus(stats, pet.challenges).find((c) => c.id === id);
-    if (!st || !st.done || st.claimed) return null;
+    const st = challengeStatus(stats, pet.challenges, pet.challengeTiers).find((c) => c.id === id);
+    if (!st || !st.ready || !st.nextTier) return null;
     const def = challengeDef(id);
     const item = itemById(def.reward)!;
+    const tier = st.nextTier;
+    const now = Date.now();
     const owned = pet.owned.includes(item.id) ? pet.owned : [...pet.owned, item.id];
+    const before = pet.challengeTiers?.[id] ?? (pet.challenges?.[id] ? [pet.challenges[id]] : []);
+    const coins = tierCoins(def, tier);
     await db.pet.put({
       ...pet,
-      coins: pet.coins + def.coins,
+      coins: pet.coins + coins,
       owned,
       equipped: { ...pet.equipped, [item.kind]: item.id },
-      challenges: { ...(pet.challenges ?? {}), [id]: Date.now() },
-      updatedAt: Date.now(),
+      challenges: { ...(pet.challenges ?? {}), [id]: pet.challenges?.[id] ?? now },
+      challengeTiers: { ...(pet.challengeTiers ?? {}), [id]: [...before, now].slice(0, 3) },
+      updatedAt: now,
     });
-    return { item: item.name, coins: def.coins };
+    return { item: item.name, coins, tier };
   });
 }

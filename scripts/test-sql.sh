@@ -16,11 +16,11 @@ PORT="${PG_TEST_PORT:-54329}"
 if [ "$(id -u)" = "0" ]; then
   chown postgres "$DIR"
   chmod 755 "$BASE" "$DIR"
-  cp "$ROOT/supabase/test/auth_stub.sql" "$ROOT/supabase/migrations/20261126000000_social.sql" "$ROOT/supabase/test/social_test.sql" "$DIR/"
+  cp "$ROOT/supabase/test/auth_stub.sql" "$ROOT/supabase/migrations/20261126000000_social.sql" "$ROOT/supabase/test/social_test.sql" "$ROOT/supabase/migrations/20261213000000_public_profile.sql" "$ROOT/supabase/test/profile_test.sql" "$DIR/"
   chown postgres "$DIR"/*.sql
   run() { su postgres -s /bin/bash -c "$*"; }
 else
-  cp "$ROOT/supabase/test/auth_stub.sql" "$ROOT/supabase/migrations/20261126000000_social.sql" "$ROOT/supabase/test/social_test.sql" "$DIR/"
+  cp "$ROOT/supabase/test/auth_stub.sql" "$ROOT/supabase/migrations/20261126000000_social.sql" "$ROOT/supabase/test/social_test.sql" "$ROOT/supabase/migrations/20261213000000_public_profile.sql" "$ROOT/supabase/test/profile_test.sql" "$DIR/"
   run() { bash -c "$*"; }
 fi
 
@@ -41,4 +41,9 @@ echo "▶ migration (2nd run – idempotency)"
 run "$PSQL -f '$DIR/20261126000000_social.sql'"
 echo "▶ tests"
 run "$PSQL -f '$DIR/social_test.sql'"
+echo "▶ profile migration (twice – idempotency)"
+run "$PSQL -f '$DIR/20261213000000_public_profile.sql'"
+run "$PSQL -f '$DIR/20261213000000_public_profile.sql'"
+echo "▶ profile tests"
+run "$PSQL -f '$DIR/profile_test.sql'"
 echo "SQL TESTS PASSED"

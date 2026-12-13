@@ -41,6 +41,8 @@ import {
   type QuestId,
   type QuestStatus,
   type ShopItem,
+  itemTier,
+  lookTier,
 } from "@/pet/model";
 import {
   DEFAULT_PET,
@@ -250,6 +252,7 @@ function PetHome({
               level={view.level}
               mood={view.mood}
               size={210}
+              tier={lookTier(pet)}
             />
           </button>
           {fx.map((f) => (
@@ -669,6 +672,7 @@ function Shop({ pet, level }: { pet: PetState; level: number }) {
                   it.kind === "accessory" ? it.id : pet.equipped.accessory
                 }
                 background={it.kind === "background" ? it.id : "bg-none"}
+                tier={itemTier(it.id, pet.challenges, pet.challengeTiers)}
                 className={locked ? "opacity-40 grayscale" : undefined}
               />
               <span className="mt-1 w-full truncate text-[12px] font-semibold">

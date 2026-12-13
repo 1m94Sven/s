@@ -30,6 +30,8 @@ const SourcesPage = lazy(() => import('./pages/health/SourcesPage'));
 const SocialPage = lazy(() => import('./pages/social/SocialPage'));
 const PetPage = lazy(() => import('./pages/PetPage'));
 const RecapPage = lazy(() => import('./recap/RecapPage'));
+const ProfilePage = lazy(() => import('./profile/ProfilePage'));
+const PublicProfilePage = lazy(() => import('./profile/PublicProfilePage'));
 const CoachPage = lazy(() => import('./pages/CoachPage'));
 const ProgramPage = lazy(() => import('./pages/ProgramPage'));
 const SleepPage = lazy(() => import('./pages/SleepPage'));
@@ -62,6 +64,8 @@ export default function App() {
             <Routes>
               {/* full-screen story, outside the shell (no bottom bar, no page slide) */}
               <Route path="recap" element={<RecapPage />} />
+              {/* someone's profile by link – also for visitors who never went through the onboarding */}
+              <Route path="u/:username" element={<PublicProfilePage />} />
               <Route element={<AppShell />}>
                 <Route index element={<Dashboard />} />
                 <Route path="workout" element={<WorkoutPage />} />
@@ -89,6 +93,7 @@ export default function App() {
                   <Route path="social/*" element={<Navigate to="/pet" replace />} />
                 )}
                 <Route path="pet" element={<CleanGate><PetPage /></CleanGate>} />
+                <Route path="profile" element={<ProfilePage />} />
                 <Route path="coach" element={<CoachPage />} />
                 <Route path="program" element={<ProgramPage />} />
                 <Route path="sleep" element={<SleepPage />} />

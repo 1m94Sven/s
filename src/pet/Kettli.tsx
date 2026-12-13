@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from 'react';
-import { itemById, stageOf, type Mood } from './model';
+import { itemById, stageOf, tierInfo, type Mood, type Tier } from './model';
 
 /**
  * Kettli – a little kettlebell creature. Signature features (for recognition):
@@ -20,6 +20,7 @@ export function Kettli({
   jumping = false,
   className,
   style,
+  tier = 0,
 }: {
   skin?: string;
   accessory?: string;
@@ -31,7 +32,10 @@ export function Kettli({
   jumping?: boolean;
   className?: string;
   style?: CSSProperties;
+  /** challenge tier of the worn look: 1 Bronze, 2 Silber, 3 Gold – adds a halo and a tier pin */
+  tier?: 0 | Tier;
 }) {
+  const t = tier ? tierInfo(tier) : null;
   const uid = useId().replace(/:/g, '');
   const [light, dark, belly] = itemById(skin)?.colors ?? ['#D8FF4A', '#8FD11A', '#F4FFD0'];
   const stage = stageOf(level);
@@ -56,6 +60,27 @@ export function Kettli({
       </defs>
 
       <Background id={background} uid={uid} />
+
+      {/* costume tier: halo behind Kettli (Silber, Gold) */}
+      {t && tier >= 2 && (
+        <g data-tier-halo={tier}>
+          <defs>
+            <radialGradient id={`th${uid}`}>
+              <stop offset="0.5" stopColor={t.light} stopOpacity="0.75" />
+              <stop offset="0.8" stopColor={t.color} stopOpacity="0.35" />
+              <stop offset="1" stopColor={t.color} stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="100" cy="128" r="92" fill={`url(#th${uid})`} className={animated ? 'kettli-glow' : undefined} />
+          {tier === 3 && (
+            <>
+              <Sparkle x={30} y={96} s={0.9} />
+              <Sparkle x={172} y={120} s={0.7} />
+              <Sparkle x={44} y={172} s={0.55} />
+            </>
+          )}
+        </g>
+      )}
 
       {/* ground shadow */}
       <ellipse cx="100" cy="199" rx={46 * scale} ry="7" fill="#000" opacity="0.14" className={animated ? 'kettli-shadow' : undefined} />
@@ -180,6 +205,16 @@ export function Kettli({
           )}
         </g>
       </g>
+      {/* tier pin: a small medal in the corner */}
+      {t && (
+        <g transform="translate(170 30)" data-tier={tier} aria-label={`Stufe ${t.name}`}>
+          <path d="M-8 -2 L-12 -22 L-2 -22 L0 -8 Z M8 -2 L12 -22 L2 -22 L0 -8 Z" fill={t.dark} opacity="0.9" />
+          <circle r="13" fill={t.dark} />
+          <circle r="11" fill={t.color} />
+          <circle r="11" fill={t.light} opacity="0.35" transform="translate(-3 -3) scale(.55)" />
+          <path d="M0 -6.5 L1.9 -2 L6.6 -1.8 L2.9 1.2 L4.1 5.8 L0 3.2 L-4.1 5.8 L-2.9 1.2 L-6.6 -1.8 L-1.9 -2 Z" fill={t.dark} />
+        </g>
+      )}
     </svg>
   );
 }

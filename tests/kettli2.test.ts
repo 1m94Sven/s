@@ -114,7 +114,7 @@ describe('DB: challenges, cardio, water', () => {
   it('claiming a challenge unlocks + equips the look and pays once; unfinished is refused', async () => {
     expect(await claimChallenge('hike10', stats({ longestKm: { hike: 8 } }))).toBeNull();
     const r = await claimChallenge('hike10', stats({ longestKm: { hike: 12 } }));
-    expect(r).toEqual({ item: 'Bergpanorama', coins: 40 });
+    expect(r).toEqual({ item: 'Bergpanorama', coins: 40, tier: 1 });
     const pet = await getPet();
     expect(pet.owned).toContain('bg-mountain');
     expect(pet.equipped.background).toBe('bg-mountain');

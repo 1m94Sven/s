@@ -15,6 +15,9 @@ Dafür nutzt die App **Supabase** (kostenloser Tarif reicht). Einmalige Einricht
 1. Links **SQL Editor** öffnen → **„New query“**.
 2. Den kompletten Inhalt der Datei `supabase/migrations/20261126000000_social.sql` einfügen.
 3. **„Run“** klicken. Es sollte „Success. No rows returned“ erscheinen.
+4. Danach genauso `supabase/migrations/20261213000000_public_profile.sql` ausführen (Profil mit Abzeichen).
+   Dieses Skript erlaubt Besuchern **ohne Konto** (anon-Schlüssel) genau zwei Dinge: ein Profil abrufen, das auf
+   „Öffentlich“ steht, und öffentliche Profile per Benutzernamen suchen. Alles andere bleibt für anon gesperrt.
 
 Das Skript legt alle Tabellen, Zugriffsregeln (Row Level Security), Funktionen und die
 Echtzeit-Freigabe für Live-Duelle an. Es kann gefahrlos erneut ausgeführt werden (z. B. nach Updates).

@@ -386,3 +386,5 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 }
 .recap-ring { background: conic-gradient(#9BE21C, #E2621B, #4F46E5, #0891B2, #9BE21C); }
 .clean .recap-ring { background: rgb(var(--fg) / .25); }
+.chip-gold { --chip: 250 204 21; }
+:root:not(.dark) .chip-gold { --chip: 161 98 7; }

@@ -177,3 +177,29 @@ export function subscribe(name: string, table: string, filter: string | undefine
 
 export const deleteMySocialData = () => rpc<void>('delete_my_social_data');
 export const deleteMyAccount = () => rpc<void>('delete_my_account');
+
+/* ---------------- profile with badges ---------------- */
+
+export interface PublicProfile {
+  username: string;
+  display_name: string;
+  color: string;
+  visibility: 'private' | 'friends' | 'public';
+  level: number;
+  look: { skin?: string; accessory?: string; background?: string; tier?: number };
+  badges: { id: string; tier: number; month: string }[];
+  updated_at: string | null;
+  is_me: boolean;
+  is_friend: boolean;
+}
+
+export const publishProfile = (visibility: string, level: number, look: object, badges: object[]) =>
+  rpc<void>('publish_profile', { p_visibility: visibility, p_level: Math.max(1, Math.min(999, Math.round(level))), p_look: look, p_badges: badges });
+
+/** null when the profile does not exist or is not visible for the caller (both look the same on purpose). */
+export async function getPublicProfile(username: string): Promise<PublicProfile | null> {
+  const rows = await rpc<PublicProfile[]>('get_profile', { p_username: username });
+  return rows?.[0] ?? null;
+}
+
+export const searchProfiles = (q: string) => rpc<{ username: string; display_name: string; color: string; badge_count: number }[]>('search_profiles', { p_query: q });

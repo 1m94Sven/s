@@ -93,9 +93,9 @@ await page.getByTestId('kettli').waitFor();
 // the hike counts as today's workout (no plan) → claim
 await page.getByRole('button', { name: 'Ein Workout absolvieren abholen' }).click();
 const hike = page.getByTestId('challenge-hike10');
-await hike.getByRole('button', { name: 'Gipfelstürmer freischalten' }).click();
+await hike.getByRole('button', { name: 'Gipfelstürmer: Bronze holen' }).click();
 await page.getByText(/Bergpanorama freigeschaltet/).waitFor();
-if ((await page.getByTestId('challenge-run5').getByRole('button', { name: /freischalten/ }).count()) > 0) fail('run challenge unlocked without running');
+if ((await page.getByTestId('challenge-run5').getByRole('button', { name: /holen/ }).count()) > 0) fail('run challenge unlocked without running');
 log('10,5 km hike → challenge "Gipfelstürmer" unlocks the mountain background (+40 Gains)');
 
 if (await page.getByTestId('boss-card').count()) fail('the weekly boss should be gone');

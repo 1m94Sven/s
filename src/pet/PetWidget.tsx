@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { Kettli } from './Kettli';
 import { usePet, usePetView, useTodayQuests } from './hooks';
-import { CURRENCY, DEFAULT_PET_NAME } from './model';
+import { CURRENCY, DEFAULT_PET_NAME, lookTier } from './model';
 
 /** Home-screen tile: Kettli, its level and today's quest progress. */
 export function PetWidget({ compact }: { compact?: boolean }) {
@@ -13,7 +13,7 @@ export function PetWidget({ compact }: { compact?: boolean }) {
   const ready = mains.filter((q) => q.done && !q.claimed).length;
   const view = usePetView(pet, claimed);
   if (!pet || !view) return <div className="card h-full min-h-[112px]" />;
-  const kettli = <Kettli skin={pet.equipped.skin} accessory={pet.equipped.accessory} level={view.level} mood={view.mood} size={compact ? 74 : 104} />;
+  const kettli = <Kettli skin={pet.equipped.skin} accessory={pet.equipped.accessory} level={view.level} mood={view.mood} size={compact ? 74 : 104} tier={lookTier(pet)} />;
   if (compact)
     return (
       <Link to="/pet" className="chip-pet card flex h-full flex-col items-center p-2.5 pb-3 text-center">

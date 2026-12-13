@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   homeWidgets: null,
   homeWidgetSizes: null,
   cleanMode: false,
+  profileVisibility: 'private',
   updatedAt: 0,
 };
 

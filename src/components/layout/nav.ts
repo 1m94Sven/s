@@ -1,4 +1,4 @@
-import { Apple, Route, Images, Moon, BarChart3, Dumbbell, Footprints, History, Home, Link2, ListChecks, Scale, Settings, Timer, Users, type LucideIcon } from 'lucide-react';
+import { Apple, Award, Route, Images, Moon, BarChart3, Dumbbell, Footprints, History, Home, Link2, ListChecks, Scale, Settings, Timer, Users, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { Area } from '@/components/ui/PageHeader';
 import { FEATURES } from '@/config/features';
@@ -13,7 +13,7 @@ export interface NavItem {
   center?: boolean;
   area?: Area;
   /** own menu colour ("Mehr" sheet, sidebar) – defaults to the area colour */
-  tint?: 'amber' | 'indigo' | 'blue' | 'rose' | 'slate' | 'emerald' | 'orange' | 'teal';
+  tint?: 'amber' | 'indigo' | 'blue' | 'rose' | 'slate' | 'emerald' | 'orange' | 'teal' | 'gold';
   group: 'Heute' | 'Training' | 'Kettli' | 'Freunde' | 'Körper & Ernährung' | 'App';
 }
 
@@ -33,6 +33,7 @@ const ALL_NAV: NavItem[] = [
   { to: '/progress', label: 'Fortschritt', icon: Images, area: 'body', tint: 'orange', group: 'Körper & Ernährung' },
   { to: '/body', label: 'Körpergewicht', icon: Scale, area: 'body', group: 'Körper & Ernährung' },
   { to: '/health/sources', label: 'Datenquellen', icon: Link2, area: 'move', tint: 'rose', group: 'Körper & Ernährung' },
+  { to: '/profile', label: 'Profil', icon: Award, tint: 'gold', group: 'App' },
   { to: '/settings', label: 'Einstellungen', icon: Settings, tint: 'slate', group: 'App' },
 ];
 

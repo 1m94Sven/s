@@ -281,6 +281,8 @@ export interface ChallengeDef {
   title: string;
   text: string;
   target: number;
+  /** thresholds for Bronze, Silber, Gold (Bronze = target) */
+  tiers: [number, number, number];
   unit: string;
   /** shop item that is unlocked */
   reward: string;
@@ -290,18 +292,49 @@ export interface ChallengeDef {
 }
 
 export const CHALLENGES: ChallengeDef[] = [
-  { id: 'hike10', title: 'Gipfelstürmer', text: 'Eine Wanderung über mindestens 10 km', target: 10, unit: 'km', reward: 'bg-mountain', coins: 40, via: 'cardio' },
-  { id: 'run5', title: 'Fünf am Stück', text: '5 km am Stück laufen', target: 5, unit: 'km', reward: 'bg-track', coins: 40, via: 'cardio' },
-  { id: 'bike30', title: 'Waldrunde', text: 'Eine Radtour über 30 km', target: 30, unit: 'km', reward: 'bg-forest', coins: 40, via: 'cardio' },
-  { id: 'swim1', title: 'Wasserratte', text: '1 km schwimmen', target: 1, unit: 'km', reward: 'bg-lake', coins: 40, via: 'cardio' },
-  { id: 'steps15k', title: 'Schrittmaschine', text: '15.000 Schritte an einem Tag', target: 15000, unit: 'Schritte', reward: 'acc-sweatbands', coins: 30, via: 'auto' },
-  { id: 'streak7', title: 'Eine Woche Feuer', text: '7 Tage in Folge Aufgaben erledigen', target: 7, unit: 'Tage', reward: 'skin-flame', coins: 30, via: 'auto' },
-  { id: 'workouts10', title: 'Dranbleiber', text: '10 Workouts abschließen', target: 10, unit: 'Workouts', reward: 'acc-belt', coins: 30, via: 'auto' },
-  { id: 'early', title: 'Frühaufsteher', text: 'Ein Workout vor 7 Uhr morgens beginnen', target: 1, unit: 'Workout', reward: 'bg-sunrise', coins: 30, via: 'auto' },
-  { id: 'volume5t', title: 'Fünf Tonnen', text: '5.000 kg Volumen in einem Workout bewegen', target: 5000, unit: 'kg', reward: 'acc-dumbbell', coins: 30, via: 'auto' },
-  { id: 'workouts25', title: 'Stammgast', text: '25 Workouts abschließen', target: 25, unit: 'Workouts', reward: 'acc-cape', coins: 50, via: 'auto' },
+  { id: 'hike10', title: 'Gipfelstürmer', text: 'Eine Wanderung über mindestens 10 km', target: 10, tiers: [10, 21, 42], unit: 'km', reward: 'bg-mountain', coins: 40, via: 'cardio' },
+  { id: 'run5', title: 'Fünf am Stück', text: '5 km am Stück laufen', target: 5, tiers: [5, 10, 21.1], unit: 'km', reward: 'bg-track', coins: 40, via: 'cardio' },
+  { id: 'bike30', title: 'Waldrunde', text: 'Eine Radtour über 30 km', target: 30, tiers: [30, 75, 150], unit: 'km', reward: 'bg-forest', coins: 40, via: 'cardio' },
+  { id: 'swim1', title: 'Wasserratte', text: '1 km schwimmen', target: 1, tiers: [1, 2.5, 5], unit: 'km', reward: 'bg-lake', coins: 40, via: 'cardio' },
+  { id: 'steps15k', title: 'Schrittmaschine', text: '15.000 Schritte an einem Tag', target: 15000, tiers: [15000, 25000, 40000], unit: 'Schritte', reward: 'acc-sweatbands', coins: 30, via: 'auto' },
+  { id: 'streak7', title: 'Eine Woche Feuer', text: '7 Tage in Folge Aufgaben erledigen', target: 7, tiers: [7, 30, 100], unit: 'Tage', reward: 'skin-flame', coins: 30, via: 'auto' },
+  { id: 'workouts10', title: 'Dranbleiber', text: '10 Workouts abschließen', target: 10, tiers: [10, 50, 150], unit: 'Workouts', reward: 'acc-belt', coins: 30, via: 'auto' },
+  { id: 'early', title: 'Frühaufsteher', text: 'Ein Workout vor 7 Uhr morgens beginnen', target: 1, tiers: [1, 10, 50], unit: 'Workouts', reward: 'bg-sunrise', coins: 30, via: 'auto' },
+  { id: 'volume5t', title: 'Fünf Tonnen', text: '5.000 kg Volumen in einem Workout bewegen', target: 5000, tiers: [5000, 10000, 20000], unit: 'kg', reward: 'acc-dumbbell', coins: 30, via: 'auto' },
+  { id: 'workouts25', title: 'Stammgast', text: '25 Workouts abschließen', target: 25, tiers: [25, 100, 250], unit: 'Workouts', reward: 'acc-cape', coins: 50, via: 'auto' },
 ];
 export const challengeDef = (id: ChallengeId) => CHALLENGES.find((c) => c.id === id)!;
+
+/* ---------------- tiers (Stufen) ---------------- */
+
+export type Tier = 1 | 2 | 3;
+export const TIERS: { tier: Tier; name: string; color: string; dark: string; light: string }[] = [
+  { tier: 1, name: 'Bronze', color: '#C9803F', dark: '#8A4F1E', light: '#F2C08F' },
+  { tier: 2, name: 'Silber', color: '#B9C2CC', dark: '#6E7884', light: '#F4F7FA' },
+  { tier: 3, name: 'Gold', color: '#F2C230', dark: '#A8740A', light: '#FFF1B0' },
+];
+export const tierInfo = (t: Tier) => TIERS[t - 1];
+/** Gains for reaching a tier (Bronze pays the challenge's own amount). */
+export const TIER_COINS: Record<Tier, number | null> = { 1: null, 2: 60, 3: 100 };
+export const tierCoins = (def: ChallengeDef, t: Tier) => TIER_COINS[t] ?? def.coins;
+
+/** Highest tier reached so far (0 = none). Old saves only know the first claim. */
+export function claimedTier(id: ChallengeId, claimed: Record<string, number> | undefined, tiers: Record<string, number[]> | undefined): 0 | Tier {
+  const n = tiers?.[id]?.length ?? (claimed?.[id] ? 1 : 0);
+  return Math.min(3, n) as 0 | Tier;
+}
+
+/** Tier of the look an item shows: the challenge tier for challenge looks, otherwise none. */
+export function itemTier(itemId: string, claimed: Record<string, number> | undefined, tiers: Record<string, number[]> | undefined): 0 | Tier {
+  const c = CHALLENGES.find((x) => x.reward === itemId);
+  return c ? claimedTier(c.id, claimed, tiers) : 0;
+}
+
+/** Highest tier among the worn challenge looks – shown as halo and pin on Kettli. */
+export function lookTier(pet: { equipped: { skin: string; accessory: string; background: string }; challenges?: Record<string, number>; challengeTiers?: Record<string, number[]> }): 0 | Tier {
+  const e = pet.equipped;
+  return Math.max(itemTier(e.skin, pet.challenges, pet.challengeTiers), itemTier(e.accessory, pet.challenges, pet.challengeTiers), itemTier(e.background, pet.challenges, pet.challengeTiers)) as 0 | Tier;
+}
 
 export interface ChallengeStats {
   /** longest single session in km per cardio type */
@@ -315,12 +348,23 @@ export interface ChallengeStats {
 
 export interface ChallengeStatus extends ChallengeDef {
   value: number;
+  /** progress towards the next tier (1 when everything is reached) */
   progress: number;
+  /** Bronze reached (the look can be unlocked / is unlocked) */
   done: boolean;
+  /** Bronze claimed – the look is owned */
   claimed: boolean;
+  /** highest claimed tier */
+  tier: 0 | Tier;
+  /** next tier to reach, null when Gold is claimed */
+  nextTier: Tier | null;
+  /** threshold of the next tier (or of Gold) */
+  goal: number;
+  /** next tier reached but not claimed yet */
+  ready: boolean;
 }
 
-export function challengeStatus(st: ChallengeStats, claimed: Record<string, number> | undefined): ChallengeStatus[] {
+export function challengeStatus(st: ChallengeStats, claimed: Record<string, number> | undefined, tiers?: Record<string, number[]>): ChallengeStatus[] {
   const value: Record<ChallengeId, number> = {
     hike10: st.longestKm.hike ?? 0,
     run5: st.longestKm.run ?? 0,
@@ -335,7 +379,12 @@ export function challengeStatus(st: ChallengeStats, claimed: Record<string, numb
   };
   return CHALLENGES.map((c) => {
     const v = value[c.id];
-    return { ...c, value: v, progress: Math.min(1, v / c.target), done: v >= c.target, claimed: !!claimed?.[c.id] };
+    const tier = claimedTier(c.id, claimed, tiers);
+    const nextTier = tier < 3 ? ((tier + 1) as Tier) : null;
+    const goal = c.tiers[(nextTier ?? 3) - 1];
+    const prev = tier > 0 && nextTier ? c.tiers[tier - 1] : 0;
+    const progress = nextTier ? Math.max(0, Math.min(1, (v - prev) / (goal - prev))) : 1;
+    return { ...c, value: v, progress, done: v >= c.tiers[0], claimed: tier >= 1, tier, nextTier, goal, ready: !!nextTier && v >= goal };
   });
 }
 

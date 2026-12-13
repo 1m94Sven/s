@@ -213,6 +213,8 @@ export interface Settings {
   homeWidgetSizes: Record<string, 'full' | 'half'> | null;
   /** "Clean": sober adult look – no Kettli, no quotes, no confetti, no emojis, calm colours */
   cleanMode?: boolean;
+  /** who may see the profile with badges (online): default private */
+  profileVisibility?: 'private' | 'friends' | 'public';
   updatedAt: number;
 }
 
@@ -437,6 +439,8 @@ export interface PetState {
   bestStreak?: number;
   /** claimed one-off challenges: id → timestamp */
   challenges?: Record<string, number>;
+  /** challenge tiers: id → timestamps of Bronze, Silber, Gold (missing → only `challenges` known = Bronze) */
+  challengeTiers?: Record<string, number[]>;
   createdAt: number;
   updatedAt: number;
 }

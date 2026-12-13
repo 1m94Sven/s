@@ -91,6 +91,6 @@ export function useChallenges(pet: PetState | undefined) {
   return useMemo(() => {
     if (!stats || !pet) return null;
     const full: ChallengeStats = { ...stats, bestStreak: Math.max(pet.bestStreak ?? 0, pet.streak) };
-    return { stats: full, list: challengeStatus(full, pet.challenges) };
+    return { stats: full, list: challengeStatus(full, pet.challenges, pet.challengeTiers) };
   }, [stats, pet]);
 }
