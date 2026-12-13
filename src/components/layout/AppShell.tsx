@@ -8,6 +8,7 @@ import { ActiveWorkoutBar } from './ActiveWorkoutBar';
 import { useActiveWorkout, useOnline, useSettings } from '@/hooks/useData';
 import { Logo } from './Logo';
 import { AppTour } from '@/tour/AppTour';
+import { vibrate } from '@/services/feedback';
 
 export function AppShell() {
   const active = useActiveWorkout();
@@ -26,7 +27,10 @@ export function AppShell() {
   const primary = NAV.filter((n) => n.primary);
   const tabIdx = tabIndex(loc.pathname, primary.map((n) => n.to));
   const slide = useSlideDirection(loc.pathname, tabIdx);
-  const glider = tabIdx === primary.length ? moreArea : (primary[tabIdx]?.area ?? 'neutral');
+  const slots = primary.length + 1;
+  const scrub = useTabScrub(slots, (i) => (i < primary.length ? nav(primary[i].to) : setMore(true)));
+  const shownIdx = scrub.hover ?? tabIdx;
+  const glider = shownIdx === primary.length ? moreArea : (primary[shownIdx]?.area ?? 'neutral');
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -91,13 +95,19 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden"
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 8px)' }}
       >
-        <div className="relative mx-auto flex h-[var(--nav-h)] max-w-md items-stretch justify-around rounded-[26px] bg-surface/80 px-1.5 shadow-[0_10px_40px_-10px_rgb(0_0_0/0.45),0_0_0_0.5px_rgb(var(--fg)/0.08)] backdrop-blur-2xl backdrop-saturate-150">
+        <div
+          ref={scrub.ref}
+          {...scrub.handlers}
+          data-testid="tab-bar"
+          data-scrubbing={scrub.x != null ? 'true' : undefined}
+          className="relative mx-auto flex h-[var(--nav-h)] max-w-md touch-none select-none items-stretch justify-around rounded-[26px] bg-surface/80 px-1.5 shadow-[0_10px_40px_-10px_rgb(0_0_0/0.45),0_0_0_0.5px_rgb(var(--fg)/0.08)] backdrop-blur-2xl backdrop-saturate-150"
+        >
           {/* one highlight that glides from tab to tab */}
           <span
             aria-hidden
             data-testid="tab-glider"
-            className={`tab-glider chip-${glider} pointer-events-none absolute inset-y-0 left-1.5 flex flex-col items-center justify-center gap-[3px]`}
-            style={{ width: `calc((100% - 12px) / ${primary.length + 1})`, transform: `translateX(${tabIdx * 100}%)` }}
+            className={clsx(`tab-glider chip-${glider} pointer-events-none absolute inset-y-0 left-1.5 flex flex-col items-center justify-center gap-[3px]`, scrub.x != null && 'tab-glider-drag')}
+            style={{ width: `calc((100% - 12px) / ${slots})`, transform: scrub.x != null ? `translateX(${scrub.x}px)` : `translateX(${tabIdx * 100}%)` }}
           >
             <span className="nav-pill h-8 w-14 rounded-full" />
             <span className="h-[10px]" />
@@ -163,4 +173,85 @@ function useSlideDirection(path: string, idx: number): number {
   const last = useRef({ path, idx, dir: 0 });
   if (last.current.path !== path) last.current = { path, idx, dir: Math.sign(idx - last.current.idx) };
   return last.current.dir;
+}
+
+/**
+ * Slide a finger along the bottom bar: the highlight follows the finger, each new tab gives a short
+ * vibration, and letting go opens the tab underneath. A plain tap still works as before.
+ * Fingers use touch events (browsers may cancel a pointer mid-slide), mouse and pen use pointer events.
+ */
+function useTabScrub(slots: number, select: (i: number) => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [x, setX] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const st = useRef<{ id: number | null; x0: number; on: boolean; idx: number | null; swallow: boolean }>({ id: null, x0: 0, on: false, idx: null, swallow: false });
+  const start = (id: number, clientX: number) => {
+    st.current = { id, x0: clientX, on: false, idx: null, swallow: false };
+  };
+  /** returns true once the gesture became a slide */
+  const moveTo = (clientX: number): boolean => {
+    const s = st.current;
+    if (!s.on) {
+      if (Math.abs(clientX - s.x0) < 10) return false;
+      s.on = true;
+    }
+    const r = ref.current!.getBoundingClientRect();
+    const pad = 6; // px-1.5
+    const w = (r.width - pad * 2) / slots;
+    const left = r.left + pad;
+    setX(Math.min(Math.max(clientX - left - w / 2, 0), w * (slots - 1)));
+    const idx = Math.min(slots - 1, Math.max(0, Math.floor((clientX - left) / w)));
+    if (idx !== s.idx) {
+      if (s.idx != null) vibrate(6);
+      s.idx = idx;
+      setHover(idx);
+    }
+    return true;
+  };
+  const finish = (commit: boolean) => {
+    const s = st.current;
+    const idx = s.idx;
+    if (s.on) s.swallow = true; // the click that follows a slide is not a tap
+    st.current = { ...s, id: null, on: false, idx: null };
+    setX(null);
+    setHover(null);
+    if (s.on && commit && idx != null) select(idx);
+  };
+  const touchOf = (e: React.TouchEvent) => Array.from(e.changedTouches).find((t) => t.identifier === st.current.id);
+  const handlers = {
+    onTouchStart: (e: React.TouchEvent) => {
+      if (st.current.id == null && e.touches.length === 1) start(e.touches[0].identifier, e.touches[0].clientX);
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      const t = touchOf(e);
+      if (t) moveTo(t.clientX);
+    },
+    onTouchEnd: (e: React.TouchEvent) => touchOf(e) && finish(true),
+    onTouchCancel: (e: React.TouchEvent) => touchOf(e) && finish(false),
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType !== 'touch' && e.button === 0) start(-1 - e.pointerId, e.clientX);
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (e.pointerType === 'touch' || st.current.id !== -1 - e.pointerId) return;
+      const wasOn = st.current.on;
+      if (moveTo(e.clientX) && !wasOn) {
+        try {
+          ref.current?.setPointerCapture(e.pointerId);
+        } catch {
+          /* pointer already gone */
+        }
+      }
+    },
+    onPointerUp: (e: React.PointerEvent) => e.pointerType !== 'touch' && st.current.id === -1 - e.pointerId && finish(true),
+    onPointerCancel: (e: React.PointerEvent) => e.pointerType !== 'touch' && st.current.id === -1 - e.pointerId && finish(false),
+    // links would otherwise start a native drag (and cancel the pointer) when dragged with a mouse
+    onDragStart: (e: React.DragEvent) => e.preventDefault(),
+    onClickCapture: (e: React.MouseEvent) => {
+      if (!st.current.swallow) return;
+      st.current.swallow = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+  };
+  return { ref, x, hover, handlers };
 }

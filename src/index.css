@@ -265,6 +265,8 @@
 .slide-from-left { animation: slide-from-left .38s cubic-bezier(.22, 1, .36, 1); }
 /* the highlight in the bottom bar glides to the tapped tab */
 .tab-glider { transition: transform .42s cubic-bezier(.34, 1.36, .64, 1), opacity .2s; }
+.tab-glider-drag { transition: none; }
+.tab-glider-drag .nav-pill { transform: scale(1.12); transition: transform .15s; }
 .sheet-closing .sheet-backdrop { animation: fade-out .22s ease-in forwards; }
 .sheet-closing .sheet-panel { animation: sheet-out .24s cubic-bezier(.4, 0, .9, .6) forwards; }
 @media (min-width: 640px) {

@@ -122,7 +122,7 @@ Auf der Startseite („Dein Rückblick“ unter „Deine Woche“) und in der St
 
 ## Bewegung & Animationen
 
-Beim Wechsel zwischen den Tabs der unteren Leiste gleitet die neue Seite aus der Richtung des Tabs herein (rechts liegender Tab → von rechts, links → von links), und die Markierung gleitet mit leichtem Nachfedern zum neuen Tab. Seiten gleiten beim Wechsel herein, Listen erscheinen gestaffelt, Kacheln gleiten beim Verschieben und Größenwechsel an ihren neuen Platz (FLIP), Zahlen zählen hoch, Balken und der Kalorienring laufen auf, Sheets schließen mit einer Gleitbewegung, Segment-Schalter haben eine gleitende Auswahl, und der Wechsel zwischen hell und dunkel blendet weich über. Ist auf dem Gerät „Bewegung reduzieren“ eingestellt, werden alle Animationen abgeschaltet.
+Beim Wechsel zwischen den Tabs der unteren Leiste gleitet die neue Seite aus der Richtung des Tabs herein (rechts liegender Tab → von rechts, links → von links), und die Markierung gleitet mit leichtem Nachfedern zum neuen Tab. Über die untere Leiste kann man auch mit dem Finger gleiten: Die Markierung folgt dem Finger, jeder neue Tab gibt einen kurzen Vibrations-Tick, und beim Loslassen öffnet sich der Tab darunter (bis „Mehr“ gleiten öffnet die weiteren Bereiche). Tippen funktioniert wie bisher. Seiten gleiten beim Wechsel herein, Listen erscheinen gestaffelt, Kacheln gleiten beim Verschieben und Größenwechsel an ihren neuen Platz (FLIP), Zahlen zählen hoch, Balken und der Kalorienring laufen auf, Sheets schließen mit einer Gleitbewegung, Segment-Schalter haben eine gleitende Auswahl, und der Wechsel zwischen hell und dunkel blendet weich über. Ist auf dem Gerät „Bewegung reduzieren“ eingestellt, werden alle Animationen abgeschaltet.
 
 ## Architektur
 
