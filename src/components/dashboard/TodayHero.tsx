@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import clsx from 'clsx';
-import { Check, ChevronRight, Moon, Play, Quote, Scale, Sparkles, Waves } from 'lucide-react';
+import { Check, ChevronRight, Moon, Play, Quote, Scale, Share2, Sparkles, Waves } from 'lucide-react';
 import { db } from '@/db/db';
 import { startWorkout } from '@/db/repo/workouts';
 import { saveManualMetric } from '@/health/repo';
@@ -123,11 +123,12 @@ export function WeekStrip() {
           </span>
         )}
       </p>
-      <Link
-        to="/recap?p=week"
-        data-testid="recap-link"
-        className="mt-3 flex items-center gap-3 rounded-xl bg-elevated/70 px-3 py-2.5 transition active:scale-[.98]"
-      >
+      <div className="mt-3 flex gap-2">
+        <Link
+          to="/recap?p=week"
+          data-testid="recap-link"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-elevated/70 px-3 py-2.5 transition active:scale-[.98]"
+        >
         <span className="recap-ring grid h-9 w-9 shrink-0 place-items-center rounded-full">
           <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-surface">
             <Play size={13} className="ml-0.5 fill-current" />
@@ -138,7 +139,17 @@ export function WeekStrip() {
           <span className="block truncate text-[11.5px] text-muted">Die letzten 7 Tage als Story</span>
         </span>
         <ChevronRight size={16} className="text-subtle" />
-      </Link>
+        </Link>
+        <Link
+          to="/share"
+          data-testid="share-link"
+          aria-label="Woche als Story-Bild teilen"
+          className="flex w-[64px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-elevated/70 text-[10.5px] font-semibold transition active:scale-[.96]"
+        >
+          <Share2 size={17} />
+          Teilen
+        </Link>
+      </div>
     </section>
   );
 }

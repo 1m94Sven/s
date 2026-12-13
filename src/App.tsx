@@ -30,6 +30,7 @@ const SourcesPage = lazy(() => import('./pages/health/SourcesPage'));
 const SocialPage = lazy(() => import('./pages/social/SocialPage'));
 const PetPage = lazy(() => import('./pages/PetPage'));
 const RecapPage = lazy(() => import('./recap/RecapPage'));
+const SharePage = lazy(() => import('./share/SharePage'));
 const ProfilePage = lazy(() => import('./profile/ProfilePage'));
 const PublicProfilePage = lazy(() => import('./profile/PublicProfilePage'));
 const CoachPage = lazy(() => import('./pages/CoachPage'));
@@ -64,6 +65,7 @@ export default function App() {
             <Routes>
               {/* full-screen story, outside the shell (no bottom bar, no page slide) */}
               <Route path="recap" element={<RecapPage />} />
+              <Route path="share" element={<SharePage />} />
               {/* someone's profile by link – also for visitors who never went through the onboarding */}
               <Route path="u/:username" element={<PublicProfilePage />} />
               <Route element={<AppShell />}>

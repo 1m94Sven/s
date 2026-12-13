@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { Award, Dumbbell, Footprints, Repeat, RotateCcw, Timer, Weight, X } from 'lucide-react';
+import { Award, Dumbbell, Footprints, Repeat, RotateCcw, Share2, Timer, Weight, X } from 'lucide-react';
 import { dayKey } from '@/lib/day';
 import { useSettings } from '@/hooks/useData';
 import { fmtVolume, fmtWeight } from '@/lib/units';
@@ -244,15 +244,30 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 }
 
 function End({ onReplay, onClose }: { onReplay: () => void; onClose: () => void }) {
+  const nav = useNavigate();
+  const [params] = useSearchParams();
   return (
-    <div className="recap-rise relative z-10 mt-8 flex gap-2" style={{ animationDelay: '420ms' }} data-recap-control>
+    <>
+      {params.get('p') !== 'month' && (
+        <button
+          onClick={() => nav('/share', { replace: true })}
+          data-recap-control
+          data-testid="recap-share"
+          className="recap-rise relative z-10 mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#9BE21C] text-[15px] font-bold text-[#0E0F11]"
+          style={{ animationDelay: '380ms' }}
+        >
+          <Share2 size={17} /> Als Story-Bild teilen
+        </button>
+      )}
+      <div className="recap-rise relative z-10 mt-3 flex gap-2" style={{ animationDelay: '420ms' }} data-recap-control>
       <button onClick={onReplay} className="recap-btn flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white/15 text-[15px] font-semibold backdrop-blur">
         <RotateCcw size={17} /> Nochmal
       </button>
       <button onClick={onClose} className="recap-btn-primary flex h-12 flex-1 items-center justify-center rounded-full bg-white text-[15px] font-bold text-[#0E0F11]">
         Fertig
       </button>
-    </div>
+      </div>
+    </>
   );
 }
 

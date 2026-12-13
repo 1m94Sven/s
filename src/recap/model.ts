@@ -60,7 +60,7 @@ export interface RecapInput {
 }
 
 export type RecapSlide =
-  | { kind: 'intro'; title: string; range: string; activeDays: number; days: number }
+  | { kind: 'intro'; title: string; range: string; activeDays: number; days: number; active: { day: string; on: boolean }[] }
   | { kind: 'training'; workouts: number; minutes: number; sets: number; reps: number; prevWorkouts: number }
   | { kind: 'volume'; kg: number; thing: { count: number; label: string } | null; prevKg: number }
   | { kind: 'top'; name: string; sets: number; bestKg: number | null; bestReps: number | null }
@@ -118,6 +118,10 @@ export function buildRecap(i: RecapInput): Recap {
     range: `${fmtDay(from)} – ${fmtDay(to)}`,
     activeDays,
     days: days.length,
+    active: (() => {
+      const on = new Set([...cur.map((w) => dayOf(w.startedAt)), ...cardio.map((c) => c.date)]);
+      return days.map((d) => ({ day: d, on: on.has(d) }));
+    })(),
   });
 
   const minutes = Math.round(cur.reduce((a, w) => a + w.durationSec, 0) / 60);
