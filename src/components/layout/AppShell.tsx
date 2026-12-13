@@ -116,8 +116,8 @@ export function AppShell() {
             <NavLink key={to} to={to} end={to === '/'} data-tour={`nav-${to}`} className={`chip-${area ?? 'neutral'} relative flex flex-1 flex-col items-center justify-center gap-[3px]`}>
               {({ isActive }) => (
                 <>
-                  <span className={clsx('relative flex h-8 w-14 items-center justify-center rounded-full transition', isActive ? 'nav-ink nav-pop' : 'text-muted')}>
-                    <I size={21} strokeWidth={isActive ? 2.2 : 1.8} />
+                  <span className={clsx('nav-ink relative flex h-8 w-14 items-center justify-center rounded-full transition', isActive && 'nav-pop')}>
+                    <I size={21} strokeWidth={isActive ? 2.3 : 1.9} />
                     {center && active && <span className="nav-dot absolute right-2.5 top-1 h-2 w-2 animate-pulse rounded-full" aria-hidden />}
                   </span>
                   <span className={clsx('text-[10px] leading-none transition', isActive ? 'nav-ink font-semibold' : 'font-medium text-subtle')}>{center && active ? 'Läuft' : label}</span>
@@ -126,8 +126,8 @@ export function AppShell() {
             </NavLink>
           ))}
           <button onClick={() => setMore(true)} data-tour="nav-more" className={`chip-${moreArea} flex flex-1 flex-col items-center justify-center gap-[3px]`} aria-label="Weitere Bereiche">
-            <span className={clsx('flex h-8 w-14 items-center justify-center rounded-full transition', moreActive ? 'nav-ink nav-pop' : 'text-muted')}>
-              <MoreHorizontal size={21} strokeWidth={moreActive ? 2.2 : 1.8} />
+            <span className={clsx('nav-ink flex h-8 w-14 items-center justify-center rounded-full transition', moreActive && 'nav-pop')}>
+              <MoreHorizontal size={21} strokeWidth={moreActive ? 2.3 : 1.9} />
             </span>
             <span className={clsx('text-[10px] leading-none', moreActive ? 'nav-ink font-semibold' : 'font-medium text-subtle')}>Mehr</span>
           </button>

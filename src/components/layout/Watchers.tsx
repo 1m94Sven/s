@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { tone } from '@/lib/clean';
 import { useActiveWorkout, useNow, useLoadedSettings, useRest, useSettings } from '@/hooks/useData';
 import { markRestDone, stopRest } from '@/db/repo/timers';
 import { nextOpenSet, startSetTimer } from '@/db/repo/workouts';
@@ -50,8 +51,8 @@ function RestWatcher() {
       if (did && !late) {
         if (settings.sound) playRestDone();
         if (settings.vibration) vibrate([200, 100, 200]);
-        toast('Pause vorbei – nächster Satz', 'success');
-        void systemNotify('Pause vorbei', 'Zeit für den nächsten Satz');
+        toast('Pause vorbei – auf zum nächsten Satz!', 'success');
+        void systemNotify('Pause vorbei', tone('Zeit für den nächsten Satz 💪'));
       }
       if (did && settings.autoStartSetTimer && rest.workoutId && !late) {
         const next = await nextOpenSet(rest.workoutId, rest.workoutExerciseId);

@@ -191,11 +191,11 @@ await until(async () => (await bench2.textContent()).includes('Griff etwas enger
 log('last-training box + permanent note shown');
 await bench2.getByLabel('Gewicht Satz 1 in kg').fill('80');
 await bench2.getByLabel('Satz 1 abschließen').click(); // reps from suggestion (12)
-await page.getByText('Neuer Rekord', { exact: true }).waitFor({ timeout: 3000 });
+await page.getByText('Neuer Rekord!').waitFor({ timeout: 3000 });
 await shot('04-pr');
 log('PR celebration shown');
 await page.getByRole('alert').click(); // tap to dismiss
-await page.getByText('Neuer Rekord', { exact: true }).waitFor({ state: 'detached' });
+await page.getByText('Neuer Rekord!').waitFor({ state: 'detached' });
 // empty set completes with suggestion from last time
 await bench2.getByLabel('Satz 2 abschließen').click();
 await page.waitForTimeout(200);

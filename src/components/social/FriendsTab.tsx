@@ -120,7 +120,7 @@ export function FriendsTab({ myUsername }: { myUsername: string }) {
                 </IconButton>
                 <button
                   aria-label="Annehmen"
-                  onClick={() => act(() => respondFriendRequest(f.friendship_id, true), 'Ihr seid jetzt befreundet')}
+                  onClick={() => act(() => respondFriendRequest(f.friendship_id, true), 'Ihr seid jetzt befreundet 🎉')}
                   className="flex h-10 w-10 items-center justify-center rounded-full bg-area-social text-white transition active:scale-95"
                 >
                   <Check size={18} />

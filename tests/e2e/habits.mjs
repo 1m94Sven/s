@@ -72,7 +72,7 @@ await form.getByLabel('Name').fill('Obst essen');
 await form.getByRole('button', { name: 'Mehr' }).click();
 await form.getByRole('button', { name: 'Mehr' }).click();
 if ((await page.getByTestId('habit-target').innerText()).trim() !== '3×') fail('target stepper');
-await form.getByRole('button', { name: 'Symbol Apfel' }).click();
+await form.getByRole('button', { name: '🍎' }).click();
 await page.getByRole('button', { name: 'Hinzufügen' }).click();
 await row('Obst essen').waitFor();
 if (!/0 von 3/.test(await tallyText())) fail('tally: ' + (await tallyText()));
@@ -107,7 +107,7 @@ await page.evaluate(async () => {
 await page.reload();
 await habitsPage.waitFor();
 await page.waitForFunction(() => document.querySelector('[data-habit="Genug Wasser trinken"] [data-testid="habit-check"]')?.getAttribute('aria-pressed') === 'true');
-if (!/3 von 3/.test(await tallyText()) || !/Alles erledigt/.test(await tallyText())) fail('tally all: ' + (await tallyText()));
+if (!/3 von 3/.test(await tallyText()) || !/Alles geschafft/.test(await tallyText())) fail('tally all: ' + (await tallyText()));
 await row('Dehnen').getByTitle('5 Tage in Folge').waitFor();
 log('Wasserziel erreicht → automatisch abgehakt; Serie „5 Tage in Folge“');
 await shot('habits-done');

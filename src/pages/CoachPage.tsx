@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
-import { ArrowLeft, ArrowRight, Check, Microscope } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Microscope, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Segmented } from '@/components/ui/Segmented';
 import { useFeedback } from '@/components/ui/Feedback';
@@ -247,7 +247,7 @@ export default function CoachPage() {
       <div className="sticky bottom-[calc(var(--nav-h)+var(--safe-bottom)+16px)] z-10">
         {step === 'body' && !d.detail ? (
           <div className="space-y-2">
-            <Button variant="primary" size="lg" block disabled={!ok} onClick={() => void finish()} icon={<Check size={17} />}>
+            <Button variant="primary" size="lg" block disabled={!ok} onClick={() => void finish()} icon={<Sparkles size={17} />}>
               Plan erstellen
             </Button>
             <Button variant="secondary" size="lg" block disabled={!ok} onClick={() => setD((x) => (x ? { ...x, detail: true, step: x.step + 1 } : x))} icon={<Microscope size={17} />}>
@@ -255,7 +255,7 @@ export default function CoachPage() {
             </Button>
           </div>
         ) : last ? (
-          <Button variant="primary" size="lg" block disabled={!ok} onClick={() => void finish()} icon={<Check size={17} />}>
+          <Button variant="primary" size="lg" block disabled={!ok} onClick={() => void finish()} icon={<Sparkles size={17} />}>
             Plan erstellen
           </Button>
         ) : (
@@ -396,6 +396,9 @@ function Preview({ answers, result: initial, onBack }: { answers: CoachAnswers; 
         <ArrowLeft size={17} /> Antworten ändern
       </button>
       <div className="mb-4">
+        <span className="chip chip-train mb-2 h-8 w-8">
+          <Sparkles size={16} />
+        </span>
         <h1 className="title-xl">Dein Programm</h1>
         <p className="mt-0.5 text-[12.5px] text-muted">{summary}</p>
       </div>

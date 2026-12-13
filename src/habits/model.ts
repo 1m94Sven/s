@@ -22,25 +22,25 @@ export interface HabitTemplate {
 
 /** Ready-made habits – tap to add. Auto ones come first: they need no ticking at all. */
 export const TEMPLATES: HabitTemplate[] = [
-  { name: 'Schrittziel erreichen', emoji: 'steps', color: 'teal', auto: 'steps' },
-  { name: 'Genug Wasser trinken', emoji: 'water', color: 'blue', auto: 'water' },
-  { name: 'Bewegen (Training oder Ausdauer)', emoji: 'move', color: 'lime', auto: 'move' },
-  { name: '7 Stunden schlafen', emoji: 'sleep', color: 'indigo', auto: 'sleep' },
-  { name: 'Dehnen', emoji: 'stretch', color: 'lime' },
-  { name: 'Meditieren', emoji: 'meditate', color: 'indigo' },
-  { name: '10 Seiten lesen', emoji: 'read', color: 'amber' },
-  { name: 'Obst & Gemüse', emoji: 'veggies', color: 'lime', target: 5 },
-  { name: 'Kein Zucker', emoji: 'sugar', color: 'rose' },
-  { name: 'Kein Alkohol', emoji: 'alcohol', color: 'rose' },
-  { name: 'Vitamine nehmen', emoji: 'vitamins', color: 'orange' },
-  { name: 'Tagebuch schreiben', emoji: 'journal', color: 'amber' },
-  { name: 'Handyfrei vor dem Schlafen', emoji: 'phone', color: 'indigo' },
-  { name: 'Frische Luft', emoji: 'outside', color: 'teal' },
-  { name: 'Kalt duschen', emoji: 'shower', color: 'blue' },
-  { name: 'Dankbarkeit', emoji: 'gratitude', color: 'orange' },
+  { name: 'Schrittziel erreichen', emoji: '👟', color: 'teal', auto: 'steps' },
+  { name: 'Genug Wasser trinken', emoji: '💧', color: 'blue', auto: 'water' },
+  { name: 'Bewegen (Training oder Ausdauer)', emoji: '🏃', color: 'lime', auto: 'move' },
+  { name: '7 Stunden schlafen', emoji: '😴', color: 'indigo', auto: 'sleep' },
+  { name: 'Dehnen', emoji: '🧘', color: 'lime' },
+  { name: 'Meditieren', emoji: '🪷', color: 'indigo' },
+  { name: '10 Seiten lesen', emoji: '📖', color: 'amber' },
+  { name: 'Obst & Gemüse', emoji: '🥦', color: 'lime', target: 5 },
+  { name: 'Kein Zucker', emoji: '🍬', color: 'rose' },
+  { name: 'Kein Alkohol', emoji: '🚫', color: 'rose' },
+  { name: 'Vitamine nehmen', emoji: '💊', color: 'orange' },
+  { name: 'Tagebuch schreiben', emoji: '✍️', color: 'amber' },
+  { name: 'Handyfrei vor dem Schlafen', emoji: '📵', color: 'indigo' },
+  { name: 'Frische Luft', emoji: '🌿', color: 'teal' },
+  { name: 'Kalt duschen', emoji: '🚿', color: 'blue' },
+  { name: 'Dankbarkeit', emoji: '🙏', color: 'orange' },
 ];
 
-export { ICON_KEYS as EMOJIS } from './icons';
+export const EMOJIS = ['✅', '🧘', '🪷', '📖', '🥦', '🍎', '💊', '✍️', '📵', '🌿', '🚿', '🙏', '🍬', '🚫', '☕', '🛏️', '🦷', '🎸', '🧠', '💼', '🧹', '🌞', '🐕', '❤️'];
 export const COLORS: HabitColor[] = ['lime', 'teal', 'blue', 'indigo', 'rose', 'orange', 'amber'];
 
 export const AUTO_INFO: Record<HabitAuto, { label: string; hint: string }> = {
@@ -183,7 +183,7 @@ export function validateHabit(o: { name: string; days: number[]; target: number 
 /** Short, kind line for the top of the page. */
 export function tallyLine(t: { done: number; total: number }): string {
   if (!t.total) return 'Heute ist nichts fällig';
-  if (t.done >= t.total) return 'Alles erledigt für heute';
+  if (t.done >= t.total) return 'Alles geschafft – stark!';
   if (t.done === 0) return `${t.total} ${t.total === 1 ? 'Gewohnheit' : 'Gewohnheiten'} für heute`;
   return `Noch ${t.total - t.done} für heute`;
 }

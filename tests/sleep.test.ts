@@ -81,7 +81,7 @@ describe('sleep analysis', () => {
     const a = analyzeSleep({ totalMin: 470, inBedMin: 495, awakeMin: 25, remMin: 105, coreMin: 270, deepMin: 95, bedtime: '22:50', waketime: '07:05' });
     expect(a.score).toBeGreaterThanOrEqual(90);
     expect(a.label).toBe('Sehr gut');
-    expect(a.tips[0]).toMatch(/Regeneration/);
+    expect(a.tips[0]).toMatch(/Weiter so/);
   });
 
   it('short, fragmented night → low score with concrete tips', () => {

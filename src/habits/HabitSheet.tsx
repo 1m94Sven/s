@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { Minus, Plus, Trash2 } from 'lucide-react';
+import { Minus, Plus, Sparkles, Trash2 } from 'lucide-react';
 import type { Habit, HabitColor } from '@/db/types';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { useFeedback } from '@/components/ui/Feedback';
-import { HabitGlyph, habitIconKey, ICON_LABELS } from './icons';
 import { ALL_DAYS, AUTO_INFO, COLORS, EMOJIS, TEMPLATES, WEEKDAYS_SHORT, validateHabit, type HabitTemplate } from './model';
 import { addHabit, deleteHabit, updateHabit } from './repo';
 
 type Form = { name: string; emoji: string; color: HabitColor; days: number[]; target: number; auto: Habit['auto'] };
-const blank: Form = { name: '', emoji: 'check', color: 'lime', days: ALL_DAYS, target: 1, auto: null };
+const blank: Form = { name: '', emoji: '✅', color: 'lime', days: ALL_DAYS, target: 1, auto: null };
 const fromTemplate = (t: HabitTemplate): Form => ({ name: t.name, emoji: t.emoji, color: t.color, days: t.days ?? ALL_DAYS, target: t.target ?? 1, auto: t.auto ?? null });
 
 /**
@@ -21,7 +20,7 @@ export function HabitSheet({ open, onClose, editing, existing }: { open: boolean
   const { toast, confirm } = useFeedback();
   const [form, setForm] = useState<Form | null>(null);
   useEffect(() => {
-    if (open) setForm(editing ? { name: editing.name, emoji: habitIconKey(editing.emoji) ?? editing.emoji, color: editing.color, days: editing.days, target: editing.target, auto: editing.auto } : null);
+    if (open) setForm(editing ? { name: editing.name, emoji: editing.emoji, color: editing.color, days: editing.days, target: editing.target, auto: editing.auto } : null);
   }, [open, editing]);
 
   const names = new Set(existing.map((h) => h.name.toLowerCase()));
@@ -77,7 +76,7 @@ export function HabitSheet({ open, onClose, editing, existing }: { open: boolean
     >
       {!form ? (
         <div data-testid="habit-templates">
-          <p className="mb-3 text-[13px] text-muted">Wähle eine Vorlage oder lege eine eigene an. Mit „Auto“ markierte haken sich aus deinen Daten selbst ab.</p>
+          <p className="mb-3 text-[13px] text-muted">Tippe auf eine Vorlage – oder lege deine eigene an. Mit ✨ markierte haken sich von selbst ab.</p>
           <div className="grid grid-cols-2 gap-2">
             {templates.map((t) => (
               <button
@@ -88,9 +87,9 @@ export function HabitSheet({ open, onClose, editing, existing }: { open: boolean
                   `chip-${t.color} flex min-h-[52px] items-center gap-2.5 rounded-2xl bg-elevated/70 px-3 py-2 text-left text-[13px] font-medium transition active:scale-[.97]`,
                 )}
               >
-                <HabitGlyph value={t.emoji} size={18} className="shrink-0 text-muted" />
+                <span className="text-[20px] leading-none">{t.emoji}</span>
                 <span className="min-w-0 flex-1 leading-tight">{t.name}</span>
-                {t.auto && <span className="shrink-0 rounded-full bg-fg/[0.06] px-1.5 py-px text-[9.5px] font-semibold uppercase tracking-[0.06em] text-subtle">Auto</span>}
+                {t.auto && <Sparkles size={13} className="shrink-0" style={{ color: 'rgb(var(--chip))' }} />}
               </button>
             ))}
           </div>
@@ -114,6 +113,7 @@ export function HabitSheet({ open, onClose, editing, existing }: { open: boolean
 
           {form.auto ? (
             <div className={`chip-${form.color} flex items-start gap-2 rounded-xl bg-elevated/70 p-3 text-[12.5px] text-muted`}>
+              <Sparkles size={15} className="mt-[1px] shrink-0" style={{ color: 'rgb(var(--chip))' }} />
               <span>
                 <b className="text-fg">Automatisch ({AUTO_INFO[form.auto].label}).</b> {AUTO_INFO[form.auto].hint}
               </span>
@@ -166,16 +166,15 @@ export function HabitSheet({ open, onClose, editing, existing }: { open: boolean
           <div>
             <span className="label">Symbol</span>
             <div className="mt-1.5 grid grid-cols-8 gap-1.5">
-              {[...new Set([habitIconKey(form.emoji) ?? form.emoji, ...EMOJIS])].slice(0, 32).map((e) => (
+              {[...new Set([form.emoji, ...EMOJIS])].slice(0, 24).map((e) => (
                 <button
                   key={e}
                   type="button"
                   aria-pressed={form.emoji === e}
                   onClick={() => setForm({ ...form, emoji: e })}
-                  aria-label={`Symbol ${ICON_LABELS[e] ?? e}`}
-                  className={clsx('grid aspect-square place-items-center rounded-xl transition', form.emoji === e ? 'bg-fg text-bg' : 'bg-elevated/70 text-muted')}
+                  className={clsx('grid aspect-square place-items-center rounded-xl text-[19px] transition', form.emoji === e ? 'bg-fg/10 ring-2 ring-fg/60' : 'bg-elevated/70')}
                 >
-                  <HabitGlyph value={e} size={18} />
+                  {e}
                 </button>
               ))}
             </div>

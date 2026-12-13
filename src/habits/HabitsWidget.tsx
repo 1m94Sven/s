@@ -63,7 +63,8 @@ export function HabitsWidget({ compact }: { compact?: boolean }) {
           {due.map((h) => (
             <div key={h.id} className="flex w-[58px] shrink-0 flex-col items-center gap-1">
               <div className="relative">
-                <HabitCheck h={h} date={today} ctx={ctx} size={46} showIcon />
+                <HabitCheck h={h} date={today} ctx={ctx} size={46} />
+                <span className="pointer-events-none absolute -bottom-0.5 -right-1 text-[15px] leading-none">{h.emoji}</span>
               </div>
               <span className="line-clamp-2 text-center text-[10.5px] font-medium leading-tight text-muted">{h.name}</span>
             </div>

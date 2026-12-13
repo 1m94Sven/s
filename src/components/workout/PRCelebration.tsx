@@ -53,7 +53,7 @@ export function PRCelebration({ prs, exerciseName, unit, onClose }: { prs: LiveP
             <Trophy size={24} />
           </div>
           <div className="min-w-0">
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-fg dark:text-accent">Neuer Rekord</div>
+            <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-fg dark:text-accent">Neuer Rekord!</div>
             <div className="truncate text-[15px] font-bold">{exerciseName}</div>
           </div>
         </div>

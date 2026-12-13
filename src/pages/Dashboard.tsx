@@ -152,7 +152,7 @@ function Home({ settings }: { settings: SettingsT }) {
         <div className="mt-3 space-y-2">
           <button
             onClick={() => setAdding(true)}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-fg/[0.04] text-[13px] font-semibold text-muted hover:text-fg"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-[13px] font-semibold text-muted hover:text-fg"
           >
             <Plus size={17} /> Widget hinzufügen
           </button>
@@ -384,6 +384,7 @@ function StartWidget({ compact }: { compact?: boolean }) {
         onClick={() => void start()}
         className="group relative flex h-full min-h-[112px] w-full flex-col justify-between overflow-hidden rounded-3xl bg-accent p-3.5 text-left text-accent-fg transition active:scale-[.97]"
       >
+        <div aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/25 blur-2xl transition-transform duration-700 group-hover:scale-125" />
         <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-black/10">
           <Play size={18} fill="currentColor" />
         </span>
@@ -393,6 +394,7 @@ function StartWidget({ compact }: { compact?: boolean }) {
   if (active)
     return (
       <Link to="/workout" className="relative block overflow-hidden rounded-3xl bg-accent p-5 text-accent-fg">
+        <div aria-hidden className="drift pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/25 blur-3xl" />
         <div className="relative flex items-center justify-between">
           <span className="flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.1em] opacity-70">
             <span className="h-2 w-2 animate-pulse rounded-full bg-current" />
@@ -628,7 +630,7 @@ function RecordsWidget({ compact }: { compact?: boolean }) {
             <div className="truncate text-[10.5px] text-muted">{relativeDay(top.achievedAt)}</div>
           </>
         ) : (
-          <p className="mt-2.5 text-[11px] text-muted">Noch keine Rekorde</p>
+          <p className="mt-2.5 text-[11px] text-muted">Noch keine Rekorde – leg los!</p>
         )}
       </Link>
     );

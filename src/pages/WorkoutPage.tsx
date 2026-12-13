@@ -77,6 +77,7 @@ function StartWorkout() {
         onClick={() => start()}
         className="group relative flex w-full items-center gap-4 overflow-hidden rounded-3xl bg-accent p-5 text-left text-accent-fg transition active:scale-[.99]"
       >
+        <div aria-hidden className="drift pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-white/25 blur-2xl" />
         <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-black/10 transition-transform duration-300 group-hover:scale-110">
           <Play size={28} fill="currentColor" />
         </div>
@@ -123,7 +124,7 @@ function StartWorkout() {
       <div className="stagger grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {sortedPlans.map((p) => (
           <button key={p.id} onClick={() => start({ planId: p.id })} className="card flex w-full min-w-0 items-center gap-3 p-3.5 text-left transition hover:border-line active:scale-[.99]" aria-label={`${p.name} starten`}>
-            <span className="h-2.5 w-2.5 shrink-0 self-start rounded-full mt-[7px]" style={{ background: p.color }} aria-hidden />
+            <span className="h-10 w-1.5 shrink-0 rounded-full" style={{ background: p.color }} />
             <div className="min-w-0 flex-1">
               <div className="truncate font-bold">{p.name}</div>
               <div className="truncate text-[11.5px] text-muted">
@@ -142,7 +143,7 @@ function StartWorkout() {
             </span>
           </button>
         ))}
-        <Link to="/plans/new" className="flex min-h-[64px] items-center justify-center gap-2 rounded-2xl bg-fg/[0.04] text-[12.5px] font-semibold text-muted transition hover:text-fg">
+        <Link to="/plans/new" className="flex min-h-[64px] items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-[12.5px] font-semibold text-muted hover:text-fg">
           <ListPlus size={18} /> Neuer Plan
         </Link>
       </div>
@@ -246,7 +247,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
     try {
       const r = await finishWorkout(workout.id);
       setFinishOpen(false);
-      toast('Workout gespeichert', 'success');
+      toast('Workout gespeichert 💪', 'success');
       nav(`/history/${r.workoutId}?summary=1`, { replace: true });
     } catch (e) {
       toast((e as Error).message, 'error');
@@ -378,7 +379,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
           </div>
         )}
 
-        <Button variant="secondary" size="xl" block className="mt-4" onClick={() => setPicker(true)} icon={<Plus size={20} />}>
+        <Button variant="secondary" size="xl" block className="mt-4 border border-dashed border-line" onClick={() => setPicker(true)} icon={<Plus size={20} />}>
           Übung hinzufügen
         </Button>
 

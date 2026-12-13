@@ -161,7 +161,7 @@ export function moodOf(o: { claimedToday: number; daysSinceActive: number | null
 }
 
 export const MOOD_LINES: Record<Mood, string[]> = {
-  ecstatic: ['Alles geschafft – du bist eine Maschine!', 'Heute sind wir unaufhaltsam!', 'Ich fühl mich 10 kg stärker!'],
+  ecstatic: ['Alles geschafft – du bist eine Maschine! 💪', 'Heute sind wir unaufhaltsam!', 'Ich fühl mich 10 kg stärker!'],
   happy: ['Läuft bei uns! Weiter so.', 'Noch eine Aufgabe? Ich glaub an dich!', 'Das hat Spaß gemacht!'],
   neutral: ['Na, heben wir heute was?', 'Ich bin bereit, wenn du es bist!', 'Ein paar Schritte würden mir guttun …'],
   sleepy: ['Zzz … weck mich mit einem Workout.', 'Ich bin ein bisschen eingerostet …', '*gähn* Morgen wieder?'],

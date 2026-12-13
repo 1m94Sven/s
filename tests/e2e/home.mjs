@@ -44,10 +44,10 @@ await page.getByRole('button', { name: 'Weitere Bereiche' }).click();
 const colours = await page.getByRole('dialog').locator('button').evaluateAll((bs) =>
   bs.filter((b) => b.querySelector('.chip')).map((b) => [b.textContent.trim(), getComputedStyle(b.querySelector('.chip')).color]),
 );
-if (colours.length !== 13 || new Set(colours.map((c) => c[1])).size !== 1) fail('menu icons not in one calm ink: ' + JSON.stringify(colours));
+if (colours.length !== 13 || new Set(colours.map((c) => c[1])).size !== colours.length) fail('menu colours not all different: ' + JSON.stringify(colours));
 await shot('h-more');
 await page.keyboard.press('Escape');
-log('home header without exercises/settings; all', colours.length, 'menu entries in one neutral ink');
+log('home header without exercises/settings; all', colours.length, 'menu entries in their own colour');
 
 // training page lists the plans
 await page.getByRole('link', { name: 'Training' }).first().click();

@@ -66,7 +66,8 @@ export default function ChallengePage() {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[14px] font-semibold">
                   {r.is_me ? 'Du' : r.display_name}
-                                  </div>
+                  {r.rank === 1 && (r.score ?? 0) > 0 && ' 🏆'}
+                </div>
                 <div className="text-[11.5px] text-muted">{r.status === 'invited' ? 'eingeladen' : `@${r.username}`}</div>
               </div>
               <div className="num text-[15px] font-semibold">{r.status === 'joined' ? fmtScore(c.metric, r.score, unit) : '–'}</div>
