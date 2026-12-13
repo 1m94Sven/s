@@ -9,6 +9,7 @@ import { dayTotals, useDayEntries, useTargets } from '@/components/nutrition/sha
 import { challengeStatus, levelInfo, moodOf, questStatus, stageOf, type ChallengeStats, type PlanToday, type QuestId } from './model';
 import type { ProgramResult } from '@/coach/types';
 import { DEFAULT_PET } from './repo';
+import { recordedStats } from './recorded';
 
 /** Kettli's stored state (undefined while loading). */
 export function usePet(): PetState | undefined {
@@ -72,25 +73,21 @@ export function usePlanToday(today = dayKey()): PlanToday | undefined {
   }, [today]);
 }
 
-/** Numbers for the one-off challenges (undefined while loading). */
+/** Numbers for the one-off challenges – only recorded data counts (undefined while loading). */
 export function useChallenges(pet: PetState | undefined) {
-  const stats = useLiveQuery(async (): Promise<Omit<ChallengeStats, 'bestStreak'>> => {
-    const longestKm: ChallengeStats['longestKm'] = {};
-    for (const c of await db.cardio.toArray()) if (c.km != null) longestKm[c.kind] = Math.max(longestKm[c.kind] ?? 0, c.km);
-    let bestSteps = 0;
-    await db.healthMetrics.where('metric').equals('steps').each((m) => void (bestSteps = Math.max(bestSteps, m.value)));
-    const done = await db.workouts.where('status').equals('completed').filter((w) => w.totalSets > 0).toArray();
-    return {
-      longestKm,
-      bestSteps,
-      workouts: done.length,
-      earlyWorkouts: done.filter((w) => new Date(w.startedAt).getHours() < 7).length,
-      bestVolumeKg: done.reduce((m, w) => Math.max(m, w.totalVolume), 0),
-    };
-  }, []);
+  const profile = useProfile();
+  const stats = useLiveQuery(
+    async (): Promise<ChallengeStats> =>
+      recordedStats({
+        cardio: (await db.cardio.toArray()).filter((c) => c.gps),
+        steps: await db.healthMetrics.where('metric').equals('steps').toArray(),
+        workouts: await db.workouts.where('status').equals('completed').toArray(),
+        stepGoal: profile.stepGoal,
+      }),
+    [profile.stepGoal],
+  );
   return useMemo(() => {
     if (!stats || !pet) return null;
-    const full: ChallengeStats = { ...stats, bestStreak: Math.max(pet.bestStreak ?? 0, pet.streak) };
-    return { stats: full, list: challengeStatus(full, pet.challenges, pet.challengeTiers) };
+    return { stats, list: challengeStatus(stats, pet.challenges, pet.challengeTiers) };
   }, [stats, pet]);
 }

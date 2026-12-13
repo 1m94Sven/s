@@ -67,6 +67,7 @@ log('empty history leads to the training tab');
 // 3) cardio: log a 10.5 km hike from the training tab
 await page.getByTestId('cardio-link').click();
 await page.getByTestId('cardio-sheet').waitFor();
+await page.getByTestId('cardio-manual-hint').getByText(/nicht für Kettlis Challenges/).waitFor();
 await page.getByRole('radio', { name: /Wandern/ }).click();
 await page.getByLabel('Dauer in Minuten').fill('150');
 await page.getByLabel('Strecke in km').fill('10,5');
@@ -92,11 +93,29 @@ await page.getByRole('button', { name: "Los geht's" }).click();
 await page.getByTestId('kettli').waitFor();
 // the hike counts as today's workout (no plan) → claim
 await page.getByRole('button', { name: 'Ein Workout absolvieren abholen' }).click();
-const hike = page.getByTestId('challenge-hike10');
+let hike = page.getByTestId('challenge-hike10');
+// …but a hike typed in by hand does not count for challenges – only GPS recordings do
+await hike.getByRole('link', { name: 'Gipfelstürmer: Strecke aufzeichnen' }).waitFor();
+if ((await hike.getByRole('button', { name: /holen/ }).count()) > 0) fail('a manually entered hike must not unlock a challenge');
+log('manual 10,5 km hike → challenge stays open, link leads to the GPS recording');
+await page.evaluate(async () => {
+  const req = indexedDB.open('forge');
+  const idb = await new Promise((res) => { req.onsuccess = () => res(req.result); });
+  const d = new Date();
+  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const tx = idb.transaction('cardio', 'readwrite');
+  // a car ride relabelled as a run (60 km/h) must not count either
+  tx.objectStore('cardio').put({ id: 'gps-car', date: key, kind: 'run', minutes: 20, km: 20, kcal: null, note: '', createdAt: 0, gps: { ascentM: 0, avgKmh: 60, maxKmh: 90, guessed: 'bike', startLat: 47.5, startLon: 11.1 } });
+  tx.objectStore('cardio').put({ id: 'gps-hike', date: key, kind: 'hike', minutes: 150, km: 10.5, kcal: null, note: '', createdAt: 0, gps: { ascentM: 300, avgKmh: 4.2, maxKmh: 6, guessed: 'hike', startLat: 47.5, startLon: 11.1 } });
+  await new Promise((res) => { tx.oncomplete = res; });
+});
+await page.reload();
+await page.getByTestId('kettli').waitFor();
+hike = page.getByTestId('challenge-hike10');
 await hike.getByRole('button', { name: 'Gipfelstürmer: Bronze holen' }).click();
 await page.getByText(/Bergpanorama freigeschaltet/).waitFor();
 if ((await page.getByTestId('challenge-run5').getByRole('button', { name: /holen/ }).count()) > 0) fail('run challenge unlocked without running');
-log('10,5 km hike → challenge "Gipfelstürmer" unlocks the mountain background (+40 Gains)');
+log('GPS-recorded 10,5 km hike → challenge "Gipfelstürmer" unlocks the mountain background (+40 Gains)');
 
 if (await page.getByTestId('boss-card').count()) fail('the weekly boss should be gone');
 log('no weekly boss on the Kettli page');
@@ -104,7 +123,7 @@ log('no weekly boss on the Kettli page');
 await page.getByRole('radio', { name: 'Hintergründe' }).click();
 await page.getByRole('button', { name: 'Bergpanorama (angelegt)' }).waitFor();
 await page.getByRole('button', { name: /Laufbahn/ }).click();
-await page.getByText('5 km am Stück laufen – dann gehört der Look dir. Nicht käuflich.').waitFor();
+await page.getByText('5 km am Stück laufen, per GPS aufgezeichnet – dann gehört der Look dir. Nicht käuflich.').waitFor();
 await page.keyboard.press('Escape');
 await page.getByRole('radio', { name: 'Farben' }).click();
 for (const c of ['Minze', 'Flieder', 'Mitternacht']) await page.getByRole('button', { name: `${c} anlegen` }).waitFor();

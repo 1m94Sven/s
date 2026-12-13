@@ -33,14 +33,16 @@ await page.getByRole('button', { name: 'Training starten' }).click();
 await page.getByRole('button', { name: 'Tour beenden' }).click();
 await page.getByTestId('app-tour').waitFor({ state: 'detached' });
 
-// a 25 km hike (Silber needs 21 km, Gold 42 km)
+// a GPS-recorded 25 km hike (Silber needs 21 km, Gold 42 km) and a manual 50 km one that must not count
 await page.evaluate(async () => {
   const req = indexedDB.open('forge');
   const idb = await new Promise((res) => { req.onsuccess = () => res(req.result); });
   const d = new Date();
   const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const tx = idb.transaction('cardio', 'readwrite');
-  tx.objectStore('cardio').put({ id: 'h1', date: key, kind: 'hike', minutes: 300, km: 25, kcal: null, note: '', createdAt: 0 });
+  tx.objectStore('cardio').put({ id: 'h1', date: key, kind: 'hike', minutes: 300, km: 25, kcal: null, note: '', createdAt: 0, gps: { ascentM: 400, avgKmh: 5, maxKmh: 7, guessed: 'hike', startLat: 47.5, startLon: 11.1 } });
+  // typed in by hand → never counts for challenges
+  tx.objectStore('cardio').put({ id: 'h2', date: key, kind: 'hike', minutes: 600, km: 50, kcal: null, note: '', createdAt: 0 });
   await new Promise((res) => { tx.oncomplete = res; });
 });
 await page.reload();

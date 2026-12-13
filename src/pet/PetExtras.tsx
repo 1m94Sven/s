@@ -31,7 +31,7 @@ export function ChallengesSection({ pet, level, data, onUnlock }: { pet: PetStat
       <SectionTitle area="pet" action={<span className="text-[12px] font-semibold text-muted">{doneCount} / {data.list.length * 3} Stufen</span>}>
         Challenges
       </SectionTitle>
-      <p className="-mt-1 mb-2 px-1 text-[12px] text-muted">Jede Challenge hat drei Stufen: Bronze schaltet einen Look frei, den man nicht kaufen kann – Silber und Gold werten ihn mit Glanz und Medaille auf. Jede Stufe wird ein Abzeichen in deinem{' '}
+      <p className="-mt-1 mb-2 px-1 text-[12px] text-muted">Jede Challenge hat drei Stufen: Bronze schaltet einen Look frei, den man nicht kaufen kann – Silber und Gold werten ihn mit Glanz und Medaille auf. Es zählen nur aufgezeichnete Daten – GPS-Strecken, Schrittzähler und Workouts in der App, nichts von Hand Eingetragenes. Jede Stufe wird ein Abzeichen in deinem{' '}
         <Link to="/profile" className="font-semibold text-fg underline" data-testid="to-profile">
           Profil
         </Link>
@@ -111,8 +111,8 @@ export function ChallengesSection({ pet, level, data, onUnlock }: { pet: PetStat
                     {next?.name} holen
                   </button>
                 ) : !!next && c.via === 'cardio' ? (
-                  <Link to="/activity?cardio=1" className="flex items-center text-[11.5px] font-semibold text-muted hover:text-fg" aria-label={`${c.title}: Einheit eintragen`}>
-                    Eintragen <ChevronRight size={14} />
+                  <Link to="/track" className="flex items-center text-[11.5px] font-semibold text-muted hover:text-fg" aria-label={`${c.title}: Strecke aufzeichnen`}>
+                    Aufzeichnen <ChevronRight size={14} />
                   </Link>
                 ) : null}
               </div>

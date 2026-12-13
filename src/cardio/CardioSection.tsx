@@ -90,6 +90,13 @@ export function CardioSheet({ open, onClose, onSaved }: { open: boolean; onClose
           {kcal ? `≈ ${fmtNumber(kcal)} kcal verbrannt` : weight.kg ? '' : 'Mit eingetragenem Gewicht schätzen wir die verbrannten kcal.'}
           {p ? ` · Tempo ${p}` : ''}
         </p>
+        <p className="text-[11.5px] text-muted" data-testid="cardio-manual-hint">
+          Von Hand eingetragene Einheiten zählen für Kalorien und Verlauf, aber nicht für Kettlis Challenges –{' '}
+          <Link to="/track" className="font-semibold text-fg underline">
+            Strecke aufzeichnen
+          </Link>
+          .
+        </p>
         <Button variant="primary" block size="lg" disabled={busy || !m} onClick={() => void save()}>
           Speichern
         </Button>

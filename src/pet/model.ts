@@ -287,21 +287,21 @@ export interface ChallengeDef {
   /** shop item that is unlocked */
   reward: string;
   coins: number;
-  /** how to make progress: log cardio, or it happens automatically */
+  /** how to make progress: record a route with GPS, or it happens automatically */
   via: 'cardio' | 'auto';
 }
 
 export const CHALLENGES: ChallengeDef[] = [
-  { id: 'hike10', title: 'Gipfelstürmer', text: 'Eine Wanderung über mindestens 10 km', target: 10, tiers: [10, 21, 42], unit: 'km', reward: 'bg-mountain', coins: 40, via: 'cardio' },
-  { id: 'run5', title: 'Fünf am Stück', text: '5 km am Stück laufen', target: 5, tiers: [5, 10, 21.1], unit: 'km', reward: 'bg-track', coins: 40, via: 'cardio' },
-  { id: 'bike30', title: 'Waldrunde', text: 'Eine Radtour über 30 km', target: 30, tiers: [30, 75, 150], unit: 'km', reward: 'bg-forest', coins: 40, via: 'cardio' },
-  { id: 'swim1', title: 'Wasserratte', text: '1 km schwimmen', target: 1, tiers: [1, 2.5, 5], unit: 'km', reward: 'bg-lake', coins: 40, via: 'cardio' },
-  { id: 'steps15k', title: 'Schrittmaschine', text: '15.000 Schritte an einem Tag', target: 15000, tiers: [15000, 25000, 40000], unit: 'Schritte', reward: 'acc-sweatbands', coins: 30, via: 'auto' },
-  { id: 'streak7', title: 'Eine Woche Feuer', text: '7 Tage in Folge Aufgaben erledigen', target: 7, tiers: [7, 30, 100], unit: 'Tage', reward: 'skin-flame', coins: 30, via: 'auto' },
-  { id: 'workouts10', title: 'Dranbleiber', text: '10 Workouts abschließen', target: 10, tiers: [10, 50, 150], unit: 'Workouts', reward: 'acc-belt', coins: 30, via: 'auto' },
+  { id: 'hike10', title: 'Gipfelstürmer', text: 'Eine Wanderung über mindestens 10 km, per GPS aufgezeichnet', target: 10, tiers: [10, 21, 42], unit: 'km', reward: 'bg-mountain', coins: 40, via: 'cardio' },
+  { id: 'run5', title: 'Fünf am Stück', text: '5 km am Stück laufen, per GPS aufgezeichnet', target: 5, tiers: [5, 10, 21.1], unit: 'km', reward: 'bg-track', coins: 40, via: 'cardio' },
+  { id: 'bike30', title: 'Waldrunde', text: 'Eine Radtour über 30 km, per GPS aufgezeichnet', target: 30, tiers: [30, 75, 150], unit: 'km', reward: 'bg-forest', coins: 40, via: 'cardio' },
+  { id: 'swim1', title: 'Wasserratte', text: '1 km schwimmen, per GPS aufgezeichnet', target: 1, tiers: [1, 2.5, 5], unit: 'km', reward: 'bg-lake', coins: 40, via: 'cardio' },
+  { id: 'steps15k', title: 'Schrittmaschine', text: '15.000 Schritte an einem Tag, gemessen vom Schrittzähler', target: 15000, tiers: [15000, 25000, 40000], unit: 'Schritte', reward: 'acc-sweatbands', coins: 30, via: 'auto' },
+  { id: 'streak7', title: 'Eine Woche Feuer', text: '7 Tage in Folge aktiv: Training, aufgezeichnete Strecke oder Schrittziel', target: 7, tiers: [7, 30, 100], unit: 'Tage', reward: 'skin-flame', coins: 30, via: 'auto' },
+  { id: 'workouts10', title: 'Dranbleiber', text: '10 Workouts ab 10 Minuten abschließen', target: 10, tiers: [10, 50, 150], unit: 'Workouts', reward: 'acc-belt', coins: 30, via: 'auto' },
   { id: 'early', title: 'Frühaufsteher', text: 'Ein Workout vor 7 Uhr morgens beginnen', target: 1, tiers: [1, 10, 50], unit: 'Workouts', reward: 'bg-sunrise', coins: 30, via: 'auto' },
   { id: 'volume5t', title: 'Fünf Tonnen', text: '5.000 kg Volumen in einem Workout bewegen', target: 5000, tiers: [5000, 10000, 20000], unit: 'kg', reward: 'acc-dumbbell', coins: 30, via: 'auto' },
-  { id: 'workouts25', title: 'Stammgast', text: '25 Workouts abschließen', target: 25, tiers: [25, 100, 250], unit: 'Workouts', reward: 'acc-cape', coins: 50, via: 'auto' },
+  { id: 'workouts25', title: 'Stammgast', text: '25 Workouts ab 10 Minuten abschließen', target: 25, tiers: [25, 100, 250], unit: 'Workouts', reward: 'acc-cape', coins: 50, via: 'auto' },
 ];
 export const challengeDef = (id: ChallengeId) => CHALLENGES.find((c) => c.id === id)!;
 
