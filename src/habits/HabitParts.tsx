@@ -1,14 +1,15 @@
 import clsx from 'clsx';
-import { Check, Flame, Sparkles } from 'lucide-react';
+import { Check, Flame } from 'lucide-react';
 import type { Habit } from '@/db/types';
 import { vibrate } from '@/services/feedback';
 import { useFeedback } from '@/components/ui/Feedback';
 import { addDays } from '@/lib/day';
 import { AUTO_INFO, countOn, doneOn, isDue, WEEKDAYS_SHORT, weekday, type Ctx } from './model';
 import { tickHabit } from './repo';
+import { HabitGlyph } from './icons';
 
 /** Round check button; for habits with a target > 1 a ring fills up with each tap. */
-export function HabitCheck({ h, date, ctx, size = 44 }: { h: Habit; date: string; ctx: Ctx; size?: number }) {
+export function HabitCheck({ h, date, ctx, size = 44, showIcon = false }: { h: Habit; date: string; ctx: Ctx; size?: number; showIcon?: boolean }) {
   const { toast } = useFeedback();
   const count = countOn(h, date, ctx);
   const done = count >= h.target;
@@ -33,7 +34,7 @@ export function HabitCheck({ h, date, ctx, size = 44 }: { h: Habit; date: string
       style={{ width: size, height: size }}
     >
       <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill={done ? 'rgb(var(--chip))' : 'rgb(var(--chip) / 0.12)'} stroke="rgb(var(--chip) / 0.35)" strokeWidth={done ? 0 : 2} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill={done ? 'rgb(var(--chip))' : 'rgb(var(--chip) / 0.12)'} stroke="rgb(var(--chip) / 0.4)" strokeWidth={done ? 0 : 1.75} strokeDasharray={h.auto && !done ? '2.5 3.5' : undefined} />
         {!done && h.target > 1 && count > 0 && (
           <circle
             cx={size / 2}
@@ -53,8 +54,10 @@ export function HabitCheck({ h, date, ctx, size = 44 }: { h: Habit; date: string
         <span className="num relative text-[12px] font-bold" style={{ color: 'rgb(var(--chip))' }}>
           {count}/{h.target}
         </span>
-      ) : h.auto ? (
-        <Sparkles size={size * 0.36} className="relative" style={{ color: 'rgb(var(--chip) / 0.7)' }} />
+      ) : showIcon ? (
+        <span className="relative" style={{ color: 'rgb(var(--chip))' }}>
+          <HabitGlyph value={h.emoji} size={size * 0.4} />
+        </span>
       ) : null}
     </button>
   );

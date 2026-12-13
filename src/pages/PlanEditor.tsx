@@ -237,7 +237,7 @@ export default function PlanEditor() {
         </SortableContext>
       </DndContext>
 
-      <Button variant="secondary" size="lg" block className="mt-3 border border-dashed border-line" onClick={() => setPicker(true)} icon={<Plus size={18} />}>
+      <Button variant="secondary" size="lg" block className="mt-3" onClick={() => setPicker(true)} icon={<Plus size={18} />}>
         Übungen hinzufügen
       </Button>
 

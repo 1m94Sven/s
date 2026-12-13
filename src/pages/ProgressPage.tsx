@@ -84,7 +84,7 @@ export default function ProgressPage() {
           <Bell size={18} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[13.5px] font-semibold">{due == null ? 'Erinnerung aus' : due <= 0 ? 'Zeit für ein neues Fortschrittsfoto!' : `Nächstes Foto in ${due} ${due === 1 ? 'Tag' : 'Tagen'}`}</div>
+          <div className="text-[13.5px] font-semibold">{due == null ? 'Erinnerung aus' : due <= 0 ? 'Zeit für ein neues Fortschrittsfoto' : `Nächstes Foto in ${due} ${due === 1 ? 'Tag' : 'Tagen'}`}</div>
           <div className="mt-1.5">
             <Segmented<string>
               size="sm"

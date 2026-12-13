@@ -35,7 +35,7 @@ export function PetWidget({ compact }: { compact?: boolean }) {
         </div>
         <div className="text-[11.5px] text-muted">
           Level {view.level} · {pet.coins} {CURRENCY}
-          {pet.streak > 1 ? ` · 🔥 ${pet.streak}` : ''}
+          {pet.streak > 1 ? ` · ${pet.streak} Tage in Folge` : ''}
         </div>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-elevated">
           <div className="nav-dot h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.max(3, view.pct * 100)}%` }} />
@@ -50,7 +50,7 @@ export function PetWidget({ compact }: { compact?: boolean }) {
           ))}
         </div>
         <div className="mt-1 text-[11px] font-medium text-muted">
-          {ready > 0 ? <span className="nav-ink font-semibold">{ready} Belohnung{ready > 1 ? 'en' : ''} bereit!</span> : `${claimed} von 3 Tagesaufgaben erledigt`}
+          {ready > 0 ? <span className="nav-ink font-semibold">{ready} Belohnung{ready > 1 ? 'en' : ''} bereit</span> : `${claimed} von 3 Tagesaufgaben erledigt`}
         </div>
       </div>
     </Link>

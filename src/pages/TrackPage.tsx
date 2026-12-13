@@ -56,7 +56,6 @@ function Start() {
               onClick={() => setKind(c.id)}
               className={clsx('rounded-full px-3 py-1.5 text-[12.5px] font-semibold', kind === c.id ? 'bg-fg text-bg' : 'bg-elevated text-muted')}
             >
-              {c.id !== 'auto' && <span aria-hidden>{cardioKind(c.id).emoji} </span>}
               {c.label}
             </button>
           ))}
@@ -167,7 +166,7 @@ function Live({ live }: { live: TrackRecord }) {
             <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Speichern als">
               {CARDIO_KINDS.filter((k) => k.id !== 'other').map((k) => (
                 <button key={k.id} role="radio" aria-checked={finalKind === k.id} onClick={() => setChoice(k.id)} className={clsx('rounded-full px-3 py-1.5 text-[12.5px] font-semibold', finalKind === k.id ? 'bg-fg text-bg' : 'bg-elevated text-muted')}>
-                  {k.emoji} {k.label}
+                  {k.label}
                 </button>
               ))}
             </div>

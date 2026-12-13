@@ -38,7 +38,6 @@ export function DuelsTab() {
   return (
     <div>
       <div className="card relative overflow-hidden p-4">
-        <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-area-social/25 blur-3xl" />
         <div className="relative">
           <span className="chip chip-social h-10 w-10 rounded-2xl">
             <Swords size={20} />
@@ -82,7 +81,7 @@ export function DuelsTab() {
                   <Button size="sm" onClick={() => act(() => respondDuel(d.id, false), 'Abgelehnt')}>
                     Ablehnen
                   </Button>
-                  <Button size="sm" variant="primary" onClick={() => act(() => respondDuel(d.id, true), 'Duell läuft – los geht’s! 🔥')}>
+                  <Button size="sm" variant="primary" onClick={() => act(() => respondDuel(d.id, true), 'Duell gestartet')}>
                     Annehmen & starten
                   </Button>
                 </>

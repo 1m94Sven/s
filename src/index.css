@@ -520,3 +520,19 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
   .glass-bar, .dark .glass-bar { background: rgb(var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass-bar::before { display: none; }
 }
+
+/* ---------- Refined look (default) ----------
+   one ink colour for icons and navigation; colour is reserved for data (rings, charts, progress) and the accent.
+   Unlayered on purpose: wins over the area-tinted component styles above. */
+.chip { background: rgb(var(--fg) / 0.055); color: rgb(var(--fg) / 0.82); }
+.nav-ink { color: rgb(var(--fg)); }
+.nav-pill { background: rgb(var(--fg) / 0.07); }
+.glass-lens, .dark .glass-lens { --chip: var(--fg); }
+.glass-lens { box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.95), inset 0 0 0 0.5px rgb(var(--fg) / 0.08), 0 1px 4px -1px rgb(0 0 0 / 0.12); }
+.dark .glass-lens { box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.28), inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 1px 6px -1px rgb(0 0 0 / 0.5); }
+.title-xl { font-size: 29px; line-height: 1.05; letter-spacing: -0.032em; font-weight: 700; }
+.label { letter-spacing: 0.06em; }
+/* cards: a hairline instead of a glow – crisp on both themes */
+:root:not(.dark) .card { box-shadow: 0 0 0 0.5px rgb(16 18 27 / 0.06), 0 1px 2px rgb(16 18 27 / 0.035); }
+.dark .card { box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.07); }
+.recap-ring { background: rgb(var(--accent)); }

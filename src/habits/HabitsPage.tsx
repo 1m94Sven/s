@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarCheck, Plus, Sparkles } from 'lucide-react';
+import { CalendarCheck, Plus } from 'lucide-react';
 import type { Habit } from '@/db/types';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
@@ -7,6 +7,7 @@ import { Empty } from '@/components/ui/Empty';
 import { dayLong } from '@/lib/day';
 import { isDue, rate, scheduleLabel, streak, tallyLine, type Ctx } from './model';
 import { HabitCheck, Ring, StreakBadge, WeekDots } from './HabitParts';
+import { HabitGlyph } from './icons';
 import { HabitSheet } from './HabitSheet';
 import { useHabits } from './useHabits';
 
@@ -76,9 +77,7 @@ export default function HabitsPage() {
               </div>
             </>
           )}
-          <p className="mt-5 flex items-center justify-center gap-1.5 px-6 text-center text-[11.5px] text-subtle">
-            <Sparkles size={12} /> haken sich automatisch aus deinen Daten ab
-          </p>
+          <p className="mt-5 px-6 text-center text-[11.5px] text-subtle">Mit „Auto“ markierte Gewohnheiten haken sich aus deinen Daten selbst ab.</p>
         </>
       )}
 
@@ -94,11 +93,13 @@ function HabitRow({ h, today, ctx, onEdit }: { h: Habit; today: string; ctx: Ctx
   return (
     <div className="card flex items-center gap-3 p-3" data-testid="habit-row" data-habit={h.name}>
       <button type="button" onClick={onEdit} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`${h.name} bearbeiten`}>
-        <span className={`chip chip-${h.color} h-11 w-11 rounded-2xl text-[21px]`}>{h.emoji}</span>
+        <span className="chip h-11 w-11 rounded-2xl">
+          <HabitGlyph value={h.emoji} size={20} />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[14px] font-semibold">{h.name}</span>
-            {h.auto && <Sparkles size={12} className="shrink-0 text-subtle" aria-label="automatisch" />}
+            {h.auto && <span aria-label="automatisch" className="shrink-0 rounded-full bg-fg/[0.06] px-1.5 py-px text-[9.5px] font-semibold uppercase tracking-[0.06em] text-subtle">Auto</span>}
           </span>
           <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
             <StreakBadge n={st} />

@@ -1,22 +1,7 @@
 import type { MuscleGroup } from '@/db/types';
 import clsx from 'clsx';
 
-/** Compact colored monogram badge per muscle group (illustrative marker). */
-const HUE: Record<MuscleGroup, number> = {
-  chest: 0,
-  back: 210,
-  shoulders: 30,
-  biceps: 280,
-  triceps: 320,
-  forearms: 250,
-  quads: 140,
-  hamstrings: 170,
-  glutes: 350,
-  calves: 190,
-  core: 50,
-  fullbody: 75,
-  cardio: 10,
-};
+/** Compact monogram badge per muscle group – neutral, the letters carry it. */
 const ABBR: Record<MuscleGroup, string> = {
   chest: 'Br',
   back: 'Rü',
@@ -34,7 +19,6 @@ const ABBR: Record<MuscleGroup, string> = {
 };
 
 export function MuscleIcon({ muscle, size = 40, className }: { muscle: MuscleGroup; size?: number; className?: string }) {
-  const h = HUE[muscle];
   return (
     <div
       aria-hidden
@@ -43,9 +27,8 @@ export function MuscleIcon({ muscle, size = 40, className }: { muscle: MuscleGro
         width: size,
         height: size,
         fontSize: size * 0.36,
-        background: `linear-gradient(145deg, hsl(${h} 70% 55% / .22), hsl(${h} 70% 45% / .10))`,
-        color: `hsl(${h} 85% 62%)`,
-        boxShadow: `inset 0 0 0 1px hsl(${h} 70% 55% / .25)`,
+        background: 'rgb(var(--fg) / 0.055)',
+        color: 'rgb(var(--fg) / 0.82)',
       }}
     >
       {ABBR[muscle]}

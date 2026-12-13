@@ -11,7 +11,7 @@ import {
   Footprints,
   Gift,
   Lock,
-  Sparkles,
+  ShoppingBag,
   Trophy,
   Utensils,
 } from "lucide-react";
@@ -193,7 +193,7 @@ function PetHome({
     float([`+${r.xp} XP`, `+${r.coins} ${CURRENCY}`]);
     if (r.streakCoins > 0 && r.streak > 1)
       toast(
-        `🔥 ${r.streak} Tage in Folge – +${r.streakCoins} ${CURRENCY} Bonus`,
+        `${r.streak} Tage in Folge – +${r.streakCoins} ${CURRENCY} Bonus`,
         "success",
       );
     if (r.levelAfter > r.levelBefore) {
@@ -341,7 +341,7 @@ function PetHome({
             <div className="title-xl mt-1">Level {levelUp.level}</div>
             {levelUp.stage && (
               <p className="mt-1 text-[14px] font-semibold">
-                {PET_NAME} ist jetzt ein {levelUp.stage}! ✨
+                {PET_NAME} ist jetzt ein {levelUp.stage}
               </p>
             )}
             <p className="mt-1 text-[13px] text-muted">
@@ -784,7 +784,7 @@ function Shop({ pet, level }: { pet: PetState; level: number }) {
                       block
                       className="mt-4"
                       disabled={!check.ok}
-                      icon={<Sparkles size={16} />}
+                      icon={<ShoppingBag size={16} />}
                       onClick={async () => {
                         try {
                           await buyItem(selected.id);

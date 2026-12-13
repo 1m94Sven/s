@@ -11,7 +11,7 @@ export function SourceBadge({ m, source, calc }: { m?: Pick<HealthMetric, 'sourc
   return (
     <span className="text-[10.5px] text-subtle">
       {SOURCE_META[s].short}
-      {m ? ` · ${KIND[m.kind]}` : ''}
+      {m?.kind && KIND[m.kind] && s !== 'manual' ? ` · ${KIND[m.kind]}` : ''}
     </span>
   );
 }

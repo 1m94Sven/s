@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import clsx from 'clsx';
 
 export type Area = 'train' | 'food' | 'move' | 'body' | 'social' | 'pet';
 
@@ -10,14 +9,12 @@ export function PageHeader({
   subtitle,
   actions,
   back,
-  area,
-  icon,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
   back?: string | true;
-  /** colours the small eyebrow icon in the area's accent */
+  /** kept for call sites; the header itself stays typographic (no icon chip) */
   area?: Area;
   icon?: ReactNode;
 }) {
@@ -34,7 +31,6 @@ export function PageHeader({
       )}
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          {icon && <span className={clsx('chip mb-2 h-8 w-8', area ? `chip-${area}` : 'chip-train')}>{icon}</span>}
           <h1 className="title-xl truncate">{title}</h1>
           {subtitle && <p className="mt-0.5 text-[12.5px] text-muted">{subtitle}</p>}
         </div>

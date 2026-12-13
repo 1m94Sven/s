@@ -10,13 +10,14 @@ import { relativeDayKey } from '@/lib/day';
 import { cardioKind, pace } from './model';
 import { RouteMap } from './RouteMap';
 import { mapLink, type TrackPoint } from './track';
+import { CardioGlyph } from './CardioGlyph';
 
 /** Details of a recorded route: drawing, numbers, what was detected, and (on tap only) the place on a map. */
 export function RouteSheet({ session, onClose }: { session: CardioSession | null; onClose: () => void }) {
   const track = useLiveQuery(async () => (session ? ((await db.tracks.get(session.id)) ?? null) : null), [session?.id]);
   const g = session?.gps;
   return (
-    <Sheet open={!!session} onClose={onClose} title={session ? `${cardioKind(session.kind).emoji} ${cardioKind(session.kind).label}` : ''}>
+    <Sheet open={!!session} onClose={onClose} title={session ? cardioKind(session.kind).label : ''}>
       {session && (
         <div data-testid="route-sheet">
           <div className="text-[12px] text-muted">
@@ -68,8 +69,8 @@ export function RouteList() {
       <div className="card divide-y divide-line/60" data-testid="route-list">
         {list.map((c) => (
           <button key={c.id} onClick={() => setOpen(c)} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left">
-            <span className="text-[20px]" aria-hidden>
-              {cardioKind(c.kind).emoji}
+            <span className="chip h-9 w-9">
+              <CardioGlyph kind={c.kind} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-semibold">

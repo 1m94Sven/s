@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronRight, Play, Sparkles } from 'lucide-react';
+import { CalendarDays, ChevronRight, ClipboardList, Play } from 'lucide-react';
 import { db } from '@/db/db';
 import { startWorkout } from '@/db/repo/workouts';
 import { unlockAudio } from '@/services/feedback';
@@ -15,11 +15,11 @@ export function CoachCard() {
     return (
       <Link to="/coach" className="chip-train card mt-2.5 flex items-center gap-3 p-3.5" data-testid="coach-card">
         <span className="chip chip-train h-11 w-11 shrink-0 rounded-2xl">
-          <Sparkles size={20} />
+          <ClipboardList size={20} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[14.5px] font-bold">Plan erstellen lassen</span>
-          <span className="block text-[12px] text-muted">8 Fragen – Training, Cardio, Kalorien & Protein, genau für dich</span>
+          <span className="block text-[12px] text-muted">8 Fragen · Training, Ausdauer, Kalorien und Protein</span>
         </span>
         <ChevronRight size={18} className="text-subtle" />
       </Link>
@@ -33,7 +33,7 @@ export function CoachCard() {
     <div className="chip-train card mt-2.5 p-3.5" data-testid="coach-card">
       <Link to="/program" className="flex items-center gap-3">
         <span className="chip chip-train h-11 w-11 shrink-0 rounded-2xl">
-          <Sparkles size={20} />
+          <CalendarDays size={20} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[14.5px] font-bold">Mein Programm</span>
@@ -50,7 +50,7 @@ export function CoachCard() {
             unlockAudio();
             await startWorkout({ planId: program.planIds[idx] });
           }}
-          className="nav-pill nav-ink mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-full text-[13.5px] font-bold"
+          className="mt-3 flex bg-accent text-accent-fg h-10 w-full items-center justify-center gap-2 rounded-full text-[13.5px] font-bold"
         >
           <Play size={14} fill="currentColor" /> {day.name} starten
         </button>

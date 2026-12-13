@@ -29,7 +29,7 @@ await page.getByTestId('app-tour').waitFor({ state: 'detached' });
 await page.getByRole('button', { name: 'Weitere Bereiche' }).click();
 await page.getByRole('dialog').getByRole('button', { name: 'Fortschritt' }).click();
 await page.getByRole('heading', { name: 'Fortschritt' }).waitFor();
-await page.getByText('Zeit für ein neues Fortschrittsfoto!').waitFor();
+await page.getByText('Zeit für ein neues Fortschrittsfoto').waitFor();
 log('progress folder via Mehr, reminder due');
 
 // entry 1: start form with 2 photos + weight + note

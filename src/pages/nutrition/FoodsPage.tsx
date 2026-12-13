@@ -334,7 +334,7 @@ function RecipeEditor({ recipe, onClose, foods }: { recipe: Recipe | 'new' | nul
                 </li>
               ))}
             </ul>
-            <Button block className="mt-2 border border-dashed border-line" onClick={() => setPicker(true)} icon={<Plus size={17} />}>
+            <Button block className="mt-2" onClick={() => setPicker(true)} icon={<Plus size={17} />}>
               Zutat hinzufügen
             </Button>
             {foods.length === 0 && <p className="mt-2 text-[11.5px] text-subtle">Zutaten stammen aus deiner Lebensmittel-Bibliothek. Scanne oder lege zuerst Lebensmittel an.</p>}

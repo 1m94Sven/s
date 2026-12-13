@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { RefreshCw, Sparkles } from 'lucide-react';
+import { ClipboardList, RefreshCw } from 'lucide-react';
 import { db } from '@/db/db';
 import { startWorkout } from '@/db/repo/workouts';
 import { useActiveWorkout } from '@/hooks/useData';
@@ -25,11 +25,11 @@ export default function ProgramPage() {
   if (!program)
     return (
       <div className="page">
-        <PageHeader back="/workout" title="Mein Programm" area="train" icon={<Sparkles size={16} />} />
+        <PageHeader back="/workout" title="Mein Programm" area="train" />
         <div className="card p-5 text-center">
           <p className="text-[13.5px] text-muted">Noch kein Programm. Beantworte ein paar Fragen und der Coach erstellt dir einen Plan – mit Training, Cardio und Ernährung.</p>
           <Link to="/coach" className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-fg">
-            <Sparkles size={16} /> Plan erstellen lassen
+            <ClipboardList size={16} /> Plan erstellen lassen
           </Link>
         </div>
       </div>
@@ -43,7 +43,6 @@ export default function ProgramPage() {
         title="Mein Programm"
         subtitle={`${GOAL_LABEL[program.answers.goal]} · ${r.splitName}`}
         area="train"
-        icon={<Sparkles size={16} />}
         actions={
           <Button size="sm" icon={<RefreshCw size={14} />} onClick={() => nav('/coach')}>
             Neu

@@ -15,6 +15,7 @@ import { dayKey, relativeDayKey, addDays } from '@/lib/day';
 import { fmtNumber } from '@/lib/units';
 import { CARDIO_KINDS, cardioKcal, cardioKind, pace } from './model';
 import { addCardio, deleteCardio } from './repo';
+import { CardioGlyph } from './CardioGlyph';
 
 const num = (s: string) => {
   const n = Number(s.replace(',', '.'));
@@ -62,8 +63,8 @@ export function CardioSheet({ open, onClose, onSaved }: { open: boolean; onClose
               onClick={() => setKind(c.id)}
               className={clsx('rounded-2xl px-2 py-2.5 text-center text-[12.5px] font-semibold transition', kind === c.id ? 'bg-area-move/15 text-fg ring-2 ring-area-move' : 'bg-elevated text-muted')}
             >
-              <div className="text-[20px] leading-none" aria-hidden>
-                {c.emoji}
+              <div className="flex justify-center">
+                <CardioGlyph kind={c.id} size={20} />
               </div>
               <div className="mt-1">{c.label}</div>
             </button>
@@ -153,8 +154,8 @@ export function CardioSection({ openInitially = false }: { openInitially?: boole
           <ul className="divide-y divide-line/60">
             {list.map((c) => (
               <li key={c.id} className="flex items-center gap-3 py-2">
-                <span className="text-[20px]" aria-hidden>
-                  {cardioKind(c.kind).emoji}
+                <span className="chip h-9 w-9">
+                  <CardioGlyph kind={c.kind} />
                 </span>
                 <button className="min-w-0 flex-1 text-left disabled:cursor-default" disabled={!c.gps} onClick={() => setRoute(c)} aria-label={c.gps ? `${cardioKind(c.kind).label}: Route ansehen` : undefined}>
                   <div className="text-[13.5px] font-semibold">

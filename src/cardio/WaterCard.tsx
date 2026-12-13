@@ -26,7 +26,7 @@ export function WaterCard({ date }: { date: string }) {
         <div className="min-w-0 flex-1">
           <div className="text-[13.5px] font-semibold">Wasser</div>
           <div className="num text-[11.5px] text-muted" data-testid="water-amount">
-            {fmtNumber(ml / 1000, 2)} / {fmtNumber(goal / 1000, 1)} l{reached ? ' – Ziel erreicht 💧' : ''}
+            {fmtNumber(ml / 1000, 2)} / {fmtNumber(goal / 1000, 1)} l{reached ? ' – Ziel erreicht' : ''}
           </div>
         </div>
         <button className="grid h-9 w-9 place-items-center rounded-full bg-elevated text-muted hover:text-fg disabled:opacity-40" disabled={ml <= 0} onClick={() => void addWater(-GLASS_ML, date)} aria-label="Ein Glas weniger">

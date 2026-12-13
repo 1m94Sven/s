@@ -77,7 +77,7 @@ describe('habits model', () => {
     const t = todayTally(hs, TODAY, ctx({ [logId('a', TODAY)]: 1 }));
     expect(t).toEqual({ done: 1, total: 2 });
     expect(tallyLine(t)).toBe('Noch 1 für heute');
-    expect(tallyLine({ done: 2, total: 2 })).toMatch(/Alles geschafft/);
+    expect(tallyLine({ done: 2, total: 2 })).toMatch(/Alles erledigt/);
     expect(tallyLine({ done: 0, total: 0 })).toBe('Heute ist nichts fällig');
     expect(validateHabit({ name: ' ', days: [1], target: 1 })).toMatch(/Namen/);
     expect(validateHabit({ name: 'X', days: [], target: 1 })).toMatch(/Wochentag/);

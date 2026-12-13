@@ -190,6 +190,6 @@ export function analyzeSleep(s: SleepValues): SleepAnalysis {
     if (h >= 0 && h < 5) tips.push('Später als Mitternacht eingeschlafen: ein fester Abendrhythmus hilft, früher müde zu werden.');
   }
   if (hours > 9.5) tips.push('Sehr langer Schlaf – fühlst du dich trotzdem müde, kann sich ein ärztlicher Check lohnen.');
-  if (!tips.length) tips.push('Starke Nacht – genau so geht Regeneration. Weiter so!');
+  if (!tips.length) tips.push('Sehr gute Nacht – ideale Voraussetzungen für die Regeneration.');
   return { score, label, efficiency, shares, summary, tips: tips.slice(0, 3) };
 }

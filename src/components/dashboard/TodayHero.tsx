@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import clsx from 'clsx';
-import { Check, ChevronRight, Moon, Play, Quote, Scale, Share2, Sparkles, Waves } from 'lucide-react';
+import { Check, ChevronRight, Moon, Play, Quote, Scale, Share2, Waves } from 'lucide-react';
 import { db } from '@/db/db';
 import { startWorkout } from '@/db/repo/workouts';
 import { saveManualMetric } from '@/health/repo';
@@ -70,7 +70,7 @@ export function WeekStrip() {
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h2 className="text-[13.5px] font-semibold">Deine Woche</h2>
         <span className="num text-[12px] text-muted" data-testid="week-count">
-          {count} von {goal} Workouts{count >= goal && goal > 0 ? (settings.cleanMode ? ' – Ziel erreicht' : ' – Ziel erreicht 🎉') : ''}
+          {count} von {goal} Workouts{count >= goal && goal > 0 ? ' – Ziel erreicht' : ''}
         </span>
       </div>
       <div className="grid grid-cols-7 gap-1" role="list" aria-label="Diese Woche">
@@ -189,15 +189,14 @@ export function TodayHero() {
 
   const kind = !program ? 'free' : day ? 'train' : 'rest';
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-surface p-5" style={{ boxShadow: 'var(--shadow)' }} data-testid="today-hero" data-kind={kind}>
-      <div aria-hidden className="drift pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-area-train/20 blur-3xl" />
+    <section className="card relative overflow-hidden rounded-3xl p-5" data-testid="today-hero" data-kind={kind}>
       <div className="relative">
-        <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-area-train">
-          {kind === 'rest' ? <Moon size={13} /> : doneToday ? <Check size={13} /> : <Sparkles size={13} />}
-          {kind === 'train' ? (doneToday ? 'Heute erledigt' : 'Heute in deinem Plan') : kind === 'rest' ? 'Ruhetag' : doneToday ? 'Heute trainiert' : 'Bereit?'}
+        <div className="label flex items-center gap-1.5">
+          {kind === 'rest' ? <Moon size={12} /> : doneToday ? <Check size={12} className="text-accent" /> : null}
+          {kind === 'train' ? (doneToday ? 'Heute erledigt' : 'Heute geplant') : kind === 'rest' ? 'Ruhetag' : doneToday ? 'Heute trainiert' : 'Heute'}
         </div>
-        <h2 className="mt-1 text-[22px] font-bold leading-tight tracking-[-0.02em]">
-          {kind === 'train' ? day!.name : kind === 'rest' ? 'Erholen & wachsen' : doneToday ? 'Stark gemacht!' : 'Zeit für ein Workout'}
+        <h2 className="mt-1.5 text-[24px] font-bold leading-[1.1] tracking-[-0.03em]">
+          {kind === 'train' ? day!.name : kind === 'rest' ? 'Erholung' : doneToday ? 'Einheit erledigt' : 'Freies Training'}
         </h2>
         {kind === 'train' && (
           <p className="mt-1 text-[12.5px] text-muted">
@@ -209,8 +208,8 @@ export function TodayHero() {
             {day!.exercises.length > 3 ? ' …' : ''}
           </p>
         )}
-        {kind === 'rest' && <p className="mt-1 text-[12.5px] text-muted">Heute wachsen die Muskeln. Ein Spaziergang und genug Protein reichen völlig.</p>}
-        {kind === 'free' && !doneToday && <p className="mt-1 text-[12.5px] text-muted">Starte frei – oder lass dir in 2 Minuten einen Plan erstellen, der genau zu dir passt.</p>}
+        {kind === 'rest' && <p className="mt-1 text-[12.5px] text-muted">Muskeln wachsen in der Pause. Ein Spaziergang und genug Protein reichen heute.</p>}
+        {kind === 'free' && !doneToday && <p className="mt-1 text-[12.5px] text-muted">Starte frei oder lass dir in zwei Minuten einen Plan erstellen, der zu dir passt.</p>}
 
         <div className="mt-4 flex gap-2">
           {kind === 'train' && !doneToday ? (
@@ -231,7 +230,7 @@ export function TodayHero() {
           )}
           {kind === 'free' ? (
             <Link to="/coach" className="flex h-12 items-center gap-1 rounded-full bg-elevated px-4 text-[13px] font-semibold">
-              <Sparkles size={15} className="text-area-train" /> Plan
+              Plan <ChevronRight size={15} className="-mr-1 text-subtle" />
             </Link>
           ) : (
             <Link to="/program" aria-label="Programm ansehen" className="grid h-12 w-12 place-items-center rounded-full bg-elevated">

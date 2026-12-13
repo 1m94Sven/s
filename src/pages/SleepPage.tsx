@@ -99,9 +99,9 @@ export default function SleepPage() {
               </div>
             </div>
           ) : (
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2 [&>button]:whitespace-nowrap [&>button]:px-3">
               <Button variant="primary" icon={<Camera size={16} />} onClick={() => fileRef.current?.click()}>
-                Screenshot wählen
+                Screenshot
               </Button>
               <Button icon={<PencilLine size={16} />} onClick={() => (setFound([]), setForm({ ...EMPTY }))}>
                 Selbst eintragen

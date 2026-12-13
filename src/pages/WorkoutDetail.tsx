@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { useTone } from '@/lib/clean';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { CalendarClock, Clock, Copy, Flame, MoreHorizontal, NotebookPen, PencilLine, Play, Repeat, Save, StickyNote, Trash2, Trophy, Weight, X } from 'lucide-react';
@@ -25,7 +24,6 @@ import { prevLabel } from '@/components/workout/SetRow';
 import { RenameSheet } from './WorkoutPage';
 
 export default function WorkoutDetail() {
-  const tone = useTone();
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
@@ -91,8 +89,8 @@ export default function WorkoutDetail() {
           <button aria-label="Schließen" onClick={() => setParams({}, { replace: true })} className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-black/10">
             <X size={18} />
           </button>
-          <div className="text-[11.5px] font-bold uppercase tracking-[0.14em] opacity-70">Workout abgeschlossen</div>
-          <div className="mt-1 text-[21px] font-bold tracking-tight">{tone('Starke Leistung! 💪')}</div>
+          <div className="text-[11.5px] font-bold uppercase tracking-[0.14em] opacity-70">Gespeichert</div>
+          <div className="mt-1 text-[21px] font-bold tracking-tight">Workout abgeschlossen</div>
           <div className="mt-1 text-[13px] font-medium opacity-80">
             {prs.length > 0 ? `${prs.length} neue ${prs.length === 1 ? 'Bestleistung' : 'Bestleistungen'} in diesem Training.` : 'Dein Training ist gespeichert.'}
           </div>

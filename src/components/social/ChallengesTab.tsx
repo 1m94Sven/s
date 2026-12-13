@@ -57,7 +57,7 @@ export function ChallengesTab() {
                 size="sm"
                 variant="primary"
                 onClick={async () => {
-                  await respondChallenge(c.id, true).then(() => toast('Du bist dabei!', 'success'), (e) => toast(e.message, 'error'));
+                  await respondChallenge(c.id, true).then(() => toast('Du bist dabei', 'success'), (e) => toast(e.message, 'error'));
                   void refresh();
                 }}
               >
@@ -112,7 +112,7 @@ function ChallengeCard({ c, unit, finished }: { c: import('@/social/types').Chal
       </div>
       {c.leader_username && (
         <div className="mt-2.5 text-[11.5px] text-muted">
-          {lead ? '🏆 Du führst' : `Führung: @${c.leader_username} mit ${fmtScore(c.metric, c.leader_score, unit)}`}
+          {lead ? 'Du führst' : `Führung: @${c.leader_username} mit ${fmtScore(c.metric, c.leader_score, unit)}`}
         </div>
       )}
     </Link>

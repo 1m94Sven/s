@@ -52,8 +52,6 @@ export default function DuelPage() {
       <PageHeader back="/social" title="Live-Duell" area="social" subtitle={`${d.exercise_name ?? 'Alle Übungen'} · ${d.metric === 'volume' ? 'Volumen' : 'Wiederholungen'} · ${d.duration_min} min`} />
 
       <div className="card relative overflow-hidden p-4">
-        <div aria-hidden className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-area-train/15 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-area-social/20 blur-3xl" />
         <div className="relative text-center">
           {live && (
             <div className="inline-flex items-center gap-2 rounded-full bg-area-social/15 px-3 py-1 text-[11.5px] font-semibold text-area-social">
@@ -63,7 +61,7 @@ export default function DuelPage() {
           {d.status === 'pending' && <div className="text-[12.5px] font-medium text-muted">Wartet auf Annahme durch {d.i_am_challenger ? d.opponent_display_name : 'dich'}</div>}
           {finished && (
             <div className={clsx('inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12.5px] font-semibold', outcome === 'win' ? 'bg-good/15 text-good' : outcome === 'loss' ? 'bg-elevated text-muted' : 'bg-elevated')}>
-              {outcome === 'win' ? <><Trophy size={14} /> Du hast gewonnen!</> : outcome === 'loss' ? `${d.opponent_display_name} hat gewonnen` : 'Unentschieden'}
+              {outcome === 'win' ? <><Trophy size={14} /> Du hast gewonnen</> : outcome === 'loss' ? `${d.opponent_display_name} hat gewonnen` : 'Unentschieden'}
             </div>
           )}
           {(d.status === 'cancelled' || d.status === 'declined') && <div className="text-[12.5px] text-muted">{d.status === 'cancelled' ? 'Abgebrochen' : 'Abgelehnt'}</div>}
