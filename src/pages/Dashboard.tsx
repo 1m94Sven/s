@@ -47,6 +47,7 @@ import { useFlip } from '@/hooks/useFlip';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { DuelBanner } from '@/components/social/DuelBanner';
 import { PetWidget } from '@/pet/PetWidget';
+import { HabitsWidget } from '@/habits/HabitsWidget';
 import { TodayHero, WeekStrip, WeightMissingCard } from '@/components/dashboard/TodayHero';
 import { BackupReminder } from '@/components/dashboard/BackupReminder';
 import { FEATURES } from '@/config/features';
@@ -329,6 +330,8 @@ function Widget({ id, compact }: { id: WidgetId; compact: boolean }) {
   switch (id) {
     case 'pet':
       return <PetWidget compact={compact} />;
+    case 'habits':
+      return <HabitsWidget compact={compact} />;
     case 'start':
       return <StartWidget compact={compact} />;
     case 'shortcuts':

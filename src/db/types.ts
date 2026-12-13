@@ -561,3 +561,35 @@ export interface WaterDay {
   ml: number;
   updatedAt: number;
 }
+
+/* ---------------- habits (Gewohnheiten) ---------------- */
+
+/** Habits that tick themselves off from data the app already has. */
+export type HabitAuto = 'steps' | 'water' | 'workout' | 'move' | 'sleep';
+export type HabitColor = 'lime' | 'teal' | 'blue' | 'indigo' | 'rose' | 'orange' | 'amber';
+
+export interface Habit {
+  id: string;
+  name: string;
+  emoji: string;
+  color: HabitColor;
+  /** weekdays it is due on, 0 = Sunday … 6 = Saturday */
+  days: number[];
+  /** times per day (e.g. 8 glasses); 1 = simple check */
+  target: number;
+  auto: HabitAuto | null;
+  order: number;
+  archivedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface HabitLog {
+  /** `${habitId}:${date}` */
+  id: string;
+  habitId: string;
+  /** local day YYYY-MM-DD */
+  date: string;
+  count: number;
+  updatedAt: number;
+}

@@ -97,7 +97,7 @@ describe('Kettli repo', () => {
 });
 
 describe('migration v7', () => {
-  it('adds the Kettli widget on top of a customised home screen, keeps the rest', async () => {
+  it('adds the Kettli widget on top of a customised home screen (v7) and the habits widget after it (v11), keeps the rest', async () => {
     const { ForgeDB } = await import('@/db/db');
     const name = 'forge-mig-pet';
     await new Promise<void>((res, rej) => {
@@ -108,7 +108,7 @@ describe('migration v7', () => {
     });
     const d = new ForgeDB(name);
     await d.open();
-    expect((await d.settings.get('settings'))?.homeWidgets).toEqual(['pet', 'records', 'start']);
+    expect((await d.settings.get('settings'))?.homeWidgets).toEqual(['pet', 'records', 'start', 'habits']);
     d.close();
   });
 });

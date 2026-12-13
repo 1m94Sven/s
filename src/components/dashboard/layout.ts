@@ -3,7 +3,7 @@
  * Stored as an ordered id list in settings.homeWidgets (null = default layout).
  */
 export type WidgetSize = 'full' | 'half';
-export type WidgetId = 'pet' | 'start' | 'shortcuts' | 'training' | 'nutrition' | 'activity' | 'body' | 'progress' | 'lastWorkout' | 'records';
+export type WidgetId = 'habits' | 'pet' | 'start' | 'shortcuts' | 'training' | 'nutrition' | 'activity' | 'body' | 'progress' | 'lastWorkout' | 'records';
 
 export interface WidgetMeta {
   id: WidgetId;
@@ -16,6 +16,7 @@ export interface WidgetMeta {
 
 export const WIDGETS: WidgetMeta[] = [
   { id: 'pet', title: 'Kettli', description: 'Dein Begleiter und die heutigen Aufgaben', size: 'full', area: 'pet' },
+  { id: 'habits', title: 'Gewohnheiten', description: 'Heutige Routinen direkt abhaken', size: 'full', area: 'move' },
   { id: 'start', title: 'Heute', description: 'Heutiger Plan-Tag, Start-Knopf und Spruch des Tages', size: 'full', area: 'train' },
   { id: 'shortcuts', title: 'Schnellzugriffe', description: 'Pläne, neuer Plan, Verlauf, Statistik', size: 'full', area: 'neutral' },
   { id: 'training', title: 'Training', description: 'Letztes Workout und diese Woche', size: 'full', area: 'train' },
@@ -28,7 +29,7 @@ export const WIDGETS: WidgetMeta[] = [
 ];
 
 /** tidy default: today first, then Kettli, food and the two small tiles – more can be added */
-export const DEFAULT_LAYOUT: WidgetId[] = ['start', 'pet', 'nutrition', 'activity', 'body', 'training'];
+export const DEFAULT_LAYOUT: WidgetId[] = ['start', 'pet', 'habits', 'nutrition', 'activity', 'body', 'training'];
 
 const KNOWN = new Set<string>(WIDGETS.map((w) => w.id));
 

@@ -27,6 +27,8 @@ import type {
   Workout,
   WorkoutExercise,
   WorkoutSet,
+  Habit,
+  HabitLog,
 } from './types';
 
 export class ForgeDB extends Dexie {
@@ -56,6 +58,8 @@ export class ForgeDB extends Dexie {
   cardio!: Table<CardioSession, string>;
   water!: Table<WaterDay, string>;
   tracks!: Table<TrackRecord, string>;
+  habits!: Table<Habit, string>;
+  habitLogs!: Table<HabitLog, string>;
 
   constructor(name = 'forge') {
     super(name);
@@ -140,6 +144,17 @@ export class ForgeDB extends Dexie {
     this.version(9).stores({ cardio: 'id, date, kind', water: 'date' });
     // v10: GPS routes (only on this device)
     this.version(10).stores({ tracks: 'id' });
+    // v11: habits (Gewohnheiten) and their daily ticks
+    this.version(11)
+      .stores({ habits: 'id, order', habitLogs: 'id, habitId, date' })
+      .upgrade(async (tx) => {
+        // show the new habits widget on a customised home screen too (after Kettli / the start card)
+        await tx.table('settings').toCollection().modify((s: { homeWidgets?: string[] | null }) => {
+          if (!Array.isArray(s.homeWidgets) || s.homeWidgets.includes('habits')) return;
+          const at = Math.max(s.homeWidgets.indexOf('pet'), s.homeWidgets.indexOf('start')) + 1;
+          s.homeWidgets.splice(at, 0, 'habits');
+        });
+      });
   }
 }
 

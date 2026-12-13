@@ -32,7 +32,7 @@ await page.getByRole('button', { name: 'Tour beenden' }).click();
 await page.getByTestId('app-tour').waitFor({ state: 'detached' });
 await page.locator('[data-widget="start"]').waitFor();
 const initial = await order();
-if (initial.join() !== 'start,pet,nutrition,activity,body,training') fail('unexpected default layout: ' + initial);
+if (initial.join() !== 'start,pet,habits,nutrition,activity,body,training') fail('unexpected default layout: ' + initial);
 // tidy home: week strip, today card with the line of the day
 await page.getByTestId('week-strip').waitFor();
 await page.getByTestId('today-hero').getByTestId('daily-line').waitFor();
@@ -44,7 +44,7 @@ await page.getByRole('button', { name: 'Weitere Bereiche' }).click();
 const colours = await page.getByRole('dialog').locator('button').evaluateAll((bs) =>
   bs.filter((b) => b.querySelector('.chip')).map((b) => [b.textContent.trim(), getComputedStyle(b.querySelector('.chip')).color]),
 );
-if (colours.length !== 12 || new Set(colours.map((c) => c[1])).size !== colours.length) fail('menu colours not all different: ' + JSON.stringify(colours));
+if (colours.length !== 13 || new Set(colours.map((c) => c[1])).size !== colours.length) fail('menu colours not all different: ' + JSON.stringify(colours));
 await shot('h-more');
 await page.keyboard.press('Escape');
 log('home header without exercises/settings; all', colours.length, 'menu entries in their own colour');
@@ -65,6 +65,7 @@ await page.getByRole('button', { name: 'Startseite anpassen' }).click();
 await page.getByRole('heading', { name: 'Startseite anpassen' }).waitFor();
 await shot('h1-edit');
 await page.getByRole('button', { name: 'Training entfernen' }).click();
+await page.getByRole('button', { name: 'Ernährung nach oben' }).click();
 await page.getByRole('button', { name: 'Ernährung nach oben' }).click();
 await page.getByRole('button', { name: 'Ernährung nach oben' }).click();
 await page.getByRole('button', { name: 'Widget hinzufügen' }).click();

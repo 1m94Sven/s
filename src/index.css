@@ -358,6 +358,12 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 :root:not(.dark) .chip-orange { --chip: 234 88 12; }
 .chip-teal { --chip: 45 212 191; }
 :root:not(.dark) .chip-teal { --chip: 15 118 110; }
+.chip-lime { --chip: 163 230 53; }
+.chip-fuchsia { --chip: 232 121 249; }
+:root:not(.dark) .chip-fuchsia { --chip: 192 38 211; }
+:root:not(.dark) .chip-lime { --chip: 77 124 15; }
+@keyframes habit-check { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: none; } }
+.habit-check { animation: habit-check .38s var(--ease-spring); }
 
 
 /* ---------- Clean mode: sober adult look ----------
