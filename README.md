@@ -15,6 +15,7 @@ npm test           # Unit- & Integrationstests (Vitest + fake-indexeddb)
 node tests/e2e/smoke.mjs http://localhost:4173            # E2E Training (Playwright, gegen preview)
 node tests/e2e/health-nutrition.mjs http://localhost:4173 # E2E Aktivität, Körper & Ernährung
 node tests/e2e/social.mjs http://localhost:4173           # E2E Freunde (gegen nachgebildeten Supabase-Server)
+node tests/e2e/fulldata.mjs http://localhost:4173         # E2E mit 10 Wochen Daten (alle Hauptseiten)
 npm run test:sql                                           # Supabase-Schema + Zugriffsregeln gegen lokales Postgres 16
 ```
 
