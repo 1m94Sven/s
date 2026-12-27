@@ -15,6 +15,8 @@ import { unlockAudio } from '@/services/feedback';
 import { lineFor } from '@/motivation/notify';
 import { useClean } from '@/lib/clean';
 import { dayKey } from '@/lib/day';
+import { nextPlan } from '@/lib/rotation';
+import { relativeDayInline } from '@/lib/time';
 import { parseDecimal, unitToKg } from '@/lib/units';
 
 const weekdayOf = (d: Date) => (d.getDay() + 6) % 7; // 0 = Monday
@@ -91,7 +93,7 @@ export function WeekStrip() {
               <span
                 className={clsx(
                   'grid h-8 w-8 place-items-center rounded-full transition-colors',
-                  done ? 'bg-area-train text-white' : moved ? 'bg-area-move/20 text-area-move' : plan ? (missed ? 'ring-2 ring-line' : 'ring-2 ring-area-train/60') : 'bg-elevated',
+                  done ? 'bg-area-train text-accent-fg' : moved ? 'bg-area-move/20 text-area-move' : plan ? (missed ? 'ring-2 ring-line' : 'ring-2 ring-area-train/60') : 'bg-elevated',
                   isToday && !done && 'outline outline-2 outline-offset-2 outline-fg/15',
                 )}
               >
@@ -109,7 +111,7 @@ export function WeekStrip() {
       </div>
       <p className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-subtle">
         <span className="flex items-center gap-1">
-          <span className="grid h-3 w-3 place-items-center rounded-full bg-area-train text-white">
+          <span className="grid h-3 w-3 place-items-center rounded-full bg-area-train text-accent-fg">
             <Check size={8} strokeWidth={4} />
           </span>
           trainiert
@@ -164,8 +166,10 @@ export function TodayHero() {
   const name = useExerciseName();
   const clean = useClean();
   const line = useLiveQuery(() => lineFor(), []);
+  // no coach programme, but own plans in use → offer the one that is due
+  const due = useLiveQuery(async () => nextPlan(await db.plans.toArray(), await db.workouts.where('status').equals('completed').toArray()), []);
   const [busy, setBusy] = useState(false);
-  if (program === undefined || trained === undefined) return <div className="card h-[188px] animate-pulse" />;
+  if (program === undefined || trained === undefined || due === undefined) return <div className="card h-[188px] animate-pulse" />;
 
   const wd = weekdayOf(new Date());
   const di = program ? program.result.days.findIndex((d) => d.weekday === wd) : -1;
@@ -188,16 +192,17 @@ export function TodayHero() {
   };
 
   const kind = !program ? 'free' : day ? 'train' : 'rest';
+  const next = kind === 'free' && !doneToday ? due : null;
   return (
     <section className="relative overflow-hidden rounded-3xl bg-surface p-5" style={{ boxShadow: 'var(--shadow)' }} data-testid="today-hero" data-kind={kind}>
       <div aria-hidden className="drift pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-area-train/20 blur-3xl" />
       <div className="relative">
         <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-area-train">
           {kind === 'rest' ? <Moon size={13} /> : doneToday ? <Check size={13} /> : <Sparkles size={13} />}
-          {kind === 'train' ? (doneToday ? 'Heute erledigt' : 'Heute in deinem Plan') : kind === 'rest' ? 'Ruhetag' : doneToday ? 'Heute trainiert' : 'Bereit?'}
+          {next ? 'Als Nächstes dran' : kind === 'train' ? (doneToday ? 'Heute erledigt' : 'Heute in deinem Plan') : kind === 'rest' ? 'Ruhetag' : doneToday ? 'Heute trainiert' : 'Bereit?'}
         </div>
         <h2 className="mt-1 text-[22px] font-bold leading-tight tracking-[-0.02em]">
-          {kind === 'train' ? day!.name : kind === 'rest' ? 'Erholen & wachsen' : doneToday ? 'Stark gemacht!' : 'Zeit für ein Workout'}
+          {next ? next.plan.name : kind === 'train' ? day!.name : kind === 'rest' ? 'Erholen & wachsen' : doneToday ? 'Stark gemacht!' : 'Zeit für ein Workout'}
         </h2>
         {kind === 'train' && (
           <p className="mt-1 text-[12.5px] text-muted">
@@ -210,12 +215,22 @@ export function TodayHero() {
           </p>
         )}
         {kind === 'rest' && <p className="mt-1 text-[12.5px] text-muted">Heute wachsen die Muskeln. Ein Spaziergang und genug Protein reichen völlig.</p>}
-        {kind === 'free' && !doneToday && <p className="mt-1 text-[12.5px] text-muted">Starte frei – oder lass dir in 2 Minuten einen Plan erstellen, der genau zu dir passt.</p>}
+        {next && (
+          <p className="mt-1 text-[12.5px] text-muted">
+            Zuletzt {relativeDayInline(next.lastAt)} · {next.plan.exercises.length} Übungen ·{' '}
+            {next.plan.exercises
+              .slice(0, 3)
+              .map((e) => name(exMap.get(e.exerciseId)))
+              .join(', ')}
+            {next.plan.exercises.length > 3 ? ' …' : ''}
+          </p>
+        )}
+        {kind === 'free' && !next && !doneToday && <p className="mt-1 text-[12.5px] text-muted">Starte frei – oder lass dir in 2 Minuten einen Plan erstellen, der genau zu dir passt.</p>}
 
         <div className="mt-4 flex gap-2">
-          {kind === 'train' && !doneToday ? (
-            <button onClick={() => void start(program!.planIds[di])} disabled={busy} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-accent text-[14px] font-semibold text-accent-fg transition active:scale-[.98] disabled:opacity-60">
-              <Play size={17} fill="currentColor" /> {day!.name} starten
+          {next || (kind === 'train' && !doneToday) ? (
+            <button onClick={() => void start(next ? next.plan.id : program!.planIds[di])} disabled={busy} className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-accent px-4 text-[14px] font-semibold text-accent-fg transition active:scale-[.98] disabled:opacity-60">
+              <Play size={17} fill="currentColor" className="shrink-0" /> <span className="truncate">{next ? next.plan.name : day!.name} starten</span>
             </button>
           ) : (
             <button
@@ -229,7 +244,11 @@ export function TodayHero() {
               <Play size={17} fill="currentColor" /> {kind === 'rest' ? 'Trotzdem trainieren' : doneToday ? 'Noch eine Einheit' : 'Workout starten'}
             </button>
           )}
-          {kind === 'free' ? (
+          {next ? (
+            <button onClick={() => void start()} disabled={busy} className="h-12 shrink-0 rounded-full bg-elevated px-4 text-[13px] font-semibold transition active:scale-[.98]" aria-label="Frei trainieren">
+              Frei
+            </button>
+          ) : kind === 'free' ? (
             <Link to="/coach" className="flex h-12 items-center gap-1 rounded-full bg-elevated px-4 text-[13px] font-semibold">
               <Sparkles size={15} className="text-area-train" /> Plan
             </Link>

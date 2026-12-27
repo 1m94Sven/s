@@ -39,6 +39,23 @@ function Tip({ active, payload, label, fmt }: TooltipProps<number, string> & { f
   );
 }
 
+const nf = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+/** One notation per axis: "6,5k / 13k" when the largest value has five digits, otherwise "6.500". */
+function axisFmt(data: Point[]): (v: number) => string {
+  const max = Math.max(0, ...data.map((p) => p.value ?? 0));
+  return (v) => (max >= 10000 && v !== 0 ? `${nf.format(v / 1000)}k` : nf.format(v));
+}
+
+/** Goal label with a halo in the card colour, so it stays readable on top of bars and lines. */
+function GoalLabel({ viewBox, text }: { viewBox?: { x?: number; y?: number; width?: number }; text: string }) {
+  const { x = 0, y = 0, width = 0 } = viewBox ?? {};
+  return (
+    <text x={x + width - 4} y={y - 6} textAnchor="end" style={{ fill: 'rgb(var(--fg))', fontSize: 11, fontWeight: 600, paintOrder: 'stroke', stroke: 'rgb(var(--surface))', strokeWidth: 4, strokeLinejoin: 'round' }}>
+      {text}
+    </text>
+  );
+}
+
 const axisProps = {
   tickLine: false,
   axisLine: false,
@@ -69,7 +86,7 @@ export function BarTrend({
         <BarChart data={data} margin={{ top: 6, right: 4, left: 0, bottom: 0 }} barCategoryGap="22%">
           <CartesianGrid vertical={false} strokeDasharray="0" strokeOpacity={0.6} />
           <XAxis dataKey="label" {...axisProps} interval="preserveStartEnd" minTickGap={14} />
-          <YAxis {...axisProps} width={44} allowDecimals={false} tickFormatter={yFmt} />
+          <YAxis {...axisProps} width={44} allowDecimals={false} tickFormatter={yFmt ?? axisFmt(data)} />
           <Tooltip cursor={{ fill: 'rgb(var(--fg) / .05)' }} content={<Tip fmt={fmt} />} />
           <Bar dataKey="value" fill={C} radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
           {goal != null && (
@@ -77,7 +94,7 @@ export function BarTrend({
               y={goal}
               stroke="rgb(var(--fg) / .55)"
               strokeDasharray="4 4"
-              label={{ value: goalLabel ?? 'Ziel', position: 'insideTopRight', fill: 'rgb(var(--muted))', fontSize: 11 }}
+              label={<GoalLabel text={goalLabel ?? 'Ziel'} />}
             />
           )}
         </BarChart>
@@ -101,7 +118,7 @@ export function AreaTrend({ data, fmt, height = 200, yFmt, color }: { data: Poin
           </defs>
           <CartesianGrid vertical={false} strokeOpacity={0.6} />
           <XAxis dataKey="label" {...axisProps} interval="preserveStartEnd" minTickGap={14} />
-          <YAxis {...axisProps} width={44} tickFormatter={yFmt} />
+          <YAxis {...axisProps} width={44} tickFormatter={yFmt ?? axisFmt(data)} />
           <Tooltip cursor={{ stroke: 'rgb(var(--subtle))', strokeWidth: 1 }} content={<Tip fmt={fmt} />} />
           <Area
             type="monotone"
@@ -142,7 +159,7 @@ export function LineTrend({
         <LineChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} strokeOpacity={0.6} />
           <XAxis dataKey="label" {...axisProps} interval="preserveStartEnd" minTickGap={14} />
-          <YAxis {...axisProps} width={44} domain={['auto', 'auto']} tickFormatter={yFmt} />
+          <YAxis {...axisProps} width={44} domain={['auto', 'auto']} tickFormatter={yFmt ?? axisFmt(data)} />
           <Tooltip cursor={{ stroke: 'rgb(var(--subtle))', strokeWidth: 1 }} content={<Tip fmt={fmt} />} />
           <Line
             type="monotone"
@@ -150,7 +167,7 @@ export function LineTrend({
             stroke={C}
             strokeWidth={2}
             connectNulls
-            dot={{ r: 4, fill: C, stroke: 'rgb(var(--surface))', strokeWidth: 2 }}
+            dot={data.filter((p) => p.value != null).length > 16 ? false : { r: 4, fill: C, stroke: 'rgb(var(--surface))', strokeWidth: 2 }}
             activeDot={{ r: 6, stroke: 'rgb(var(--surface))', strokeWidth: 2 }}
             isAnimationActive={false}
           />
@@ -159,7 +176,7 @@ export function LineTrend({
               y={goal}
               stroke="rgb(var(--fg) / .55)"
               strokeDasharray="4 4"
-              label={{ value: goalLabel ?? 'Ziel', position: 'insideTopRight', fill: 'rgb(var(--muted))', fontSize: 11 }}
+              label={<GoalLabel text={goalLabel ?? 'Ziel'} />}
             />
           )}
         </LineChart>

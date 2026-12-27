@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { BarChart3, ChevronRight, Clock, Dumbbell, Flame, PlayCircle, Repeat2, Trophy, Weight } from 'lucide-react';
 import { db } from '@/db/db';
 import { useExerciseMap, useExerciseName, useSettings } from '@/hooks/useData';
-import { buckets, exerciseProgress, muscleDistribution, RANGES, rangeStart, totals, type RangeKey } from '@/lib/stats';
+import { buckets, exerciseProgress, muscleDistribution, RANGES, rangeStart, totals, volumeTrend, type RangeKey } from '@/lib/stats';
 import { formatDuration, formatClock } from '@/lib/time';
 import { fmtNumber, fmtVolume, kgToUnit } from '@/lib/units';
 import { MUSCLE_LABELS } from '@/lib/labels';
@@ -30,7 +30,8 @@ export default function StatsPage() {
 
   const now = Date.now();
   const first = useMemo(() => (workouts?.length ? Math.min(...workouts.map((w) => w.startedAt)) : undefined), [workouts]);
-  const from = rangeStart(range, now, first);
+  // charts begin with the first workout – empty weeks before it say nothing
+  const from = Math.max(rangeStart(range, now, first), first ?? 0);
 
   const data = useMemo(() => {
     if (!workouts || !sets || !wes) return null;
@@ -121,7 +122,6 @@ export default function StatsPage() {
             <AreaTrend
               data={data.vb.data.map((b) => ({ label: b.label, value: Math.round(kgToUnit(b.volume, unit)) }))}
               fmt={(v) => `${fmtNumber(v)} ${unit}`}
-              yFmt={(v) => (v >= 10000 ? `${Math.round(v / 1000)}k` : String(v))}
             />
             <VolumeTrendNote data={data.vb.data.map((b) => b.volume)} />
           </div>
@@ -211,13 +211,8 @@ export default function StatsPage() {
 
 /** Simple long-term trend statement: compares the mean of the second half vs the first half. */
 function VolumeTrendNote({ data }: { data: number[] }) {
-  if (data.length < 4) return null;
-  const half = Math.floor(data.length / 2);
-  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
-  const a = avg(data.slice(0, half));
-  const b = avg(data.slice(half));
-  if (a === 0 && b === 0) return null;
-  const pct = a === 0 ? 100 : Math.round(((b - a) / a) * 100);
-  const txt = pct > 3 ? `Steigend: +${pct} % gegenüber der ersten Hälfte des Zeitraums` : pct < -3 ? `Rückläufig: ${pct} % gegenüber der ersten Hälfte` : 'Stabil gegenüber der ersten Hälfte des Zeitraums';
+  const pct = volumeTrend(data);
+  if (pct == null) return null;
+  const txt = pct > 3 ? `Steigend: +${pct} % gegenüber der ersten Hälfte` : pct < -3 ? `Rückläufig: −${-pct} % gegenüber der ersten Hälfte` : 'Stabil gegenüber der ersten Hälfte des Zeitraums';
   return <p className={`mt-2 text-[11.5px] font-semibold ${pct > 3 ? 'text-good' : 'text-muted'}`}>{txt}</p>;
 }

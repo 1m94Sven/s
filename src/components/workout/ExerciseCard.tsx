@@ -39,7 +39,7 @@ import { useExerciseName, useSettings } from '@/hooks/useData';
 import { sumVolume } from '@/lib/metrics';
 import { MUSCLE_LABELS } from '@/lib/labels';
 import { fmtVolume } from '@/lib/units';
-import { formatClock, relativeDay } from '@/lib/time';
+import { formatClock, relativeDayInline } from '@/lib/time';
 import { MuscleIcon } from '@/components/exercises/MuscleIcon';
 import { Sheet } from '@/components/ui/Sheet';
 import { useFeedback } from '@/components/ui/Feedback';
@@ -49,7 +49,7 @@ import { SetRow, prevLabel, type Suggestion } from './SetRow';
 import { RestPicker } from './TimerPanel';
 import { SwapSheet } from '@/components/exercises/SwapSheet';
 import { ExerciseInfoSheet } from '@/components/exercises/ExerciseInfoSheet';
-import { adviseNext } from '@/coach/progression';
+import { adviseNext, targetReps } from '@/coach/progression';
 import { fmtWeight } from '@/lib/units';
 
 interface Props {
@@ -95,7 +95,7 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
       const p0 = lastSets[i];
       const p =
         advice && advice.kind !== 'first' && s.kind !== 'warmup'
-          ? { weight: advice.weight ?? p0?.weight ?? null, reps: tracking === 'duration' ? null : advice.reps, holdSec: tracking === 'duration' ? advice.reps : null }
+          ? { weight: advice.weight ?? p0?.weight ?? null, reps: tracking === 'duration' ? null : targetReps(advice, we.targetReps, p0), holdSec: tracking === 'duration' ? advice.reps : null }
           : p0;
       const before = ordered[i - 1];
       const prevRow = before ? { weight: before.weight ?? out[i - 1]?.weight ?? null, reps: before.reps ?? out[i - 1]?.reps ?? null, holdSec: before.holdSec ?? out[i - 1]?.holdSec ?? null } : null;
@@ -107,7 +107,11 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
       void s;
     });
     return out;
-  }, [ordered, lastSets, advice, tracking]);
+  }, [ordered, lastSets, advice, tracking, we.targetReps]);
+
+  // sets with different goals: "42,5 kg × 9–10"
+  const topReps = Math.max(0, ...ordered.map((x, i) => (x.kind === 'warmup' ? 0 : (suggestions[i].reps ?? 0))));
+  const adviceTitle = advice?.kind === 'reps' && tracking !== 'duration' && advice.reps != null && topReps > advice.reps ? advice.title.replace(new RegExp(`(^|× )${advice.reps}(?=$| Wdh)`), `$1${advice.reps}–${topReps}`) : advice?.title;
 
   const applyLast = async () => {
     const open = ordered.filter((s) => !s.completed);
@@ -181,7 +185,7 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
           <TrendingUp size={16} className="mt-0.5 shrink-0 text-area-train" />
           <div className="min-w-0 flex-1">
             <div className="text-[12.5px] font-bold">
-              Heute: <span className="num">{advice.title}</span>
+              Heute: <span className="num">{adviceTitle}</span>
             </div>
             <p className="mt-0.5 text-[11.5px] leading-snug text-muted">{advice.text}</p>
           </div>
@@ -190,23 +194,26 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
 
       {/* Last workout */}
       {last && lastSets.length > 0 && (
-        <div className="mx-1 mt-2.5 rounded-xl bg-elevated/70 px-3 py-2.5">
-          <div className="flex items-center justify-between">
-            <div className="label">Letztes Training · {relativeDay(last.workout.endedAt ?? last.workout.startedAt)}</div>
+        <div className="mx-1 mt-2">
+          <div className="flex min-h-[32px] items-center justify-between gap-2">
+            <div className="min-w-0 truncate pl-2 text-[11.5px] text-muted">Letztes Training {relativeDayInline(last.workout.endedAt ?? last.workout.startedAt)}</div>
             {ordered.some((s) => !s.completed) && (
-              <button onClick={applyLast} className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-bold text-fg hover:bg-line dark:text-accent">
+              <button onClick={applyLast} className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11.5px] font-bold text-fg hover:bg-elevated dark:text-accent">
                 <ClipboardCopy size={13} /> Übernehmen
               </button>
             )}
           </div>
-          <div className="num mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-muted">
-            {lastSets.map((s, i) => (
-              <span key={s.id}>
-                <span className="text-subtle">{s.kind === 'warmup' ? 'W' : i + 1}:</span> {prevLabel(s, tracking, settings.unit)}
-              </span>
-            ))}
-          </div>
-          {last.note && <div className="mt-1.5 text-[11.5px] italic text-subtle">„{last.note}“</div>}
+          {/* the values themselves are in the column "Vorher" – only sets without a row today are listed here */}
+          {lastSets.length > ordered.length && (
+            <div className="num flex flex-wrap gap-x-3 gap-y-1 pl-2 text-[12px] text-muted">
+              {lastSets.slice(ordered.length).map((s, i) => (
+                <span key={s.id}>
+                  <span className="text-subtle">{s.kind === 'warmup' ? 'W' : ordered.length + i + 1}:</span> {prevLabel(s, tracking, settings.unit)}
+                </span>
+              ))}
+            </div>
+          )}
+          {last.note && <div className="pl-2 text-[11.5px] italic text-subtle">„{last.note}“</div>}
         </div>
       )}
 
@@ -215,7 +222,7 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
         <div
           className={clsx(
             'grid gap-2 px-1.5 pb-1 text-center text-[10px] font-bold uppercase tracking-wider text-subtle',
-            tracking === 'duration' ? 'grid-cols-[40px_1fr_1.25fr_48px]' : 'grid-cols-[40px_1fr_1fr_1fr_48px]',
+            tracking === 'duration' ? 'grid-cols-[40px_1fr_1.25fr_48px]' : 'grid-cols-[34px_1.3fr_1fr_1fr_48px]',
           )}
         >
           <span>Satz</span>

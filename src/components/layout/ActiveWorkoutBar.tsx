@@ -18,7 +18,7 @@ export function ActiveWorkoutBar({ workout }: { workout: Workout }) {
   return (
     <Link
       to="/workout"
-      className="fixed inset-x-3 bottom-[calc(var(--nav-h)+var(--safe-bottom)+18px)] z-40 mx-auto flex max-w-md items-center gap-3 glass-bar rounded-[24px] p-2.5 pl-4 animate-rise lg:bottom-6 lg:left-auto lg:right-6 lg:mx-0 lg:w-96"
+      className="workout-bar fixed inset-x-3 bottom-[calc(var(--nav-h)+var(--safe-bottom)+18px)] z-40 mx-auto flex max-w-md items-center gap-3 glass-bar rounded-[24px] p-2.5 pl-4 animate-rise lg:bottom-6 lg:left-auto lg:right-6 lg:mx-0 lg:w-96"
       aria-label="Zum laufenden Workout"
     >
       <span className="relative flex h-2.5 w-2.5">

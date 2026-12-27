@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, Lock, Search, Share2, ShieldCheck, Users } from 'lucide-react';
+import { ChevronDown, Eye, Lock, Search, Share2, ShieldCheck, Users } from 'lucide-react';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
 import { Segmented } from '@/components/ui/Segmented';
 import { Button } from '@/components/ui/Button';
@@ -104,8 +104,13 @@ export default function ProfilePage() {
       <SectionTitle>Online</SectionTitle>
       {social.status === 'unconfigured' ? (
         <div data-testid="profile-online-setup">
-          <p className="mb-2 px-1 text-[12.5px] leading-snug text-muted">Damit Freunde und andere dein Profil sehen können, braucht heben einen Online-Server und ein Konto. Ohne bleibt alles auf deinem Gerät.</p>
-          <ServerSetup />
+          <p className="mb-2 px-1 text-[12.5px] leading-snug text-muted">Online-Profile sind noch nicht freigeschaltet. Bis dahin bleibt alles auf deinem Gerät.</p>
+          <details className="group">
+            <summary className="flex h-11 cursor-pointer list-none items-center gap-1.5 px-1 text-[12.5px] font-semibold text-muted [&::-webkit-details-marker]:hidden">
+              Eigenen Server verbinden (für Fortgeschrittene) <ChevronDown size={15} className="transition-transform group-open:rotate-180" />
+            </summary>
+            <ServerSetup />
+          </details>
         </div>
       ) : social.status === 'loading' ? (
         <div className="card h-24 animate-pulse" />

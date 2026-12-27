@@ -7,7 +7,7 @@ import { useHealthContext, useProfile } from '@/hooks/useHealth';
 import { series, valueOn } from '@/health/merge';
 import { fmtMetric } from '@/health/meta';
 import { updateProfile } from '@/health/repo';
-import { addDays, dayKey, dayLabel, dayWeekday, lastNDays, relativeDayKey } from '@/lib/day';
+import { addDays, dayKey, dayLabel, dayWeekday, lastNDays, relativeDayShort } from '@/lib/day';
 import { startOfWeek } from '@/lib/time';
 import { fmtNumber } from '@/lib/units';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
@@ -21,7 +21,7 @@ import { Kv } from '@/components/health/Kv';
 import { useSync } from './useSync';
 import { isAndroidApp } from '@/health/stepSensor';
 import { useSources } from '@/hooks/useHealth';
-import { relativeDay } from '@/lib/time';
+import { relativeDayInline } from '@/lib/time';
 import type { MetricKey } from '@/db/types';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
@@ -90,7 +90,7 @@ export default function ActivityPage() {
     <div className="page">
       <PageHeader
         title="Aktivität"
-        subtitle={lastSync ? `Synchronisiert ${relativeDay(lastSync).toLowerCase()}, ${new Date(lastSync).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'Schritte, Bewegung & Energie'}
+        subtitle={lastSync ? `Synchronisiert ${relativeDayInline(lastSync)}, ${new Date(lastSync).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'Schritte, Bewegung & Energie'}
         actions={
           <>
             {canSync && (
@@ -193,7 +193,7 @@ export default function ActivityPage() {
         <Kv k="Ø 7 Tage" v={d.avg7 != null ? fmtNumber(d.avg7) : '–'} />
         <Kv k="Ø 30 Tage" v={d.avg30 != null ? fmtNumber(d.avg30) : '–'} />
         <Kv k={`Ziel erreicht (${range} T)`} v={`${d.goalDays} Tage`} />
-        <Kv k="Bester Tag" v={d.best ? fmtNumber(d.best.v) : '–'} sub={d.best ? <span className="flex items-center gap-1 text-[10.5px] text-subtle"><Trophy size={10} /> {relativeDayKey(d.best.k)}</span> : null} />
+        <Kv k="Bester Tag" v={d.best ? fmtNumber(d.best.v) : '–'} sub={d.best ? <span className="flex items-center gap-1 text-[10.5px] text-subtle"><Trophy size={10} /> {relativeDayShort(d.best.k)}</span> : null} />
       </div>
 
       <SectionTitle
@@ -221,7 +221,6 @@ export default function ActivityPage() {
           fmt={(x) => (metric === 'distance_m' ? `${String(x).replace('.', ',')} km` : fmtMetric(metric, x))}
           goal={metric === 'steps' ? profile.stepGoal : null}
           goalLabel="Ziel"
-          yFmt={(x) => (x >= 10000 ? `${Math.round(x / 1000)}k` : String(x))}
         />
       </div>
 
@@ -229,13 +228,13 @@ export default function ActivityPage() {
       <div className="card divide-y divide-line/60">
         {d.weeks.map((w, i) => {
           const prev = d.weeks[i - 1];
-          const diff = prev?.avg && w.avg ? ((w.avg - prev.avg) / prev.avg) * 100 : null;
+          const diff = prev?.avg && w.avg ? Math.round(((w.avg - prev.avg) / prev.avg) * 100) : null;
           return (
             <div key={w.label} className="flex items-center justify-between px-3.5 py-2 text-[12.5px]">
               <span className="text-muted">{w.label}</span>
               <span className="num font-semibold">
                 {w.avg != null ? `Ø ${fmtNumber(w.avg)}` : '–'}
-                {diff != null && <span className={`ml-2 text-[11.5px] ${diff >= 0 ? 'text-good' : 'text-subtle'}`}>{diff >= 0 ? '+' : ''}{fmtNumber(diff)} %</span>}
+                {diff != null && <span className={`ml-2 text-[11.5px] ${diff > 0 ? 'text-good' : 'text-subtle'}`}>{diff > 0 ? '+' : diff < 0 ? '−' : '±'}{Math.abs(diff)} %</span>}
               </span>
             </div>
           );

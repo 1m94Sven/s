@@ -13,6 +13,7 @@ import { useLatestWeight, useTargets } from '@/components/nutrition/shared';
 import { energyPlan, entryNutrients, expectedWeeklyChange, sumNutrients, GOAL_LABELS, type Totals } from '@/nutrition/calc';
 import { addDays, dayKey, dayLabel, lastNDays, relativeDayKey } from '@/lib/day';
 import { fmtNumber } from '@/lib/units';
+import { daysForAverage } from '@/nutrition/days';
 import { valueOn } from '@/health/merge';
 
 type Range = 7 | 30 | 90;
@@ -38,7 +39,8 @@ export default function NutritionStatsPage() {
 
   const days = lastNDays(range, today);
   const logged = days.filter((d) => byDay.has(d));
-  const avg = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => (logged.length ? logged.reduce((a, d) => a + byDay.get(d)![k], 0) / logged.length : 0);
+  const counted = daysForAverage(days, (d) => byDay.has(d), today);
+  const avg = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => (counted.length ? counted.reduce((a, d) => a + byDay.get(d)![k], 0) / counted.length : 0);
   const avgKcal = avg('kcal');
   const avgP = avg('protein');
   const avgC = avg('carbs');
@@ -48,7 +50,7 @@ export default function NutritionStatsPage() {
   const weeks = useMemo(() => {
     const out: { label: string; days: number; kcal: number; protein: number; carbs: number; fat: number }[] = [];
     for (let i = 0; i < Math.ceil(range / 7); i++) {
-      const ds = lastNDays(7, addDays(today, -7 * i)).filter((d) => byDay.has(d));
+      const ds = daysForAverage(lastNDays(7, addDays(today, -7 * i)), (d) => byDay.has(d), today);
       const a = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => (ds.length ? ds.reduce((s, d) => s + byDay.get(d)![k], 0) / ds.length : 0);
       out.push({ label: i === 0 ? 'Letzte 7 Tage' : `Vor ${i} Wo.`, days: ds.length, kcal: a('kcal'), protein: a('protein'), carbs: a('carbs'), fat: a('fat') });
     }
@@ -72,7 +74,7 @@ export default function NutritionStatsPage() {
   }, [ctx, today]);
 
   const plan = energyPlan(profile, w.kg);
-  const expected = plan && logged.length >= 5 ? expectedWeeklyChange(avgKcal - plan.tdee) : null;
+  const expected = plan && counted.length >= 5 ? expectedWeeklyChange(avgKcal - plan.tdee) : null;
   const goalDir = profile.goal === 'fatloss' ? -1 : profile.goal === 'muscle' ? 1 : 0;
 
   if (!entries) return <div className="page" />;
@@ -97,8 +99,8 @@ export default function NutritionStatsPage() {
           <div className="mt-4 grid grid-cols-2 gap-2.5">
             <Stat label="Ø Kalorien" value={`${fmtNumber(avgKcal, 0)} kcal`} sub={targets.kcal ? `Ziel ${fmtNumber(targets.kcal, 0)} kcal` : undefined} />
             <Stat label="Ø Protein" value={`${fmtNumber(avgP, 0)} g`} sub={targets.protein ? `Ziel ${fmtNumber(targets.protein, 0)} g` : undefined} />
-            <Stat label="Erfasste Tage" value={`${logged.length} / ${range}`} sub="Durchschnitt nur über erfasste Tage" />
-            <Stat label="Tage im Kalorienziel" value={targets.kcal ? `${logged.filter((d) => Math.abs(byDay.get(d)!.kcal - targets.kcal!) <= targets.kcal! * 0.1).length}` : '–'} sub="± 10 %" />
+            <Stat label="Erfasste Tage" value={`${logged.length} / ${range}`} sub={counted.includes(today) ? 'Durchschnitt nur über erfasste Tage' : 'Ø ohne heute und leere Tage'} />
+            <Stat label="Tage im Kalorienziel" value={targets.kcal ? `${counted.filter((d) => Math.abs(byDay.get(d)!.kcal - targets.kcal!) <= targets.kcal! * 0.1).length}` : '–'} sub="± 10 %" />
           </div>
 
           <SectionTitle>Kalorien pro Tag</SectionTitle>

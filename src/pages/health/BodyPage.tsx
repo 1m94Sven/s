@@ -8,11 +8,12 @@ import { valueOn } from '@/health/merge';
 import { deleteMetric, updateProfile } from '@/health/repo';
 import { SOURCE_META } from '@/health/meta';
 import { GOAL_LABELS } from '@/nutrition/calc';
-import { addDays, dayKey, dayLabel, lastNDays, relativeDayKey } from '@/lib/day';
+import { addDays, dayKey, dayLabel, lastNDays, relativeDayKey, relativeDayShort } from '@/lib/day';
 import { fmtNumber, parseDecimal } from '@/lib/units';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
 import { Segmented } from '@/components/ui/Segmented';
 import { Button, IconButton } from '@/components/ui/Button';
+import { ShowMore, useShowMore } from '@/components/ui/ShowMore';
 import { useFeedback } from '@/components/ui/Feedback';
 import { LineTrend } from '@/components/charts/Charts';
 import { MetricEntrySheet } from '@/components/health/ManualEntry';
@@ -29,6 +30,8 @@ export default function BodyPage() {
   const [entry, setEntry] = useState(false);
   const [goal, setGoal] = useState('');
   const entries = useLiveQuery(() => db.healthMetrics.where('metric').anyOf('weight_kg', 'body_fat_pct').reverse().sortBy('date'), []);
+
+  const more = useShowMore(entries, 7);
 
   const d = useMemo(() => {
     if (!ctx.loaded) return null;
@@ -99,7 +102,7 @@ export default function BodyPage() {
           <Kv k="90 Tage" v={sign(d.c90)} />
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <Kv k="Zielgewicht" v={goalW != null ? `${fmtNumber(goalW, 1)} kg` : '–'} sub={toGoal != null ? <span className="text-[10.5px] text-subtle">noch {sign(toGoal)}</span> : null} />
+          <Kv k="Zielgewicht" v={goalW != null ? `${fmtNumber(goalW, 1)} kg` : '–'} sub={toGoal != null ? <span className="text-[10.5px] text-subtle">{Math.abs(toGoal) < 0.05 ? 'erreicht' : `noch ${fmtNumber(Math.abs(toGoal), 1)} kg`}</span> : null} />
           <Kv k="Körperfett" v={d.fat ? `${fmtNumber(d.fat.value, 1)} %` : '–'} sub={d.fat ? <SourceBadge m={d.fat} /> : null} />
         </div>
         {verdict && (
@@ -159,20 +162,20 @@ export default function BodyPage() {
 
       <SectionTitle>Einträge</SectionTitle>
       <div className="card divide-y divide-line/60">
-        {(entries ?? []).slice(0, 60).map((e) => (
+        {more.rows.map((e) => (
           <div key={e.id} className="flex items-center gap-3 px-4 py-2.5">
             <div className="min-w-0 flex-1">
               <div className="num text-[13px] font-semibold">
                 {e.metric === 'weight_kg' ? `${fmtNumber(e.value, 1)} kg` : `${fmtNumber(e.value, 1)} % Körperfett`}
               </div>
               <div className="text-[11.5px] text-muted">
-                {relativeDayKey(e.date)} · {SOURCE_META[e.source].short}
+                {relativeDayShort(e.date)} · {SOURCE_META[e.source].short}
               </div>
             </div>
             {e.source === 'manual' && (
               <IconButton
                 label="Eintrag löschen"
-                variant="danger"
+                className="text-subtle hover:text-bad"
                 onClick={async () => {
                   if (await confirm({ title: 'Eintrag löschen?', confirmLabel: 'Löschen', danger: true })) await deleteMetric(e.id);
                 }}
@@ -182,6 +185,7 @@ export default function BodyPage() {
             )}
           </div>
         ))}
+        <ShowMore rest={more.rest} onClick={more.showAll} />
         {!entries?.length && <p className="p-5 text-center text-[13px] text-muted">Noch keine Einträge.</p>}
       </div>
       <MetricEntrySheet open={entry} onClose={() => setEntry(false)} metric="weight_kg" metrics={['weight_kg', 'body_fat_pct']} />

@@ -19,7 +19,7 @@ import {
   uncompleteSet,
 } from '@/db/repo/workouts';
 import { useActiveWorkout, useExerciseMap, useExerciseName, useNow, useSettings } from '@/hooks/useData';
-import { clockElapsedMs, fmtTime, formatHMS, relativeDay, formatDuration } from '@/lib/time';
+import { clockElapsedMs, fmtTime, formatHMS, relativeDay, relativeDayInline, formatDuration } from '@/lib/time';
 import { countCompleted, sumVolume, type LivePR } from '@/lib/metrics';
 import { fmtVolume } from '@/lib/units';
 import { Button, IconButton } from '@/components/ui/Button';
@@ -32,7 +32,7 @@ import { PRCelebration } from '@/components/workout/PRCelebration';
 import type { Suggestion } from '@/components/workout/SetRow';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
 import { playPR, unlockAudio, vibrate } from '@/services/feedback';
-import { DuelBanner } from '@/components/social/DuelBanner';
+import { DuelBanner } from '@/components/social/LazyDuelBanner';
 import { CoachCard } from '@/coach/CoachCard';
 import { FEATURES } from '@/config/features';
 
@@ -135,7 +135,7 @@ function StartWorkout() {
               </div>
               <div className="num truncate text-[11px] text-subtle">
                 {p.exercises.length} Übungen · {p.exercises.reduce((a, e) => a + e.targetSets, 0)} Sätze
-                {p.lastUsedAt ? ` · zuletzt ${relativeDay(p.lastUsedAt).toLowerCase()}` : ''}
+                {p.lastUsedAt ? ` · zuletzt ${relativeDayInline(p.lastUsedAt)}` : ''}
               </div>
             </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-elevated">

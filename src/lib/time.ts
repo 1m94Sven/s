@@ -59,8 +59,9 @@ export function formatDuration(sec: number): string {
   sec = Math.max(0, Math.round(sec));
   if (sec === 0) return '0 Min';
   if (sec < 60) return `${sec} Sek`;
-  const h = Math.floor(sec / 3600);
-  const m = Math.round((sec % 3600) / 60);
+  const min = Math.round(sec / 60); // round first – otherwise 59:50 becomes "60 Min"
+  const h = Math.floor(min / 60);
+  const m = min % 60;
   if (h === 0) return `${m} Min`;
   return m ? `${h} Std ${m} Min` : `${h} Std`;
 }
@@ -90,6 +91,11 @@ export function relativeDay(t: number, now = Date.now()): string {
   if (diff < 14) return 'vor 1 Woche';
   if (diff < 31) return `vor ${Math.floor(diff / 7)} Wochen`;
   return fmtDateShort(t);
+}
+
+/** relativeDay for the middle of a sentence: "heute", "gestern", "vor 3 Tagen", "12. Nov." */
+export function relativeDayInline(t: number, now = Date.now()): string {
+  return relativeDay(t, now).replace(/^(Heute|Gestern)$/, (x) => x.toLowerCase());
 }
 
 export function startOfDay(t: number): number {

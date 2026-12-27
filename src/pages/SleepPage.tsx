@@ -8,12 +8,17 @@ import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { useFeedback } from '@/components/ui/Feedback';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
-import { addDays, dayKey, dayLabel } from '@/lib/day';
+import { ShowMore, useShowMore } from '@/components/ui/ShowMore';
+import { Segmented } from '@/components/ui/Segmented';
+import { BarTrend } from '@/components/charts/Charts';
+import { addDays, dayKey, dayLabel, lastNDays, relativeDayShort } from '@/lib/day';
+import { fmtNumber } from '@/lib/units';
 import { analyzeSleep, fmtMin, parseSleepText, type SleepValues } from '@/sleep/parse';
 import { deleteSleep, saveSleep, validateSleep } from '@/sleep/repo';
 
 type Form = { date: string; total: string; inBed: string; awake: string; rem: string; core: string; deep: string; bedtime: string; waketime: string };
-const EMPTY: Form = { date: dayKey(), total: '', inBed: '', awake: '', rem: '', core: '', deep: '', bedtime: '', waketime: '' };
+/** a new form – built when needed, so the date is right even if the app stayed open overnight */
+const empty = (): Form => ({ date: dayKey(), total: '', inBed: '', awake: '', rem: '', core: '', deep: '', bedtime: '', waketime: '' });
 
 /** "7:41", "7h 41", "7,5" (hours) or "461" (minutes) → minutes */
 export function parseHm(s: string): number | null {
@@ -38,7 +43,13 @@ function toValues(f: Form): SleepValues | null {
 
 export default function SleepPage() {
   const { toast } = useFeedback();
-  const entries = useLiveQuery(() => db.sleepEntries.orderBy('date').reverse().limit(30).toArray(), []);
+  const entries = useLiveQuery(() => db.sleepEntries.orderBy('date').reverse().limit(365).toArray(), []);
+  const more = useShowMore(entries, 7);
+  const [range, setRange] = useState<'14' | '30' | '90'>('14');
+  const chart = useMemo(() => {
+    const by = new Map((entries ?? []).map((e) => [e.date, e.totalMin]));
+    return lastNDays(Number(range)).map((k) => ({ label: dayLabel(k), value: by.has(k) ? Math.round((by.get(k)! / 60) * 10) / 10 : null }));
+  }, [entries, range]);
   const [form, setForm] = useState<Form | null>(null);
   const [found, setFound] = useState<string[]>([]);
   const [progress, setProgress] = useState<number | null>(null);
@@ -59,13 +70,13 @@ export default function SleepPage() {
       const text = await recognizeText(file, setProgress);
       const p = parseSleepText(text);
       setFound(p.found);
-      setForm({ ...EMPTY, total: hm(p.totalMin), inBed: hm(p.inBedMin), awake: hm(p.awakeMin), rem: hm(p.remMin), core: hm(p.coreMin), deep: hm(p.deepMin), bedtime: p.bedtime ?? '', waketime: p.waketime ?? '' });
+      setForm({ ...empty(), total: hm(p.totalMin), inBed: hm(p.inBedMin), awake: hm(p.awakeMin), rem: hm(p.remMin), core: hm(p.coreMin), deep: hm(p.deepMin), bedtime: p.bedtime ?? '', waketime: p.waketime ?? '' });
       if (p.totalMin == null) toast('Keine Schlafdauer erkannt – bitte Werte prüfen oder eintragen.', 'warn');
       else toast(`${p.found.length + (p.found.includes('times') ? 1 : 0)} Werte erkannt – bitte kurz prüfen`, 'success');
     } catch (e) {
       console.warn(e);
       toast('Der Screenshot konnte nicht gelesen werden. Du kannst die Werte auch eintragen.', 'error');
-      setForm({ ...EMPTY });
+      setForm(empty());
     } finally {
       setProgress(null);
     }
@@ -103,7 +114,7 @@ export default function SleepPage() {
               <Button variant="primary" icon={<Camera size={16} />} onClick={() => fileRef.current?.click()}>
                 Screenshot
               </Button>
-              <Button icon={<PencilLine size={16} />} onClick={() => (setFound([]), setForm({ ...EMPTY }))}>
+              <Button icon={<PencilLine size={16} />} onClick={() => (setFound([]), setForm(empty()))}>
                 Selbst eintragen
               </Button>
             </div>
@@ -212,14 +223,42 @@ export default function SleepPage() {
         </>
       )}
 
+      {(entries?.length ?? 0) >= 2 && (
+        <>
+          <SectionTitle
+            area="body"
+            action={
+              <Segmented
+                size="sm"
+                value={range}
+                onChange={setRange}
+                options={[
+                  { value: '14', label: '14 T' },
+                  { value: '30', label: '30 T' },
+                  { value: '90', label: '90 T' },
+                ]}
+                label="Zeitraum"
+              />
+            }
+          >
+            Schlafdauer
+          </SectionTitle>
+          <div className="card p-3.5" data-testid="sleep-chart">
+            <BarTrend color="body" data={chart} fmt={(v) => fmtMin(Math.round(v * 60))} yFmt={(v) => `${fmtNumber(v, 1)} h`} goal={7} goalLabel="7 Std." height={170} />
+            <p className="mt-2 text-[11px] text-subtle">Mindestens 7 Stunden gelten für Erwachsene als Richtwert.</p>
+          </div>
+        </>
+      )}
+
       {!!entries?.length && (
         <>
-          <SectionTitle area="body">Verlauf</SectionTitle>
+          <SectionTitle area="body">Nächte</SectionTitle>
           <div className="stagger space-y-2">
-            {entries.map((e) => (
+            {more.rows.map((e) => (
               <HistoryRow key={e.id} e={e} />
             ))}
           </div>
+          <ShowMore rest={more.rest} onClick={more.showAll} />
         </>
       )}
     </div>
@@ -303,10 +342,10 @@ function HistoryRow({ e }: { e: SleepEntry }) {
       <span className={clsx('num w-9 text-center text-[17px] font-bold', col)}>{e.score}</span>
       <div className="min-w-0 flex-1">
         <div className="text-[13.5px] font-semibold">
-          {dayLabel(e.date)} · {fmtMin(e.totalMin)}
+          {relativeDayShort(e.date)} · {fmtMin(e.totalMin)}
         </div>
         <div className="truncate text-[11.5px] text-muted">
-          {[e.bedtime && e.waketime ? `${e.bedtime}–${e.waketime}` : null, e.deepMin != null ? `Tief ${fmtMin(e.deepMin)}` : null, e.remMin != null ? `REM ${fmtMin(e.remMin)}` : null, e.source === 'screenshot' ? 'aus Screenshot' : 'manuell']
+          {[e.bedtime && e.waketime ? `${e.bedtime}–${e.waketime}` : null, e.deepMin != null ? `Tief ${hm(e.deepMin)}` : null, e.remMin != null ? `REM ${hm(e.remMin)}` : null]
             .filter(Boolean)
             .join(' · ')}
         </div>

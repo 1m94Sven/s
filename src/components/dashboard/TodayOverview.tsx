@@ -9,7 +9,8 @@ import { valueOn } from '@/health/merge';
 import { fmtMetric } from '@/health/meta';
 import { energyPlan } from '@/nutrition/calc';
 import { addDays, dayKey } from '@/lib/day';
-import { formatDuration, relativeDay, startOfWeek } from '@/lib/time';
+import { nextPlan } from '@/lib/rotation';
+import { formatDuration, relativeDay, relativeDayInline, startOfWeek } from '@/lib/time';
 import { fmtNumber, fmtVolume } from '@/lib/units';
 import { ProgressBar } from '@/components/health/ProgressBar';
 import { NutritionTodayCard } from '@/components/nutrition/NutritionTodayCard';
@@ -34,8 +35,7 @@ function useToday() {
     const ws = workouts ?? [];
     const last = [...ws].sort((a, b) => b.startedAt - a.startedAt)[0];
     const week = ws.filter((w) => w.startedAt >= startOfWeek(Date.now()));
-    // suggestion: the plan that was used longest ago (simple rotation)
-    const next = [...(plans ?? [])].filter((p) => p.exercises.length).sort((a, b) => (a.lastUsedAt ?? 0) - (b.lastUsedAt ?? 0))[0];
+    const next = nextPlan(plans ?? [], ws)?.plan;
     return { last, next, weekDur: week.reduce((a, w) => a + w.durationSec, 0), weekVol: week.reduce((a, w) => a + w.totalVolume, 0), weekCount: week.length };
   }, [workouts, plans]);
 
@@ -79,7 +79,7 @@ export function TrainingWidget({ compact }: { compact?: boolean }) {
         </div>
         <div className="text-[10.5px] text-muted">Workouts diese Woche</div>
         <ProgressBar className="mt-1.5" value={training.weekCount} max={settings.weeklyGoal} area="train" tone={training.weekCount >= settings.weeklyGoal ? 'good' : undefined} />
-        <div className="mt-2 truncate text-[10.5px] text-muted">{training.last ? `${training.last.name} · ${relativeDay(training.last.startedAt).toLowerCase()}` : 'Noch kein Workout'}</div>
+        <div className="mt-2 truncate text-[10.5px] text-muted">{training.last ? `${training.last.name} · ${relativeDayInline(training.last.startedAt)}` : 'Noch kein Workout'}</div>
       </Link>
     );
   return (
@@ -91,7 +91,7 @@ export function TrainingWidget({ compact }: { compact?: boolean }) {
           <>
             <div className="mt-2 truncate text-[14px] font-semibold">{training.last.name}</div>
             <div className="num text-[11.5px] text-muted">
-              Letztes Workout {relativeDay(training.last.startedAt).toLowerCase()} · {formatDuration(training.last.durationSec)} · {fmtVolume(training.last.totalVolume, settings.unit, true)}
+              Letztes Workout {relativeDayInline(training.last.startedAt)} · {formatDuration(training.last.durationSec)} · {fmtVolume(training.last.totalVolume, settings.unit, true)}
             </div>
           </>
         ) : (
@@ -104,7 +104,7 @@ export function TrainingWidget({ compact }: { compact?: boolean }) {
         </div>
         {training.next && (
           <div className="mt-2.5 flex items-center justify-between rounded-xl bg-elevated/70 px-3 py-2 text-[11.5px]">
-            <span className="text-muted">Als Nächstes (Rotation)</span>
+            <span className="text-muted">Als Nächstes dran</span>
             <span className="flex items-center gap-1.5 font-semibold">
               <span className="h-2 w-2 rounded-full" style={{ background: training.next.color }} /> {training.next.name}
             </span>
@@ -200,7 +200,7 @@ export function BodyWidget(_: { compact?: boolean }) {
           {weightDay && weight != null ? <AnimatedNumber value={weight} digits={1} /> : '–'}
           <span className="text-[12px] font-semibold text-subtle"> kg</span>
         </div>
-        <div className="text-[10.5px] text-muted">{weightDay ? `gewogen ${relativeDay(new Date(`${weightDay}T12:00:00`).getTime()).toLowerCase()}` : 'Aktuelles Gewicht'}</div>
+        <div className="text-[10.5px] text-muted">{weightDay ? `gewogen ${relativeDayInline(new Date(`${weightDay}T12:00:00`).getTime())}` : 'Aktuelles Gewicht'}</div>
         <div className="num mt-3.5 truncate text-[10.5px] text-muted">
           {[
             profile.goalWeightKg != null && `Ziel ${fmtNumber(profile.goalWeightKg, 1)} kg`,

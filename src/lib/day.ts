@@ -30,6 +30,8 @@ export function lastNDays(n: number, end = dayKey()): string[] {
 }
 
 const fmtShort = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' });
+const fmtMedium = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtMediumY = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
 const fmtWeekday = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
 const fmtLong = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -42,4 +44,11 @@ export function relativeDayKey(key: string, today = dayKey()): string {
   if (key === addDays(today, -1)) return 'Gestern';
   if (key === addDays(today, 1)) return 'Morgen';
   return dayLong(key);
+}
+
+/** For lists: "Heute", "Gestern", "Mo., 7. Dez." – with the year only when it is not the current one. */
+export function relativeDayShort(key: string, today = dayKey()): string {
+  if (key === today) return 'Heute';
+  if (key === addDays(today, -1)) return 'Gestern';
+  return (key.slice(0, 4) === today.slice(0, 4) ? fmtMedium : fmtMediumY).format(parseDay(key));
 }

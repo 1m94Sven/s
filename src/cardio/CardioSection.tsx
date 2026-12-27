@@ -9,9 +9,10 @@ import type { CardioKind, CardioSession } from '@/db/types';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { SectionTitle } from '@/components/ui/PageHeader';
+import { ShowMore, useShowMore } from '@/components/ui/ShowMore';
 import { useFeedback } from '@/components/ui/Feedback';
 import { useLatestWeight } from '@/components/nutrition/shared';
-import { dayKey, relativeDayKey, addDays } from '@/lib/day';
+import { dayKey, relativeDayShort, addDays } from '@/lib/day';
 import { fmtNumber } from '@/lib/units';
 import { CARDIO_KINDS, cardioKcal, cardioKind, pace } from './model';
 import { addCardio, deleteCardio } from './repo';
@@ -110,7 +111,8 @@ export function CardioSection({ openInitially = false }: { openInitially?: boole
   const [open, setOpen] = useState(openInitially);
   const [route, setRoute] = useState<CardioSession | null>(null);
   const { confirm } = useFeedback();
-  const list = useLiveQuery(() => db.cardio.orderBy('date').reverse().limit(8).toArray(), []);
+  const list = useLiveQuery(() => db.cardio.orderBy('date').reverse().limit(200).toArray(), []);
+  const more = useShowMore(list, 5);
   const week = useLiveQuery(async () => (await db.cardio.where('date').aboveOrEqual(addDays(dayKey(), -6)).toArray()).reduce((t, c) => ({ min: t.min + c.minutes, km: t.km + (c.km ?? 0) }), { min: 0, km: 0 }), []);
   return (
     <>
@@ -151,7 +153,7 @@ export function CardioSection({ openInitially = false }: { openInitially?: boole
           </button>
         ) : (
           <ul className="divide-y divide-line/60">
-            {list.map((c) => (
+            {more.rows.map((c) => (
               <li key={c.id} className="flex items-center gap-3 py-2">
                 <span className="text-[20px]" aria-hidden>
                   {cardioKind(c.kind).emoji}
@@ -163,7 +165,7 @@ export function CardioSection({ openInitially = false }: { openInitially?: boole
                     {c.gps && <span className="ml-1.5 rounded-full bg-area-move/15 px-1.5 py-0.5 align-middle text-[9.5px] font-bold text-area-move">GPS</span>}
                   </div>
                   <div className="text-[11.5px] text-muted">
-                    {relativeDayKey(c.date)} · {c.minutes} Min.{c.kcal ? ` · ≈ ${fmtNumber(c.kcal)} kcal` : ''}
+                    {relativeDayShort(c.date)} · {c.minutes} Min.{c.kcal ? ` · ≈ ${fmtNumber(c.kcal)} kcal` : ''}
                   </div>
                 </button>
                 <button
@@ -179,6 +181,7 @@ export function CardioSection({ openInitially = false }: { openInitially?: boole
             ))}
           </ul>
         )}
+        <ShowMore rest={more.rest} onClick={more.showAll} className="-mb-2" />
       </div>
       <CardioSheet open={open} onClose={() => setOpen(false)} />
       <RouteSheet session={route} onClose={() => setRoute(null)} />

@@ -35,8 +35,8 @@ export function prevLabel(p: Pick<WorkoutSet, 'weight' | 'reps' | 'holdSec'> | u
 }
 
 function TrendIcon({ t }: { t: Trend }) {
-  if (t === 'up') return <ArrowUp size={12} strokeWidth={3} className="text-good" aria-label="gesteigert" />;
-  if (t === 'down') return <ArrowDown size={12} strokeWidth={3} className="text-subtle" aria-label="weniger" />;
+  if (t === 'up') return <ArrowUp size={12} strokeWidth={3} className="shrink-0 text-good" aria-label="gesteigert" />;
+  if (t === 'down') return <ArrowDown size={12} strokeWidth={3} className="shrink-0 text-subtle" aria-label="weniger" />;
   return null;
 }
 
@@ -65,7 +65,7 @@ export const SetRow = memo(function SetRow({ set, tracking, unit, prev, suggesti
     <div
       className={clsx(
         'grid items-center gap-2 rounded-xl px-1.5 py-0.5 transition-colors',
-        tracking === 'duration' ? 'grid-cols-[40px_1fr_1.25fr_48px]' : 'grid-cols-[40px_1fr_1fr_1fr_48px]',
+        tracking === 'duration' ? 'grid-cols-[40px_1fr_1.25fr_48px]' : 'grid-cols-[34px_1.3fr_1fr_1fr_48px]',
         done && 'bg-good/[.09]',
         timerRunning && 'bg-accent/[.08] ring-1 ring-accent/40',
         invalid && 'animate-shake ring-1 ring-bad/60',
@@ -86,7 +86,7 @@ export const SetRow = memo(function SetRow({ set, tracking, unit, prev, suggesti
       <button
         onClick={() => prev && onCopyPrev(set, prev)}
         disabled={!prev || done}
-        className="num flex min-w-0 items-center justify-center gap-1 truncate rounded-lg py-2 text-[12.5px] font-medium text-subtle enabled:hover:bg-elevated enabled:hover:text-fg"
+        className="num flex min-w-0 items-center justify-center gap-0.5 truncate rounded-lg py-2 text-[12.5px] font-medium text-subtle enabled:hover:bg-elevated enabled:hover:text-fg"
         aria-label={prev ? `Letztes Mal ${prevLabel(prev, tracking, unit)} übernehmen` : 'Kein Vorwert'}
       >
         <span className="truncate">{prevLabel(prev, tracking, unit)}</span>
@@ -188,7 +188,7 @@ function NumField({
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
       }}
       className={clsx(
-        'num h-10 w-full min-w-0 rounded-xl border border-transparent bg-elevated text-center text-[15.5px] font-bold outline-none transition placeholder:font-semibold placeholder:text-subtle/80 focus:border-accent focus:bg-surface',
+        'num h-10 w-full min-w-0 rounded-xl border border-transparent bg-elevated text-center text-[15.5px] font-bold outline-none transition placeholder:font-semibold placeholder:text-subtle focus:border-accent focus:bg-surface',
         done && 'bg-transparent',
       )}
     />

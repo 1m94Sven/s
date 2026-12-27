@@ -29,18 +29,19 @@
   --elevated: 240 240 243;
   --line: 229 229 234;
   --fg: 14 15 17;
-  --muted: 92 94 104;
-  --subtle: 150 152 162;
-  --accent: 92 150 8;
+  --muted: 80 82 92;
+  /* smallest texts still reach 4.5:1 on --bg */
+  --subtle: 106 108 119;
+  --accent: 76 129 6;
   --accent-fg: 255 255 255;
   --accent-soft: 236 247 214;
-  --good: 22 163 74;
-  --warn: 217 119 6;
+  --good: 21 128 61;
+  --warn: 180 83 9;
   --bad: 220 38 38;
   --info: 37 99 235;
   /* area accents – each app area owns one hue (identity, never status) */
-  --c-train: 92 150 8;
-  --c-food: 226 98 27;
+  --c-train: 76 129 6;
+  --c-food: 202 78 14;
   --c-move: 8 145 178;
   --c-body: 124 58 237;
   --c-social: 219 39 119;
@@ -61,8 +62,8 @@
   --elevated: 30 30 35;
   --line: 40 40 46;
   --fg: 245 245 247;
-  --muted: 152 154 164;
-  --subtle: 98 100 110;
+  --muted: 168 170 180;
+  --subtle: 134 136 147;
   --accent: 205 255 64;
   --accent-fg: 12 14 4;
   --accent-soft: 41 52 14;
@@ -216,6 +217,10 @@
 .nav-ink { color: rgb(var(--chip)); }
 .nav-pill { background: rgb(var(--chip) / 0.15); }
 .nav-dot { background: rgb(var(--chip)); }
+
+/* the running workout is already on screen as the big card → the floating bar steps aside */
+.workout-bar { transition: opacity .2s, visibility .2s; }
+html[data-workout-card] .workout-bar { opacity: 0; visibility: hidden; }
 
 /* room for the floating "workout running" bar only while it is shown */
 @media (max-width: 1023px) {

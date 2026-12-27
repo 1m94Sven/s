@@ -13,7 +13,7 @@ import { Empty } from '@/components/ui/Empty';
 import { Sheet } from '@/components/ui/Sheet';
 import { useFeedback } from '@/components/ui/Feedback';
 import { MenuItem, MenuList } from '@/components/workout/ExerciseCard';
-import { relativeDay } from '@/lib/time';
+import { relativeDayInline } from '@/lib/time';
 import { unlockAudio } from '@/services/feedback';
 
 export default function PlansPage() {
@@ -94,7 +94,7 @@ export default function PlansPage() {
               {p.exercises.length > 5 && <li className="text-subtle">+ {p.exercises.length - 5} weitere</li>}
             </ul>
             <div className="mt-4 flex items-center gap-2">
-              <span className="flex-1 text-[11.5px] text-subtle">{p.lastUsedAt ? `Zuletzt ${relativeDay(p.lastUsedAt).toLowerCase()}` : 'Noch nie trainiert'}</span>
+              <span className="flex-1 text-[11.5px] text-subtle">{p.lastUsedAt ? `Zuletzt ${relativeDayInline(p.lastUsedAt)}` : 'Noch nie trainiert'}</span>
               <Button variant="primary" size="sm" onClick={() => start(p)} icon={<Play size={14} fill="currentColor" />}>
                 Starten
               </Button>

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -12,6 +12,7 @@ import {
   Flame,
   GripVertical,
   History,
+  Hourglass,
   LayoutGrid,
   Maximize2,
   Minimize2,
@@ -34,9 +35,9 @@ import { db } from '@/db/db';
 import { startWorkout } from '@/db/repo/workouts';
 import { updateSettingsWith } from '@/db/repo/settings';
 import { currentBests } from '@/db/repo/records';
-import { useActiveWorkout, useExerciseMap, useExerciseName, useLoadedSettings, useNow, useSettings } from '@/hooks/useData';
+import { useActiveWorkout, useExerciseMap, useExerciseName, useLoadedSettings, useNow, useRest, useSettings } from '@/hooks/useData';
 import { totals, weekStreak } from '@/lib/stats';
-import { clockElapsedMs, formatDuration, formatHMS, greeting, relativeDay, startOfWeek, fmtLong } from '@/lib/time';
+import { clockElapsedMs, formatClock, restRemainingMs, formatDuration, formatHMS, greeting, relativeDay, startOfWeek, fmtLong } from '@/lib/time';
 import { fmtVolume } from '@/lib/units';
 import { describePR } from '@/components/workout/PRCelebration';
 import { RECORD_LABELS } from '@/lib/labels';
@@ -45,7 +46,7 @@ import { ActivityWidget, BodyWidget, HealthHint, NutritionWidget, TrainingWidget
 import { DEFAULT_LAYOUT, addWidget, editLayout, hiddenWidgets, moveWidget, normalizeLayout, removeWidget, setWidgetSize, widgetMeta, widgetSize, type WidgetId, type WidgetSize } from '@/components/dashboard/layout';
 import { useFlip } from '@/hooks/useFlip';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
-import { DuelBanner } from '@/components/social/DuelBanner';
+import { DuelBanner } from '@/components/social/LazyDuelBanner';
 import { PetWidget } from '@/pet/PetWidget';
 import { HabitsWidget } from '@/habits/HabitsWidget';
 import { TodayHero, WeekStrip, WeightMissingCard } from '@/components/dashboard/TodayHero';
@@ -68,6 +69,7 @@ function Home({ settings }: { settings: SettingsT }) {
   const clean = !!settings.cleanMode;
   const layout = normalizeLayout(settings.homeWidgets, clean);
   const sizes = settings.homeWidgetSizes;
+  const running = useActiveWorkout();
   const sizeOf = (id: WidgetId) => widgetSize(id, sizes);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -112,7 +114,8 @@ function Home({ settings }: { settings: SettingsT }) {
         <>
           <WeekStrip />
           <WeightMissingCard />
-          <BackupReminder />
+          {/* no reminders in the middle of a workout */}
+          {!running && <BackupReminder />}
         </>
       )}
       {!editing && FEATURES.social && <DuelBanner />}
@@ -370,6 +373,21 @@ function StartWidget({ compact }: { compact?: boolean }) {
   const active = useActiveWorkout();
   const now = useNow(!!active && !active.pausedAt, 1000);
   const start = useStart();
+  const rest = useRest();
+  const resting = !!active && rest.workoutId === active.id && (rest.status === 'running' || rest.status === 'paused');
+  const card = useRef<HTMLAnchorElement>(null);
+  // while this big card is fully visible, the floating workout bar would only repeat it
+  useEffect(() => {
+    const el = card.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const root = document.documentElement;
+    const io = new IntersectionObserver(([e]) => root.toggleAttribute('data-workout-card', e.intersectionRatio > 0.95), { threshold: [0, 0.95, 1], rootMargin: '0px 0px -80px 0px' });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      root.removeAttribute('data-workout-card');
+    };
+  }, [active?.id, compact]);
   if (compact)
     return active ? (
       <Link to="/workout" className="relative flex h-full min-h-[112px] flex-col justify-between overflow-hidden rounded-3xl bg-accent p-3.5 text-accent-fg">
@@ -393,7 +411,7 @@ function StartWidget({ compact }: { compact?: boolean }) {
     );
   if (active)
     return (
-      <Link to="/workout" className="relative block overflow-hidden rounded-3xl bg-accent p-5 text-accent-fg">
+      <Link ref={card} to="/workout" className="relative block overflow-hidden rounded-3xl bg-accent p-5 text-accent-fg" data-testid="workout-card">
         <div aria-hidden className="drift pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/25 blur-3xl" />
         <div className="relative flex items-center justify-between">
           <span className="flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.1em] opacity-70">
@@ -403,7 +421,14 @@ function StartWidget({ compact }: { compact?: boolean }) {
           <ChevronRight />
         </div>
         <div className="num relative mt-3 text-[40px] font-bold leading-none tracking-[-0.03em]">{formatHMS(clockElapsedMs(active, now))}</div>
-        <div className="relative mt-2 text-[14px] font-medium opacity-75">{active.name}</div>
+        <div className="relative mt-2 flex min-h-[28px] items-center justify-between gap-3 text-[14px] font-medium">
+          <span className="truncate opacity-80">{active.name}</span>
+          {resting && (
+            <span className="num flex shrink-0 items-center gap-1.5 rounded-full bg-black/15 px-3 py-1 text-[13px] font-bold">
+              <Hourglass size={13} /> Pause {formatClock(restRemainingMs(rest, now), true)}
+            </span>
+          )}
+        </div>
       </Link>
     );
   return <TodayHero />;

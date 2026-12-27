@@ -10,7 +10,6 @@ import { Kettli } from './Kettli';
 import { CURRENCY, itemById, tierCoins, tierInfo, type ChallengeStats, type ChallengeStatus } from './model';
 import { TierDots } from './Badge';
 import { claimChallenge } from './repo';
-import { syncProfile } from '@/profile/sync';
 
 /* ---------------- one-off challenges ---------------- */
 
@@ -101,7 +100,7 @@ export function ChallengesSection({ pet, level, data, onUnlock }: { pet: PetStat
                     onClick={async () => {
                       const r = await claimChallenge(c.id, data.stats);
                       if (r) {
-                        void syncProfile().catch(() => {}); // online profile shows the new badge
+                        void import('@/profile/sync').then((m) => m.syncProfile()).catch(() => {}); // online profile shows the new badge
                         const name = tierInfo(r.tier).name;
                         onUnlock([`${name}: ${r.item}`, `+${r.coins} ${CURRENCY}`]);
                         toast(r.tier === 1 ? `${name} geschafft! ${r.item} freigeschaltet und angelegt` : `${name} geschafft! Dein ${r.item} glänzt jetzt in ${name}`, 'success');

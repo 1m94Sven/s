@@ -95,7 +95,7 @@ export function adviseNext(o: { exerciseId: string; target: string; tracking: Tr
     return { kind: 'increase', weight: next, reps: lo, delta: next - top, title: `+${W(next - top)} → ${W(next)}`, text: `Alle Sätze mit ${W(top)} ≥ ${hi} Wdh. geschafft – heute ${W(next)}, Ziel ${lo} Wdh.` };
   }
   if (avg < lo - 1) {
-    const next = round(top * 0.9, step);
+    const next = Math.round(top * 0.9 * 2) / 2; // a weight you can actually load
     return { kind: 'decrease', weight: next, reps: lo, delta: next - top, title: `${W(next)}`, text: `Mit ${W(top)} lagst du unter ${lo} Wdh. – heute 10 % leichter und sauber in den Zielbereich.` };
   }
   if (minReps >= lo) {
@@ -103,4 +103,16 @@ export function adviseNext(o: { exerciseId: string; target: string; tracking: Tr
     return { kind: 'reps', weight: top, reps: goal, delta: 0, title: `${W(top)} × ${goal}`, text: `Gleiches Gewicht, eine Wiederholung mehr pro Satz. Bei ${hi} Wdh. in allen Sätzen geht's hoch auf ${W(round(top + step, step))}.` };
   }
   return { kind: 'hold', weight: top, reps: lo, delta: 0, title: `${W(top)} × ${lo}`, text: `Bleib bei ${W(top)}, bis alle Sätze mindestens ${lo} Wdh. schaffen.` };
+}
+
+/**
+ * Target reps for one set. The advice names the goal of the weakest set; a set that already managed more last time
+ * gets its own goal (one more, up to the top of the range) instead of a step back.
+ */
+export function targetReps(advice: Advice, target: string, prev: Pick<LastSet, 'weight' | 'reps'> | undefined): number | null {
+  const range = parseRange(target);
+  if (!range || advice.reps == null || !prev?.reps || (advice.kind !== 'reps' && advice.kind !== 'hold')) return advice.reps;
+  if ((prev.weight ?? 0) < (advice.weight ?? 0)) return advice.reps; // done with less weight – not comparable
+  const own = advice.kind === 'reps' ? prev.reps + 1 : prev.reps;
+  return Math.max(advice.reps, Math.min(range[1], own));
 }

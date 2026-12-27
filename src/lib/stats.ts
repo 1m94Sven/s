@@ -121,6 +121,20 @@ export function buckets(
   return { granularity, data: [...map.values()].map((b) => ({ ...b, minutes: Math.round(b.minutes) })) };
 }
 
+/**
+ * Change of the mean volume, second vs. first half, in percent (null = not enough data).
+ * Buckets before the first workout and the bucket that is still running do not count – both would fake a trend.
+ */
+export function volumeTrend(values: number[]): number | null {
+  const first = values.findIndex((v) => v > 0);
+  const data = first < 0 ? [] : values.slice(first, -1);
+  if (data.length < 4) return null;
+  const half = Math.floor(data.length / 2);
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const a = avg(data.slice(0, half));
+  return a === 0 ? null : Math.round(((avg(data.slice(-half)) - a) / a) * 100);
+}
+
 export interface MuscleShare {
   muscle: MuscleGroup;
   sets: number;
