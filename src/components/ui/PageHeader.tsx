@@ -35,7 +35,7 @@ export function PageHeader({
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           {icon && <span className={clsx('chip mb-2 h-8 w-8', area ? `chip-${area}` : 'chip-train')}>{icon}</span>}
-          <h1 className="title-xl truncate">{title}</h1>
+          <h1 className="title-xl line-clamp-3 break-words hyphens-auto">{title}</h1>
           {subtitle && <p className="mt-0.5 text-[12.5px] text-muted">{subtitle}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}

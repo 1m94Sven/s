@@ -16,12 +16,13 @@ export type MuscleGroup =
   | 'quads'
   | 'hamstrings'
   | 'glutes'
+  | 'adductors'
   | 'calves'
   | 'core'
   | 'fullbody'
   | 'cardio';
 
-export type ExerciseCategory = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'other';
+export type ExerciseCategory = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'other';
 
 /**
  * How a set of this exercise is measured.

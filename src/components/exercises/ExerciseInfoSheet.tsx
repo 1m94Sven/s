@@ -15,7 +15,7 @@ export function ExerciseInfoSheet({ exerciseId, onClose }: { exerciseId: string 
     <Sheet open={!!exerciseId} onClose={onClose} title={ex ? name(ex) : 'Übung'}>
       {ex && (
         <div data-testid="exercise-info">
-          <MuscleMap primary={ex.muscleGroup} secondary={ex.secondaryMuscles} className="mx-auto h-60 w-full max-w-xs" />
+          <MuscleMap exercise={ex} />
           <div className="mt-4 flex flex-wrap gap-1.5">
             <Badge>{CATEGORY_LABELS[ex.category]}</Badge>
           </div>

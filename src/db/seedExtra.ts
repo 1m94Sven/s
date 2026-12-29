@@ -1,6 +1,6 @@
 import type { ExerciseCategory, MuscleGroup, TrackingType } from './types';
 
-type SeedExercise = {
+export type SeedExercise = {
   id: string;
   nameDe: string;
   nameEn: string;

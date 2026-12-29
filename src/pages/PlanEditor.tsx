@@ -353,7 +353,7 @@ function SortableRow({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 font-semibold">
             {tag && <span className="num shrink-0 rounded-md bg-area-train px-1.5 py-[3px] text-[11px] font-bold leading-none text-accent-fg">{tag}</span>}
-            <span className="truncate">{name(ex)}</span>
+            <span className="line-clamp-2 leading-snug">{name(ex)}</span>
           </div>
           <div className="text-[11.5px] text-muted">{ex ? MUSCLE_LABELS[ex.muscleGroup] : 'Gelöschte Übung'}</div>
         </div>

@@ -101,6 +101,10 @@ await page.getByTestId('exercise-info').getByTestId('muscle-map').waitFor();
 const prim = await page.getByTestId('exercise-info').locator('[data-on="primary"]').count();
 if (prim < 1) fail('muscle map highlights nothing');
 await shot('n2-muscles');
+await page.getByTestId('muscle-map').locator('figcaption button').first().click(); // look closer at one muscle
+await page.getByTestId('muscle-text').waitFor();
+await page.getByRole('button', { name: 'Ganz zeigen' }).click();
+await page.getByText('Tippe auf einen Muskel').waitFor();
 await page.keyboard.press('Escape');
 log('exercise info sheet with muscle map,', prim, 'primary regions');
 await page.getByRole('button', { name: 'Programm übernehmen' }).click();

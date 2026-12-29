@@ -58,7 +58,7 @@ await page.getByRole('button', { name: /^BR?\w*\s*Bankdrücken/ }).first().click
   await page.locator('li button', { hasText: 'Bankdrücken' }).first().click();
 });
 await page.getByLabel('Übung suchen').fill('plank');
-await page.locator('li button', { hasText: 'Plank' }).click();
+await page.locator('li button', { hasText: 'Plank' }).first().click(); // exact name comes first
 await page.getByRole('button', { name: /2 Übungen hinzufügen/ }).click();
 await page.locator('section[aria-label="Bankdrücken"]').waitFor();
 log('exercises added via picker');
@@ -125,7 +125,7 @@ log('duration exercise completed');
   await page.keyboard.type('Seit', { delay: 180 }); // real typing while timers tick
   await until(async () => (await search.inputValue()) === 'Seit', 'search input lost focus/characters while timer runs');
   await page.getByRole('button', { name: 'Schultern', exact: true }).click(); // muscle filter works too
-  await page.locator('li button', { hasText: 'Seitheben' }).click();
+  await page.locator('li button', { hasText: 'Seitheben' }).first().click();
   await page.getByRole('button', { name: /1 Übung hinzufügen/ }).click();
   await page.locator('section[aria-label="Seitheben"]').waitFor();
   const clockAfter = await clock.textContent();

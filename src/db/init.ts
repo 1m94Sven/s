@@ -5,16 +5,26 @@ import { STARTER_PLANS, newPlanExercise } from './repo/plans';
 import { uid } from '@/lib/id';
 
 /**
- * First-start initialisation. Idempotent: seeds the 20 starter exercises (by stable id)
- * and three starter plans only once.
+ * Adds standard exercises this device does not know yet (new app version, old backup).
+ * Deleted ones stay deleted, and an own exercise with the same name is not doubled.
  */
+export async function addMissingExercises(): Promise<number> {
+  return db.transaction('rw', db.exercises, async () => {
+    const known = await db.exercises.toArray();
+    const ids = new Set(known.map((e) => e.id));
+    const own = new Set(known.filter((e) => e.isCustom && !e.deletedAt).map((e) => e.nameDe.trim().toLowerCase()));
+    const missing = buildSeedExercises().filter((e) => !ids.has(e.id) && !own.has(e.nameDe.toLowerCase()));
+    if (missing.length) await db.exercises.bulkAdd(missing);
+    return missing.length;
+  });
+}
+
+/** Runs on every start: keeps the exercise library complete, starter plans and settings only once. */
 export async function initDatabase(): Promise<void> {
-  await db.transaction('rw', db.exercises, db.settings, db.plans, async () => {
+  await addMissingExercises();
+  await db.transaction('rw', db.settings, db.plans, async () => {
     const settings = await db.settings.get('settings');
     if (settings) return;
-    const seed = buildSeedExercises();
-    const existing = new Set((await db.exercises.toCollection().primaryKeys()) as string[]);
-    await db.exercises.bulkAdd(seed.filter((e) => !existing.has(e.id)));
     const now = Date.now();
     for (const p of STARTER_PLANS) {
       await db.plans.add({

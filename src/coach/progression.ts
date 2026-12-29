@@ -6,6 +6,8 @@
 import type { SetKind, TrackingType } from '@/db/types';
 import { isWorkKind } from '@/lib/setKinds';
 import { catalogEntry } from './catalog';
+import { swapMeta } from './swap';
+import { STANDARD_EXERCISES } from '@/db/seed';
 
 export interface LastSet {
   kind: SetKind;
@@ -41,8 +43,8 @@ export function parseRange(target: string): [number, number] | null {
 
 /** Weight step per exercise: big lower-body lifts +5 kg, dumbbells/isolation +1–2 kg, rest +2,5 kg. */
 export function incrementFor(exerciseId: string): number {
-  const c = catalogEntry(exerciseId);
-  const db = /(^|-)db-|dumbbell|kurzhantel/i.test(exerciseId);
+  const c = swapMeta(exerciseId);
+  const db = /(^|-)db-|dumbbell|kurzhantel/i.test(exerciseId) || (!catalogEntry(exerciseId) && STANDARD_EXERCISES.find((e) => e.id === exerciseId)?.category === 'dumbbell');
   if (c && (c.pattern === 'squat' || c.pattern === 'hinge') && c.compound && !db) return 5;
   if (db) return 2;
   if (c && !c.compound) return c.pattern === 'calf' || c.pattern === 'quad_iso' || c.pattern === 'ham_iso' ? 2.5 : 1;

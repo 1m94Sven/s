@@ -157,7 +157,7 @@ export function ExerciseCard({ workout, we, sets, onToggleSet, invalidSetId, sup
         <div className="min-w-0 flex-1 pt-0.5">
           <h3 className="flex items-center gap-1.5 text-[15.5px] font-bold leading-tight tracking-tight">
             {superset && <span className="num shrink-0 rounded-md bg-area-train px-1.5 py-[3px] text-[11.5px] leading-none text-accent-fg">{superset.tag}</span>}
-            <span className="truncate">{name(we.snapshot)}</span>
+            <span className="line-clamp-2 leading-snug">{name(we.snapshot)}</span>
           </h3>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted">
             <span>{MUSCLE_LABELS[we.snapshot.muscleGroup]}</span>

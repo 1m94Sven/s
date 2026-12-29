@@ -4,7 +4,7 @@ import type { Exercise } from '@/db/types';
 import { useExerciseName, useExercises } from '@/hooks/useData';
 import { alternativesFor } from '@/coach/swap';
 import type { Equipment, Joint } from '@/coach/catalog';
-import { matchesSearch } from '@/db/repo/exercises';
+import { matchesSearch, searchExercises } from '@/db/repo/exercises';
 import { CATEGORY_LABELS, MUSCLE_LABELS } from '@/lib/labels';
 import { Sheet } from '@/components/ui/Sheet';
 import { MuscleIcon } from './MuscleIcon';
@@ -34,9 +34,14 @@ export function SwapSheet({
   const current = all?.find((e) => e.id === exerciseId);
   const alt = useMemo(() => (exerciseId && all ? alternativesFor(exerciseId, all, { equipment, limits }) : { same: [], muscle: [] }), [exerciseId, all, equipment, limits]);
   const filter = (xs: Exercise[]) => (q.trim() ? xs.filter((e) => matchesSearch(e, q)) : xs);
+  const others = useMemo(() => {
+    if (!q.trim() || !all) return [];
+    const shown = new Set([exerciseId, ...alt.same.map((e) => e.id), ...alt.muscle.map((e) => e.id)]);
+    return searchExercises(all.filter((e) => !e.deletedAt && !shown.has(e.id)), q);
+  }, [q, all, alt, exerciseId]);
 
   const row = (e: Exercise) => (
-    <li key={e.id}>
+    <li key={e.id} className="row-lazy">
       <button
         onClick={() => {
           onPick(e.id);
@@ -48,7 +53,7 @@ export function SwapSheet({
       >
         <MuscleIcon muscle={e.muscleGroup} size={34} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13.5px] font-semibold">{name(e)}</span>
+          <span className="line-clamp-2 text-[13.5px] font-semibold leading-snug">{name(e)}</span>
           <span className="block text-[11px] text-muted">
             {MUSCLE_LABELS[e.muscleGroup]} · {CATEGORY_LABELS[e.category]}
           </span>
@@ -78,7 +83,13 @@ export function SwapSheet({
           <ul>{filter(alt.muscle).map(row)}</ul>
         </>
       )}
-      {!filter(alt.same).length && !filter(alt.muscle).length && <p className="py-6 text-center text-[13px] text-muted">Keine passende Alternative gefunden.</p>}
+      {others.length > 0 && (
+        <>
+          <div className="label mb-1 mt-4 px-2">Andere Übungen</div>
+          <ul>{others.map(row)}</ul>
+        </>
+      )}
+      {!filter(alt.same).length && !filter(alt.muscle).length && !others.length && <p className="py-6 text-center text-[13px] text-muted">Keine passende Alternative gefunden.</p>}
     </Sheet>
   );
 }

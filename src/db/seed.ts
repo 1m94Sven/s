@@ -1,5 +1,6 @@
 import type { Exercise, ExerciseCategory, MuscleGroup, TrackingType } from './types';
 import { EXTRA_SEED_EXERCISES } from './seedExtra';
+import { LIBRARY_EXERCISES } from './library';
 
 type SeedExercise = {
   id: string;
@@ -232,8 +233,11 @@ export const SEED_EXERCISES: SeedExercise[] = [
   },
 ];
 
+/** everything the app ships with */
+export const STANDARD_EXERCISES = [...SEED_EXERCISES, ...EXTRA_SEED_EXERCISES, ...LIBRARY_EXERCISES];
+
 export function buildSeedExercises(now = Date.now()): Exercise[] {
-  return [...SEED_EXERCISES, ...EXTRA_SEED_EXERCISES].map((e) => ({
+  return STANDARD_EXERCISES.map((e) => ({
     ...e,
     isCustom: 0,
     deletedAt: null,

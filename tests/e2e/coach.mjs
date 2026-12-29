@@ -60,6 +60,7 @@ await page.getByRole('heading', { name: 'Deine Körperdaten' }).waitFor();
 if ((await page.getByLabel('Gewicht').inputValue()) !== '84') fail('body data not prefilled from the profile');
 await page.getByRole('button', { name: 'Plan erstellen' }).click();
 await page.getByRole('heading', { name: 'Dein Programm' }).waitFor();
+await page.getByTestId('program-day-0').waitFor();
 const days = await page.locator('[data-testid^="program-day-"]').count();
 if (days !== 4) fail('expected 4 training days, got ' + days);
 const allText = await page.locator('[data-testid^="program-day-"]').allInnerTexts();

@@ -10,6 +10,7 @@ export const MUSCLE_LABELS: Record<MuscleGroup, string> = {
   quads: 'Quadrizeps',
   hamstrings: 'Beinbeuger',
   glutes: 'Gesäß',
+  adductors: 'Innenschenkel',
   calves: 'Waden',
   core: 'Bauch & Core',
   fullbody: 'Ganzkörper',
@@ -22,6 +23,8 @@ export const CATEGORY_LABELS: Record<ExerciseCategory, string> = {
   machine: 'Maschine',
   cable: 'Kabelzug',
   bodyweight: 'Körpergewicht',
+  kettlebell: 'Kettlebell',
+  band: 'Band',
   other: 'Sonstiges',
 };
 
@@ -50,6 +53,7 @@ export const MUSCLE_ORDER: MuscleGroup[] = [
   'quads',
   'hamstrings',
   'glutes',
+  'adductors',
   'calves',
   'core',
   'fullbody',

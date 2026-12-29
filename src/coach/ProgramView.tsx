@@ -128,7 +128,7 @@ function TrainingTab({ r, onSwap, onStart, startDisabled }: { r: ProgramResult; 
                 <li key={`${e.exerciseId}-${ei}`} className="flex items-center gap-2 py-2">
                   <span className="num w-5 shrink-0 text-center text-[11px] font-bold text-subtle">{ei + 1}</span>
                   <div className="min-w-0 flex-1">
-                    <button onClick={() => setInfo(e.exerciseId)} className="block max-w-full truncate text-left text-[13.5px] font-semibold underline decoration-line decoration-dotted underline-offset-4" aria-label={`${name(exMap.get(e.exerciseId))} ansehen`}>
+                    <button onClick={() => setInfo(e.exerciseId)} className="line-clamp-2 max-w-full text-left text-[13.5px] font-semibold underline decoration-line decoration-dotted underline-offset-4" aria-label={`${name(exMap.get(e.exerciseId))} ansehen`}>
                       {name(exMap.get(e.exerciseId))}
                     </button>
                     <div className="num text-[11.5px] text-muted">

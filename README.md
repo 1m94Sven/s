@@ -48,11 +48,11 @@ Unter **Training → „Plan erstellen lassen“** fragt der Coach in 8 Schritte
 
 Mit **„Noch genauer – 4 Zusatzfragen“** kommen eigene Wochentage, Bestwerte (Startgewichte daraus), Schlaf/Stress/Beruf (passt Volumen und Kalorien an) und Übungen, die man nicht machen will, dazu.
 
-**Gewichtssteigerung:** Im Programm steht je Übung „Nächstes Mal: …“, im laufenden Workout „Heute: …“ (doppelte Progression: erst Wiederholungen bis zum oberen Ende, dann +5 kg bei großen Grundübungen, +2 kg bei Kurzhanteln, +1–2,5 kg bei Isolation; bei deutlichem Unterschreiten 10 % leichter). Logik in `src/coach/progression.ts`. Tippt man auf eine Übung, zeigt eine **Muskelkarte** (vorne/hinten) die Haupt- und Hilfsmuskeln.
+**Gewichtssteigerung:** Im Programm steht je Übung „Nächstes Mal: …“, im laufenden Workout „Heute: …“ (doppelte Progression: erst Wiederholungen bis zum oberen Ende, dann +5 kg bei großen Grundübungen, +2 kg bei Kurzhanteln, +1–2,5 kg bei Isolation; bei deutlichem Unterschreiten 10 % leichter). Logik in `src/coach/progression.ts`. Tippt man auf eine Übung, zeigt eine **Muskelfigur** (vorne/hinten, 24 einzelne Muskeln), was arbeitet und wie stark: Hauptmuskel, arbeitet stark mit, unterstützt. Antippen zoomt auf den Muskel und erklärt ihn. Daten: `src/lib/muscles.ts`; Zeichnung nach react-native-body-highlighter (MIT, Hinweis in `src/components/exercises/bodyPaths.ts`).
 
 Einsteiger werden auf Belastung 3 begrenzt. „Programm übernehmen“ legt je Trainingstag einen Plan an, setzt Wochen-, Schritt- und Ernährungsziele. Die Regeln stehen in `src/coach/generator.ts`, die Spezifikation in `docs/MASTERPROMPT.md`.
 
-**Übungen tauschen** geht im Programm, im Plan-Editor und im laufenden Workout (solange noch kein Satz abgeschlossen ist): zuerst Übungen mit gleichem Bewegungsmuster, dann gleiche Muskelgruppe – gefiltert nach Ausstattung und Beschwerden. Die Bibliothek umfasst 51 Übungen.
+**Übungen tauschen** geht im Programm, im Plan-Editor und im laufenden Workout (solange noch kein Satz abgeschlossen ist): zuerst Übungen mit gleichem Bewegungsmuster, dann gleiche Muskelgruppe – gefiltert nach Ausstattung und Beschwerden. Die Bibliothek umfasst rund 360 Übungen (`src/db/seedLibrary.ts`, eine Zeile je Übung). Neue Übungen kommen beim nächsten Start automatisch auf bestehende Geräte; gelöschte bleiben gelöscht. Die Suche kennt andere Namen, Muskeln, Geräte und Tippfehler.
 
 ## Schlaf-Screenshots
 

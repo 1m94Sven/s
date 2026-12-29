@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Dumbbell, Plus, Search } from 'lucide-react';
 import { useExercises, useExerciseName } from '@/hooks/useData';
-import { matchesSearch } from '@/db/repo/exercises';
+import { searchExercises } from '@/db/repo/exercises';
 import { CATEGORY_LABELS, MUSCLE_LABELS, MUSCLE_ORDER } from '@/lib/labels';
 import type { ExerciseCategory, MuscleGroup } from '@/db/types';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -21,29 +21,24 @@ export default function ExercisesPage() {
   const [creating, setCreating] = useState(false);
 
   const visible = useMemo(() => (all ?? []).filter((e) => !e.deletedAt), [all]);
-  const list = useMemo(
-    () =>
-      visible
-        .filter(
-          (e) =>
-            (muscle === 'all' || e.muscleGroup === muscle) &&
-            (cat === 'all' || (cat === 'custom' ? e.isCustom === 1 : e.category === cat)) &&
-            matchesSearch(e, q),
-        )
-        .sort((a, b) => name(a).localeCompare(name(b), 'de')),
-    [visible, muscle, cat, q, name],
-  );
+  const list = useMemo(() => {
+    const filtered = visible
+      .filter((e) => (muscle === 'all' || e.muscleGroup === muscle) && (cat === 'all' || (cat === 'custom' ? e.isCustom === 1 : e.category === cat)))
+      .sort((a, b) => name(a).localeCompare(name(b), 'de'));
+    return searchExercises(filtered, q);
+  }, [visible, muscle, cat, q, name]);
   const muscles = MUSCLE_ORDER.filter((m) => visible.some((e) => e.muscleGroup === m));
 
   // group by first letter for scannability
   const groups = useMemo(() => {
+    if (q.trim()) return [['', list] as [string, typeof list]]; // best match first
     const g = new Map<string, typeof list>();
     for (const e of list) {
       const k = name(e).charAt(0).toUpperCase();
       g.set(k, [...(g.get(k) ?? []), e]);
     }
     return [...g.entries()];
-  }, [list, name]);
+  }, [list, name, q]);
 
   return (
     <div className="page">
@@ -60,7 +55,7 @@ export default function ExercisesPage() {
       <div className="sticky top-0 z-20 -mx-4 bg-bg/90 px-4 pb-3 pt-2 backdrop-blur-xl sm:-mx-6 sm:px-6" style={{ top: 0 }}>
         <div className="relative">
           <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle" />
-          <input className="field bg-surface pl-10" placeholder="Name suchen (deutsch oder englisch) …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Übungen suchen" />
+          <input className="field bg-surface pl-10" placeholder="Name, Muskel oder Gerät suchen …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Übungen suchen" />
         </div>
         <div className="scroll-x -mx-4 mt-3 px-4 sm:-mx-6 sm:px-6">
           <Chip active={muscle === 'all'} onClick={() => setMuscle('all')}>
@@ -105,17 +100,17 @@ export default function ExercisesPage() {
       )}
 
       <div className="mt-1 space-y-4">
-        {groups.map(([letter, items]) => (
+        {(list.length ? groups : []).map(([letter, items]) => (
           <section key={letter}>
-            <div className="label mb-1.5 px-1">{letter}</div>
+            {letter && <div className="label mb-1.5 px-1">{letter}</div>}
             <ul className="card divide-y divide-line/60 overflow-hidden">
               {items.map((e) => (
-                <li key={e.id}>
+                <li key={e.id} className="row-lazy">
                   <Link to={`/exercises/${e.id}`} className="flex items-center gap-3 px-3.5 py-3 transition hover:bg-elevated/50">
                     <MuscleIcon muscle={e.muscleGroup} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="truncate font-semibold">{name(e)}</span>
+                        <span className="line-clamp-2 font-semibold leading-snug">{name(e)}</span>
                         {e.isCustom === 1 && <Badge tone="accent">Eigene</Badge>}
                       </div>
                       <div className="truncate text-[12.5px] text-muted">

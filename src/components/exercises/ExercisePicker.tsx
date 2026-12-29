@@ -5,9 +5,9 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { useExercises, useExerciseName } from '@/hooks/useData';
-import { matchesSearch } from '@/db/repo/exercises';
+import { searchExercises } from '@/db/repo/exercises';
 import { CATEGORY_LABELS, MUSCLE_LABELS, MUSCLE_ORDER } from '@/lib/labels';
-import type { MuscleGroup } from '@/db/types';
+import type { ExerciseCategory, MuscleGroup } from '@/db/types';
 import { MuscleIcon } from './MuscleIcon';
 import { ExerciseForm } from './ExerciseForm';
 
@@ -30,18 +30,20 @@ export function ExercisePicker({
   const [sel, setSel] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
 
-  const list = useMemo(
-    () =>
-      (all ?? [])
-        .filter((e) => !e.deletedAt && (muscle === 'all' || e.muscleGroup === muscle) && matchesSearch(e, q))
-        .sort((a, b) => name(a).localeCompare(name(b), 'de')),
-    [all, muscle, q, name],
-  );
+  const [cat, setCat] = useState<ExerciseCategory | 'all'>('all');
+  const list = useMemo(() => {
+    const filtered = (all ?? [])
+      .filter((e) => !e.deletedAt && (muscle === 'all' || e.muscleGroup === muscle) && (cat === 'all' || e.category === cat))
+      .sort((a, b) => name(a).localeCompare(name(b), 'de'));
+    return searchExercises(filtered, q);
+  }, [all, muscle, cat, q, name]);
   const muscles = useMemo(() => MUSCLE_ORDER.filter((m) => (all ?? []).some((e) => !e.deletedAt && e.muscleGroup === m)), [all]);
 
   const close = () => {
     setSel([]);
     setQ('');
+    setMuscle('all');
+    setCat('all');
     onClose();
   };
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -72,7 +74,7 @@ export function ExercisePicker({
         <div className="sticky top-0 z-10 -mx-5 bg-surface px-5 pb-3">
           <div className="relative">
             <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle" />
-            <input className="field pl-10" placeholder="Übung suchen …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Übung suchen" />
+            <input className="field pl-10" placeholder="Name, Muskel oder Gerät …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Übung suchen" />
           </div>
           <div className="scroll-x -mx-5 mt-3 px-5">
             <Chip active={muscle === 'all'} onClick={() => setMuscle('all')}>
@@ -84,21 +86,22 @@ export function ExercisePicker({
               </Chip>
             ))}
           </div>
+          <div className="scroll-x -mx-5 mt-2 px-5">
+            <Chip active={cat === 'all'} onClick={() => setCat('all')}>
+              Jedes Gerät
+            </Chip>
+            {(Object.keys(CATEGORY_LABELS) as ExerciseCategory[]).map((c) => (
+              <Chip key={c} active={cat === c} onClick={() => setCat(c)}>
+                {CATEGORY_LABELS[c]}
+              </Chip>
+            ))}
+          </div>
         </div>
-        <button
-          onClick={() => setCreating(true)}
-          className="mb-1 flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left font-semibold text-fg hover:bg-elevated"
-        >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-dashed border-line text-muted">
-            <Plus size={18} />
-          </span>
-          Eigene Übung erstellen
-        </button>
         <ul className="divide-y divide-line/60">
           {list.map((e) => {
             const on = sel.includes(e.id);
             return (
-              <li key={e.id}>
+              <li key={e.id} className="row-lazy">
                 <button
                   onClick={() => toggle(e.id)}
                   aria-pressed={on}
@@ -106,7 +109,7 @@ export function ExercisePicker({
                 >
                   <MuscleIcon muscle={e.muscleGroup} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{name(e)}</div>
+                    <div className="line-clamp-2 font-semibold leading-snug">{name(e)}</div>
                     <div className="truncate text-[12.5px] text-muted">
                       {MUSCLE_LABELS[e.muscleGroup]} · {CATEGORY_LABELS[e.category]}
                       {e.isCustom ? ' · Eigene' : ''}
@@ -126,6 +129,15 @@ export function ExercisePicker({
           })}
         </ul>
         {!list.length && <p className="py-10 text-center text-[13px] text-muted">Keine Übung gefunden.</p>}
+        <button
+          onClick={() => setCreating(true)}
+          className="mt-2 flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left font-semibold text-fg hover:bg-elevated"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-dashed border-line text-muted">
+            <Plus size={18} />
+          </span>
+          Eigene Übung erstellen
+        </button>
       </Sheet>
       <ExerciseForm open={creating} onClose={() => setCreating(false)} onSaved={(id) => setSel((s) => [...s, id])} />
     </>

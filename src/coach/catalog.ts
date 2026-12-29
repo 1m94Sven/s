@@ -111,4 +111,5 @@ export const CATALOG: CatalogEntry[] = [
 ];
 
 const BY_ID = new Map(CATALOG.map((c) => [c.id, c]));
+/** Hand-written entries: these are the exercises the plan generator uses. */
 export const catalogEntry = (id: string) => BY_ID.get(id);

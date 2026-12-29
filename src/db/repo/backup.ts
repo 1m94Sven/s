@@ -1,3 +1,4 @@
+import { addMissingExercises } from '../init';
 import { db } from '../db';
 import { rebuildExerciseRecords, rebuildWorkoutVolumeRecords } from './records';
 import { recomputePrCounts } from './workouts';
@@ -164,6 +165,7 @@ export async function importJSON(text: string): Promise<{ workouts: number }> {
   await rebuildExerciseRecords(exIds);
   await rebuildWorkoutVolumeRecords();
   await recomputePrCounts();
+  await addMissingExercises(); // a backup of an older version knows fewer exercises
   return { workouts: data.workouts.length };
 }
 

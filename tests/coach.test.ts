@@ -177,7 +177,7 @@ describe('coach: apply, swap, history', async () => {
   const { db } = await import('@/db/db');
   const { initDatabase } = await import('@/db/init');
   const { applyProgram, getProgram, loadHistory, swapProgramExercise } = await import('@/coach/repo');
-  const { alternativesFor } = await import('@/coach/swap');
+  const { alternativesFor, swapMeta } = await import('@/coach/swap');
   const { getProfile } = await import('@/health/repo');
   const { getSettings } = await import('@/db/repo/settings');
 
@@ -209,7 +209,7 @@ describe('coach: apply, swap, history', async () => {
     const all = await db.exercises.toArray();
     const alt = alternativesFor(first, all, { equipment: 'gym' });
     expect(alt.same.length).toBeGreaterThan(0);
-    expect(alt.same.every((e) => catalogEntry(e.id)!.pattern === catalogEntry(first)!.pattern)).toBe(true);
+    expect(alt.same.every((e) => swapMeta(e.id)!.pattern === swapMeta(first)!.pattern)).toBe(true);
     await swapProgramExercise(0, 0, alt.same[0].id);
     expect((await getProgram())!.result.days[0].exercises[0].exerciseId).toBe(alt.same[0].id);
     expect((await db.plans.get(p.planIds[0]))!.exercises[0].exerciseId).toBe(alt.same[0].id);
@@ -218,9 +218,10 @@ describe('coach: apply, swap, history', async () => {
   it('alternatives respect equipment and joints; custom exercises appear by muscle group', async () => {
     const all = await db.exercises.toArray();
     const home = alternativesFor('ex-bench-press', all, { equipment: 'bodyweight' });
-    expect(home.same.map((e) => e.id)).toEqual(['ex-push-up']);
+    expect(home.same.map((e) => e.id)).toContain('ex-push-up');
+    expect([...home.same, ...home.muscle].every((e) => e.category === 'bodyweight')).toBe(true);
     const knee = alternativesFor('ex-leg-press', all, { limits: ['knee'] });
-    expect(knee.same.every((e) => !catalogEntry(e.id)!.stress.includes('knee'))).toBe(true);
+    expect(knee.same.every((e) => !swapMeta(e.id)!.stress.includes('knee'))).toBe(true);
     await db.exercises.add({ ...all[0], id: 'custom-1', nameDe: 'Mein Brustdrücken', muscleGroup: 'chest', isCustom: 1 });
     const mine = alternativesFor('ex-bench-press', await db.exercises.toArray());
     expect(mine.muscle.some((e) => e.id === 'custom-1')).toBe(true);

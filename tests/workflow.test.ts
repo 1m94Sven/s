@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db/db';
+import { STANDARD_EXERCISES } from '@/db/seed';
 import { initDatabase } from '@/db/init';
 import * as W from '@/db/repo/workouts';
 import { saveExerciseNote, deleteExercise, createExercise } from '@/db/repo/exercises';
@@ -37,7 +38,7 @@ beforeEach(async () => {
 describe('initialisation', () => {
   it('seeds all standard exercises and starter plans exactly once', async () => {
     await initDatabase();
-    expect(await db.exercises.count()).toBe(51);
+    expect(await db.exercises.count()).toBe(STANDARD_EXERCISES.length);
     expect(await db.plans.count()).toBe(3);
   });
 });

@@ -135,12 +135,11 @@ export default function ExerciseDetail() {
       )}
 
       <div className="card p-3.5">
-        <MuscleMap primary={meta.muscleGroup} secondary={ex?.secondaryMuscles ?? []} className="mx-auto mb-3 h-64 w-full max-w-sm" />
+        <MuscleMap exercise={ex ?? { muscleGroup: meta.muscleGroup, id }} className="mb-4" />
         <div className="min-w-0">
           <div className="flex flex-wrap gap-1.5">
             <Badge tone="accent">{MUSCLE_LABELS[meta.muscleGroup]}</Badge>
             <Badge>{CATEGORY_LABELS[meta.category]}</Badge>
-            {ex?.secondaryMuscles.map((m) => <Badge key={m}>{MUSCLE_LABELS[m]}</Badge>)}
           </div>
           <p className="mt-2 text-[13px] leading-relaxed text-muted">{ex?.description || 'Keine Beschreibung.'}</p>
           <p className="mt-2 text-[11.5px] text-subtle">Erfassung: {TRACKING_LABELS[tracking]}</p>
