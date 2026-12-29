@@ -49,7 +49,7 @@ export function DayCard() {
       <div className="flex items-center gap-4 min-[360px]:gap-5">
         <div className="relative">
           {glow && <span aria-hidden className="ring-glow absolute inset-0 rounded-full bg-[radial-gradient(circle,rgb(255_190_31/0.8),transparent_70%)]" />}
-          <DayRing day={day} goals={goals} live size={window.innerWidth < 350 ? 118 : 148} />
+          <DayRing day={day} goals={goals} size={window.innerWidth < 350 ? 118 : 148} />
         </div>
         <GoalValues day={day} goals={goals} />
       </div>

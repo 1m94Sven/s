@@ -1,4 +1,3 @@
-import { skyAt, sunTimes } from '@/day/sky';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/db';
 import type { Med, MedLog, WorkoutSet } from '@/db/types';
@@ -84,28 +83,6 @@ describe('supersets', () => {
     expect(wes.map((e) => !!e.superset)).toEqual([true, true, false]);
     await setWorkoutSuperset(w, wes[0].id, []);
     expect((await db.workoutExercises.where('workoutId').equals(w).toArray()).some((e) => e.superset)).toBe(false);
-  });
-});
-
-describe('sky', () => {
-  const H = 3_600_000;
-  const len = (d: Date) => (sunTimes(d).set - sunTimes(d).rise) / H;
-  it('days are long in summer and short in winter', () => {
-    expect(len(new Date(2026, 5, 21))).toBeCloseTo(16.6, 0);
-    expect(len(new Date(2026, 11, 21))).toBeCloseTo(7.9, 0);
-    const { rise, set } = sunTimes(new Date(2026, 2, 20));
-    expect(Math.abs(new Date(rise).getHours() - 6)).toBeLessThanOrEqual(1);
-    expect(Math.abs(new Date(set).getHours() - 18)).toBeLessThanOrEqual(1);
-  });
-  it('sun by day only, warm around sunrise and sunset', () => {
-    const { rise, set } = sunTimes(new Date(2026, 11, 29));
-    const at = (ms: number) => skyAt(new Date(ms));
-    expect(at((rise + set) / 2)).toMatchObject({ up: true, glow: 0 });
-    expect([at(rise - 60_000).up, at(rise + 60_000).up, at(set - 60_000).up, at(set + 60_000).up]).toEqual([false, true, true, false]);
-    expect(at(rise + 60_000).glow).toBeGreaterThan(0.9);
-    expect(at(new Date(2026, 11, 29, 0, 0).getTime())).toMatchObject({ up: false, glow: 0 });
-    // eight in the evening: still light in June, long dark in December
-    expect([skyAt(new Date(2026, 5, 21, 12)).up, skyAt(new Date(2026, 5, 21, 20)).up, skyAt(new Date(2026, 11, 21, 20)).up]).toEqual([true, true, false]);
   });
 });
 

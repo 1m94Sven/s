@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { GOAL_KEYS, dayScore, goalPct, isPerfect, isTrained, type DayGoals, type DayStat, type GoalKey } from './model';
-import { skyAt, type Sky } from './sky';
 
 export const GOAL_NAME: Record<GoalKey, string> = { kcal: 'Bewegen', steps: 'Schritte', train: 'Training' };
 export const GOAL_UNIT: Record<GoalKey, string> = { kcal: 'kcal', steps: '', train: 'Min.' };
@@ -26,37 +25,9 @@ function parts(day: DayStat | undefined, goals: DayGoals, r: number, w: number, 
   });
 }
 
-/** Moves on with the clock while the page is open. */
-function useSky(): Sky {
-  const [sky, setSky] = useState(() => skyAt(new Date()));
-  useEffect(() => {
-    const tick = () => document.visibilityState === 'visible' && setSky(skyAt(new Date()));
-    const t = setInterval(tick, 60_000);
-    document.addEventListener('visibilitychange', tick);
-    return () => {
-      clearInterval(t);
-      document.removeEventListener('visibilitychange', tick);
-    };
-  }, []);
-  return sky;
-}
-
-/** The sun, orange when it rises and sets. */
-function Sun({ low, size }: { low: boolean; size: number }) {
-  return (
-    <svg viewBox="-10 -10 20 20" width={size} height={size} data-sun="" fill="currentColor" stroke="currentColor" style={{ color: low ? '#FF8A3D' : '#FFB81F' }} aria-hidden>
-      <circle r="4.4" stroke="none" />
-      {Array.from({ length: 8 }, (_, i) => (
-        <path key={i} d="M0 -7V-9" transform={`rotate(${i * 45})`} strokeWidth="1.8" strokeLinecap="round" />
-      ))}
-    </svg>
-  );
-}
-
-/** The day in one ring: every goal fills its own part, the result stands in the middle. `live` = today: the sun is shown from sunrise to sunset. */
-export function DayRing({ day, goals, live, size = 148 }: { day: DayStat; goals: DayGoals; live: boolean; size?: number }) {
+/** The day in one ring: every goal fills its own part, the result stands in the middle. */
+export function DayRing({ day, goals, size = 148 }: { day: DayStat; goals: DayGoals; size?: number }) {
   const score = dayScore(day, goals);
-  const sky = useSky();
   // the parts fill up on the first look, afterwards they glide to the new value
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -100,17 +71,10 @@ export function DayRing({ day, goals, live, size = 148 }: { day: DayStat; goals:
           </g>
         ))}
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden>
-        {live && sky.up && (
-          <span style={{ marginTop: -size * 0.07, marginBottom: size * 0.035 }}>
-            <Sun low={sky.glow > 0.4} size={Math.round(size * 0.13)} />
-          </span>
-        )}
-        <span className="num font-bold leading-none tracking-[-0.045em]" style={{ fontSize: size * 0.25 }}>
-          <AnimatedNumber value={score} />
-          <span className="font-semibold tracking-normal text-subtle" style={{ fontSize: size * 0.11 }}>
-            {'\u200a'}%
-          </span>
+      <div className="absolute inset-0 grid place-items-center" aria-hidden>
+        {/* number and sign in one size, so that they stand in the centre as one word; the padding evens out the tight spacing */}
+        <span className="num pr-[0.04em] font-bold leading-none tracking-[-0.04em]" style={{ fontSize: size * 0.225, transform: `translateY(${size * 0.006}px)` }}>
+          <AnimatedNumber value={score} />%
         </span>
       </div>
     </div>

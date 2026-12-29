@@ -204,16 +204,6 @@ await card.waitFor();
 await page.waitForTimeout(1700);
 if (await page.getByText(/Alle Ziele geschafft/).count()) fail('Feier kommt zweimal');
 log('Alle Ziele erreicht: Feier genau einmal am Tag');
-/* sun by day only */
-const sun = () => page.evaluate(async () => { document.dispatchEvent(new Event('visibilitychange')); await new Promise((r) => setTimeout(r, 200)); return !!document.querySelector('[data-testid=day-ring] [data-sun]'); });
-for (const [h, want] of [[12, true], [23, false], [2, false]]) {
-  const t = new Date(); t.setHours(h, 0, 0, 0);
-  await page.evaluate((ms) => { const R = (window.__D ??= Date); const off = ms - R.now(); window.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(R.now() + off); } static now() { return R.now() + off; } }; }, +t);
-  eq(await sun(), want, `Himmel um ${h} Uhr`);
-}
-await page.goto(BASE);
-await card.waitFor();
-log('Sonne: mittags da, nachts weg');
 await card.click();
 await page.getByTestId('day-page').waitFor();
 await page.getByRole('button', { name: 'Ziele ändern' }).click();

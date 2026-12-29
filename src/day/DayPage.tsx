@@ -56,7 +56,7 @@ function Day({ date, today }: { date: string; today: string }) {
       {day ? (
         <section className="card p-4">
           <div className="flex justify-center py-1.5">
-            <DayRing day={day} goals={goals} live={date === today} size={212} />
+            <DayRing day={day} goals={goals} size={212} />
           </div>
           <p className="mx-auto mt-2 max-w-[300px] text-center text-[13px] font-medium text-muted">
             {date === today || isPerfect(day, goals)
