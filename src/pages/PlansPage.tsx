@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { supersetLabels } from '@/lib/superset';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { Copy, ListChecks, MoreHorizontal, Pencil, Play, Plus, Trash2, BookOpen } from 'lucide-react';
@@ -85,7 +86,10 @@ export default function PlansPage() {
             <ul className="mt-3 flex-1 space-y-1 text-[12.5px]">
               {p.exercises.slice(0, 5).map((e) => (
                 <li key={e.id} className="flex justify-between gap-2">
-                  <span className="truncate text-fg/90">{name(exMap.get(e.exerciseId))}</span>
+                  <span className="truncate text-fg/90">
+                    {supersetLabels(p.exercises).has(e.id) && <b className="num mr-1 text-area-train">{supersetLabels(p.exercises).get(e.id)!.tag}</b>}
+                    {name(exMap.get(e.exerciseId))}
+                  </span>
                   <span className="num shrink-0 text-subtle">
                     {e.targetSets} × {e.targetReps || '–'}
                   </span>

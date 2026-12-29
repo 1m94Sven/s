@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { WheelField } from '@/components/ui/WheelPicker';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { Plus, Trash2, TrendingDown, TrendingUp, Target } from 'lucide-react';
@@ -9,7 +10,7 @@ import { deleteMetric, updateProfile } from '@/health/repo';
 import { SOURCE_META } from '@/health/meta';
 import { GOAL_LABELS } from '@/nutrition/calc';
 import { addDays, dayKey, dayLabel, lastNDays, relativeDayKey, relativeDayShort } from '@/lib/day';
-import { fmtNumber, parseDecimal } from '@/lib/units';
+import { fmtNumber } from '@/lib/units';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
 import { Segmented } from '@/components/ui/Segmented';
 import { Button, IconButton } from '@/components/ui/Button';
@@ -28,7 +29,6 @@ export default function BodyPage() {
   const { confirm, toast } = useFeedback();
   const [range, setRange] = useState<Range>('90');
   const [entry, setEntry] = useState(false);
-  const [goal, setGoal] = useState('');
   const entries = useLiveQuery(() => db.healthMetrics.where('metric').anyOf('weight_kg', 'body_fat_pct').reverse().sortBy('date'), []);
 
   const more = useShowMore(entries, 7);
@@ -134,27 +134,24 @@ export default function BodyPage() {
       </div>
 
       <SectionTitle>Zielgewicht</SectionTitle>
-      <div className="card flex items-center gap-2 p-3.5">
-        <Target size={18} className="text-muted" />
-        <input
-          className="field flex-1"
-          inputMode="decimal"
-          placeholder={goalW != null ? `${fmtNumber(goalW, 1)} kg` : 'z. B. 78,5'}
-          value={goal}
-          onChange={(e) => setGoal(e.target.value)}
-          aria-label="Zielgewicht in kg"
-        />
-        <Button
-          onClick={async () => {
-            const v = parseDecimal(goal);
-            if (v == null || v < 30 || v > 300) return toast('Bitte ein Zielgewicht zwischen 30 und 300 kg eingeben.', 'error');
+      <div className="card flex items-center gap-3 p-3.5">
+        <Target size={18} className="shrink-0 text-area-body" />
+        <WheelField
+          hideLabel
+          label="Zielgewicht"
+          className="min-w-0 flex-1"
+          optional
+          value={goalW}
+          unit="kg"
+          min={30}
+          max={300}
+          decimals={1}
+          start={75}
+          onSave={async (v) => {
             await updateProfile({ goalWeightKg: v });
-            setGoal('');
-            toast('Zielgewicht gespeichert', 'success');
+            toast(v == null ? 'Zielgewicht entfernt' : 'Zielgewicht gespeichert', 'success');
           }}
-        >
-          Speichern
-        </Button>
+        />
       </div>
       <p className="mt-2 px-1 text-[11.5px] text-subtle">
         Zielgewicht und Ernährungsziel werden im <Link to="/nutrition/profile" className="font-semibold underline">Ernährungsprofil</Link> gemeinsam genutzt.

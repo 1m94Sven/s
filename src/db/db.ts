@@ -1,6 +1,8 @@
 import Dexie, { type Table } from 'dexie';
 import { buildSeedExercises } from './seed';
 import type {
+  Med,
+  MedLog,
   CardioSession,
   WaterDay,
   TrackRecord,
@@ -60,6 +62,8 @@ export class ForgeDB extends Dexie {
   tracks!: Table<TrackRecord, string>;
   habits!: Table<Habit, string>;
   habitLogs!: Table<HabitLog, string>;
+  meds!: Table<Med, string>;
+  medLogs!: Table<MedLog, string>;
 
   constructor(name = 'forge') {
     super(name);
@@ -155,6 +159,8 @@ export class ForgeDB extends Dexie {
           s.homeWidgets.splice(at, 0, 'habits');
         });
       });
+    // v12: medication and intakes (only on this device); set notes, set kinds and supersets are optional fields
+    this.version(12).stores({ meds: 'id, order', medLogs: 'id, medId, date' });
   }
 }
 

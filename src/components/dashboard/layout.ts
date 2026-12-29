@@ -3,7 +3,7 @@
  * Stored as an ordered id list in settings.homeWidgets (null = default layout).
  */
 export type WidgetSize = 'full' | 'half';
-export type WidgetId = 'habits' | 'pet' | 'start' | 'shortcuts' | 'training' | 'nutrition' | 'activity' | 'body' | 'progress' | 'lastWorkout' | 'records';
+export type WidgetId = 'habits' | 'pet' | 'start' | 'shortcuts' | 'training' | 'nutrition' | 'activity' | 'body' | 'progress' | 'lastWorkout' | 'records' | 'meds';
 
 export interface WidgetMeta {
   id: WidgetId;
@@ -17,6 +17,7 @@ export interface WidgetMeta {
 export const WIDGETS: WidgetMeta[] = [
   { id: 'pet', title: 'Kettli', description: 'Dein Begleiter und die heutigen Aufgaben', size: 'full', area: 'pet' },
   { id: 'habits', title: 'Gewohnheiten', description: 'Heutige Routinen direkt abhaken', size: 'full', area: 'move' },
+  { id: 'meds', title: 'Medikamente', description: 'Nächste Einnahme mit Countdown, direkt abhaken', size: 'full', area: 'body' },
   { id: 'start', title: 'Heute', description: 'Heutiger Plan-Tag, Start-Knopf und Spruch des Tages', size: 'full', area: 'train' },
   { id: 'shortcuts', title: 'Schnellzugriffe', description: 'Pläne, neuer Plan, Verlauf, Statistik', size: 'full', area: 'neutral' },
   { id: 'training', title: 'Training', description: 'Letztes Workout und diese Woche', size: 'full', area: 'train' },

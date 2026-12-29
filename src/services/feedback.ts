@@ -86,11 +86,11 @@ export async function requestNotifications(): Promise<NotificationPermission | '
 }
 
 /** System notification if the page is hidden and permission granted (best effort) */
-export async function systemNotify(title: string, body: string): Promise<void> {
+export async function systemNotify(title: string, body: string, tag = 'forge-rest'): Promise<void> {
   if (!notificationsSupported() || Notification.permission !== 'granted' || document.visibilityState === 'visible') return;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) await reg.showNotification(title, { body, icon: `${import.meta.env.BASE_URL}pwa-192.png`, badge: `${import.meta.env.BASE_URL}pwa-192.png`, tag: 'forge-rest' });
+    if (reg) await reg.showNotification(title, { body, icon: `${import.meta.env.BASE_URL}pwa-192.png`, badge: `${import.meta.env.BASE_URL}pwa-192.png`, tag });
     else new Notification(title, { body, icon: `${import.meta.env.BASE_URL}pwa-192.png` });
   } catch {
     /* ignore */

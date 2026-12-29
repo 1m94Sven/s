@@ -1,6 +1,7 @@
 import { db } from '../db';
 import type { Plan, PlanExercise } from '../types';
 import { uid } from '@/lib/id';
+import { normalizeSupersets } from '@/lib/superset';
 import { PLAN_COLORS } from '@/lib/labels';
 
 export type PlanInput = Pick<Plan, 'name' | 'description' | 'color' | 'exercises'>;
@@ -25,7 +26,7 @@ export async function savePlan(input: PlanInput, id?: string): Promise<string> {
   const err = validatePlan(input);
   if (err) throw new Error(err);
   const now = Date.now();
-  const clean = { ...input, name: input.name.trim(), description: input.description.trim() };
+  const clean = { ...input, exercises: normalizeSupersets(input.exercises), name: input.name.trim(), description: input.description.trim() };
   if (id) {
     await db.plans.update(id, { ...clean, updatedAt: now });
     return id;
@@ -67,6 +68,7 @@ export async function planFromWorkout(workoutId: string, name: string): Promise<
     targetSets: Math.max(1, sets.filter((s) => s.workoutExerciseId === we.id).length),
     targetReps: we.targetReps,
     restSec: we.restSec,
+    superset: we.superset ?? null,
   }));
   return savePlan({ name, description: '', color: PLAN_COLORS[1], exercises });
 }

@@ -1,8 +1,9 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ArrowDown, ArrowUp, Check } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, NotebookPen } from 'lucide-react';
 import type { TrackingType, WeightUnit, WorkoutSet } from '@/db/types';
 import { compareSet, type Trend } from '@/lib/metrics';
+import { setKind, setTag } from '@/lib/setKinds';
 import { formatClock, setTimerElapsedMs } from '@/lib/time';
 import { fmtWeight, parseDecimal, unitToKg, weightInputValue } from '@/lib/units';
 import { updateSet } from '@/db/repo/workouts';
@@ -42,6 +43,7 @@ function TrendIcon({ t }: { t: Trend }) {
 
 export const SetRow = memo(function SetRow({ set, tracking, unit, prev, suggestion, workoutPausedAt, onToggle, onMenu, onCopyPrev, invalid }: Props) {
   const done = set.completed === 1;
+  const kind = setKind(set.kind);
   const timerRunning = !!set.timerStartedAt && !done;
   const now = useNow(timerRunning && !workoutPausedAt, 500);
   const cmp = done ? compareSet(set, prev) : null;
@@ -64,21 +66,29 @@ export const SetRow = memo(function SetRow({ set, tracking, unit, prev, suggesti
   return (
     <div
       className={clsx(
-        'grid items-center gap-2 rounded-xl px-1.5 py-0.5 transition-colors',
-        tracking === 'duration' ? 'grid-cols-[40px_1fr_1.25fr_48px]' : 'grid-cols-[34px_1.3fr_1fr_1fr_48px]',
+        'rounded-xl px-1.5 py-0.5 transition-colors',
         done && 'bg-good/[.09]',
         timerRunning && 'bg-accent/[.08] ring-1 ring-accent/40',
         invalid && 'animate-shake ring-1 ring-bad/60',
       )}
       data-testid="set-row"
+      data-kind={kind.id}
     >
+      <div className={clsx('grid items-center gap-2', tracking === 'duration' ? 'grid-cols-[40px_1fr_1.25fr_48px]' : 'grid-cols-[34px_1.3fr_1fr_1fr_48px]')}>
       <button
         onClick={() => onMenu(set)}
         className="flex h-10 flex-col items-center justify-center rounded-lg hover:bg-elevated"
         aria-label={`Satz ${set.order + 1} – Optionen`}
+        title={kind.short ? kind.label : undefined}
       >
-        <span className={clsx('num text-[14px] font-bold leading-none', set.kind === 'warmup' ? 'text-warn' : done ? 'text-good' : 'text-fg')}>
-          {set.kind === 'warmup' ? 'W' : set.order + 1}
+        <span
+          className={clsx(
+            'num text-[14px] font-bold leading-none',
+            kind.short ? `min-w-[24px] rounded-md px-1 py-[3px] text-center text-[12.5px] ${kind.text} ${kind.bg}` : done ? 'text-good' : 'text-fg',
+          )}
+        >
+          {setTag(set.kind, set.order)}
+          {kind.short && <span className="sr-only"> {kind.label}</span>}
         </span>
         {timeLabel && <span className={clsx('num mt-0.5 text-[10px] font-semibold leading-none', timerRunning ? 'text-fg dark:text-accent' : 'text-subtle')}>{timeLabel}</span>}
       </button>
@@ -134,6 +144,21 @@ export const SetRow = memo(function SetRow({ set, tracking, unit, prev, suggesti
       >
         <Check size={20} strokeWidth={3} />
       </button>
+      </div>
+      {(set.note || prev?.note) && (
+        <button type="button" onClick={() => onMenu(set)} className="mb-1 mt-0.5 flex w-full items-start gap-1.5 rounded-lg px-1.5 py-1 text-left text-[12px] leading-snug" data-testid="set-note">
+          <NotebookPen size={13} className={clsx('mt-[2px] shrink-0', set.note ? 'text-muted' : 'text-area-train')} />
+          <span className="min-w-0 flex-1 break-words">
+            {set.note ? (
+              <span className="text-fg">{set.note}</span>
+            ) : (
+              <>
+                <b className="font-semibold text-area-train">Letztes Mal:</b> <span className="text-muted">{prev!.note}</span>
+              </>
+            )}
+          </span>
+        </button>
+      )}
     </div>
   );
 });
@@ -165,7 +190,7 @@ function NumField({
     <input
       type="text"
       inputMode={decimal ? 'decimal' : 'numeric'}
-      enterKeyHint="next"
+      enterKeyHint="done"
       autoComplete="off"
       aria-label={label}
       value={text}
@@ -182,7 +207,8 @@ function NumField({
       }}
       onBlur={() => {
         focused.current = false;
-        setText(fmt(value));
+        // what was typed stays exactly as it is; only text that is no number falls back to the stored value
+        if (text !== '' && parseDecimal(text) == null) setText(fmt(value));
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();

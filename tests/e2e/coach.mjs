@@ -31,7 +31,7 @@ await page.getByRole('button', { name: 'Tour beenden' }).click();
 await page.getByTestId('app-tour').waitFor({ state: 'detached' });
 
 // training page → coach
-await page.getByRole('link', { name: 'Training' }).first().click();
+await page.getByRole('link', { name: 'Training', exact: true }).first().click();
 await page.getByTestId('coach-card').getByText('Plan erstellen lassen').click();
 await page.getByRole('heading', { name: 'Was ist dein Hauptziel?' }).waitFor();
 await page.getByRole('radio', { name: /Muskelaufbau/ }).click();

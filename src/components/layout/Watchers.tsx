@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { KeyboardDone } from './KeyboardDone';
+import { MedWatcher } from '@/meds/MedWatcher';
 import { tone } from '@/lib/clean';
 import { useActiveWorkout, useNow, useLoadedSettings, useRest, useSettings } from '@/hooks/useData';
 import { markRestDone, stopRest } from '@/db/repo/timers';
@@ -28,6 +30,8 @@ export function Watchers() {
       <HealthAutoSync />
       {FEATURES.social && <SocialOutboxSync />}
       <SaveOnLeave />
+      <KeyboardDone />
+      <MedWatcher />
     </>
   );
 }

@@ -3,11 +3,12 @@
  * (double progression: first the reps up to the top of the range, then more weight).
  * Pure logic, no DB – easy to test.
  */
-import type { TrackingType } from '@/db/types';
+import type { SetKind, TrackingType } from '@/db/types';
+import { isWorkKind } from '@/lib/setKinds';
 import { catalogEntry } from './catalog';
 
 export interface LastSet {
-  kind: 'normal' | 'warmup';
+  kind: SetKind;
   weight: number | null;
   reps: number | null;
   holdSec: number | null;
@@ -56,7 +57,9 @@ export function adviseNext(o: { exerciseId: string; target: string; tracking: Tr
   const range = parseRange(o.target);
   if (!range) return null;
   const [lo, hi] = range;
-  const work = (o.last ?? []).filter((s) => s.kind !== 'warmup');
+  // drop, strip, partial … sets say nothing about the next working weight
+  const work = (o.last ?? []).filter((s) => isWorkKind(s.kind));
+  if (!work.length && (o.last ?? []).some((s) => s.kind !== 'warmup')) return null;
 
   if (o.tracking === 'duration') {
     const holds = work.map((s) => s.holdSec ?? 0).filter((x) => x > 0);

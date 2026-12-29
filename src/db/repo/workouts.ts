@@ -1,6 +1,6 @@
 import { db } from '../db';
 import { FEATURES } from '@/config/features';
-import type { Workout, WorkoutExercise, WorkoutSet } from '../types';
+import type { SetKind, Workout, WorkoutExercise, WorkoutSet } from '../types';
 import { uid } from '@/lib/id';
 import { snapshotOf } from './exercises';
 import { rebuildExerciseRecords, rebuildWorkoutVolumeRecords, livePRsForSet } from './records';
@@ -9,6 +9,8 @@ import { pauseRest, resumeRest, startRest, stopRest } from './timers';
 import { countCompleted, sumReps, sumVolume } from '@/lib/metrics';
 import { clockElapsedMs, defaultWorkoutName } from '@/lib/time';
 import type { LivePR } from '@/lib/metrics';
+import { isWorkKind } from '@/lib/setKinds';
+import { flowAfter, moveBy, normalizeSupersets, setSuperset, type Flow } from '@/lib/superset';
 
 /** Online sync hooks (lazy import keeps the core independent of the social module). */
 function socialSync(kind: 'upload' | 'delete', workoutId: string): void {
@@ -22,14 +24,14 @@ export async function getActiveWorkout(): Promise<Workout | undefined> {
   return db.workouts.where('status').equals('active').first();
 }
 
-function newSet(we: WorkoutExercise, order: number, now: number): WorkoutSet {
+function newSet(we: WorkoutExercise, order: number, now: number, kind: SetKind = 'normal'): WorkoutSet {
   return {
     id: uid(),
     workoutId: we.workoutId,
     workoutExerciseId: we.id,
     exerciseId: we.exerciseId,
     order,
-    kind: 'normal',
+    kind,
     weight: null,
     reps: null,
     holdSec: null,
@@ -43,10 +45,17 @@ function newSet(we: WorkoutExercise, order: number, now: number): WorkoutSet {
   };
 }
 
-/** Number of sets the exercise had last time (fallback 3) */
-async function lastSetCount(exerciseId: string): Promise<number> {
+/**
+ * Set kinds for a new round of an exercise, taken from last time (warm-up, drop set …). `count` = planned sets;
+ * extra drop/strip/… sets that followed at the end last time are added again.
+ */
+async function kindsFromLast(exerciseId: string, count?: number): Promise<SetKind[]> {
   const last = await getLastPerformance(exerciseId);
-  return last ? Math.min(Math.max(last.sets.length, 1), 10) : 3;
+  const kinds = last?.sets.map((s) => s.kind ?? 'normal') ?? [];
+  if (count == null) return kinds.length ? kinds.slice(0, 20) : Array<SetKind>(3).fill('normal');
+  const out = Array.from({ length: count }, (_, k): SetKind => kinds[k] ?? 'normal');
+  for (let k = count; k < Math.min(kinds.length, 20) && !isWorkKind(kinds[k]) && kinds[k] !== 'warmup'; k++) out.push(kinds[k]);
+  return out;
 }
 
 export interface StartOptions {
@@ -83,12 +92,18 @@ export async function startWorkout(opts: StartOptions = {}): Promise<string> {
     updatedAt: now,
   };
 
-  const items: { exerciseId: string; sets: number; restSec: number | null; targetReps: string }[] = [];
+  const items: { exerciseId: string; kinds: SetKind[]; restSec: number | null; targetReps: string; superset: string | null }[] = [];
   if (opts.planId) {
     const plan = await db.plans.get(opts.planId);
     if (!plan) throw new Error('Trainingsplan nicht gefunden');
     workout.name = opts.name?.trim() || plan.name;
-    for (const pe of plan.exercises) items.push({ exerciseId: pe.exerciseId, sets: pe.targetSets, restSec: pe.restSec, targetReps: pe.targetReps });
+    const used = new Set<string>();
+    for (const pe of plan.exercises) {
+      // the same exercise twice in a plan: last time's kinds belong to the first one
+      const kinds = used.has(pe.exerciseId) ? Array<SetKind>(pe.targetSets).fill('normal') : await kindsFromLast(pe.exerciseId, pe.targetSets);
+      used.add(pe.exerciseId);
+      items.push({ exerciseId: pe.exerciseId, kinds, restSec: pe.restSec, targetReps: pe.targetReps, superset: pe.superset ?? null });
+    }
     await db.plans.update(plan.id, { lastUsedAt: now });
   } else if (opts.templateWorkoutId) {
     const src = await db.workouts.get(opts.templateWorkoutId);
@@ -97,19 +112,16 @@ export async function startWorkout(opts: StartOptions = {}): Promise<string> {
     workout.planId = src.planId;
     const wes = await db.workoutExercises.where('workoutId').equals(src.id).sortBy('order');
     const sets = await db.sets.where('workoutId').equals(src.id).toArray();
-    for (const we of wes)
-      items.push({
-        exerciseId: we.exerciseId,
-        sets: Math.max(1, sets.filter((s) => s.workoutExerciseId === we.id).length),
-        restSec: we.restSec,
-        targetReps: we.targetReps,
-      });
+    for (const we of wes) {
+      const kinds = sets.filter((s) => s.workoutExerciseId === we.id).sort((a, b) => a.order - b.order).map((s) => s.kind ?? 'normal');
+      items.push({ exerciseId: we.exerciseId, kinds: kinds.length ? kinds : ['normal'], restSec: we.restSec, targetReps: we.targetReps, superset: we.superset ?? null });
+    }
   }
 
   const exercises = await db.exercises.bulkGet(items.map((i) => i.exerciseId));
   await db.transaction('rw', db.workouts, db.workoutExercises, db.sets, async () => {
     await db.workouts.add(workout);
-    let order = 0;
+    const rows: { we: WorkoutExercise; kinds: SetKind[] }[] = [];
     for (let i = 0; i < items.length; i++) {
       const ex = exercises[i];
       if (!ex || ex.deletedAt) continue; // deleted exercise: skip
@@ -117,17 +129,19 @@ export async function startWorkout(opts: StartOptions = {}): Promise<string> {
         id: uid(),
         workoutId: workout.id,
         exerciseId: ex.id,
-        order: order++,
+        order: rows.length,
         note: '',
         restSec: items[i].restSec,
         targetReps: items[i].targetReps,
+        superset: items[i].superset,
         snapshot: snapshotOf(ex),
         createdAt: now,
         updatedAt: now,
       };
-      await db.workoutExercises.add(we);
-      await db.sets.bulkAdd(Array.from({ length: items[i].sets }, (_, k) => newSet(we, k, now)));
+      rows.push({ we, kinds: items[i].kinds });
     }
+    await db.workoutExercises.bulkAdd(normalizeSupersets(rows.map((r) => r.we)));
+    await db.sets.bulkAdd(rows.flatMap((r) => r.kinds.map((kind, k) => newSet(r.we, k, now, kind))));
   });
   return workout.id;
 }
@@ -174,7 +188,7 @@ export async function resumeWorkout(id: string): Promise<void> {
 export async function addExerciseToWorkout(workoutId: string, exerciseId: string): Promise<string> {
   const ex = await db.exercises.get(exerciseId);
   if (!ex) throw new Error('Übung nicht gefunden');
-  const count = await lastSetCount(exerciseId);
+  const kinds = await kindsFromLast(exerciseId);
   const now = Date.now();
   const existing = await db.workoutExercises.where('workoutId').equals(workoutId).toArray();
   const we: WorkoutExercise = {
@@ -191,26 +205,37 @@ export async function addExerciseToWorkout(workoutId: string, exerciseId: string
   };
   await db.transaction('rw', db.workoutExercises, db.sets, async () => {
     await db.workoutExercises.add(we);
-    await db.sets.bulkAdd(Array.from({ length: count }, (_, k) => newSet(we, k, now)));
+    await db.sets.bulkAdd(kinds.map((kind, k) => newSet(we, k, now, kind)));
   });
   return we.id;
 }
 
 export async function removeExerciseFromWorkout(weId: string): Promise<void> {
   await db.transaction('rw', db.workoutExercises, db.sets, async () => {
+    const we = await db.workoutExercises.get(weId);
     await db.sets.where('workoutExerciseId').equals(weId).delete();
     await db.workoutExercises.delete(weId);
+    if (we) await writeOrder(normalizeSupersets(await db.workoutExercises.where('workoutId').equals(we.workoutId).sortBy('order')));
+  });
+}
+
+/** Stores order and superset of the whole list (call inside a transaction). */
+async function writeOrder(list: WorkoutExercise[]): Promise<void> {
+  for (let k = 0; k < list.length; k++) await db.workoutExercises.update(list[k].id, { order: k, superset: list[k].superset ?? null });
+}
+
+/** Combines exercises of the workout to a superset; without partners the superset is dissolved. */
+export async function setWorkoutSuperset(workoutId: string, weId: string, partnerIds: string[]): Promise<void> {
+  await db.transaction('rw', db.workoutExercises, async () => {
+    const list = await db.workoutExercises.where('workoutId').equals(workoutId).sortBy('order');
+    await writeOrder(setSuperset(list, weId, partnerIds, uid()));
   });
 }
 
 export async function moveWorkoutExercise(workoutId: string, weId: string, dir: -1 | 1): Promise<void> {
-  const list = await db.workoutExercises.where('workoutId').equals(workoutId).sortBy('order');
-  const i = list.findIndex((e) => e.id === weId);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= list.length) return;
-  [list[i], list[j]] = [list[j], list[i]];
   await db.transaction('rw', db.workoutExercises, async () => {
-    for (let k = 0; k < list.length; k++) await db.workoutExercises.update(list[k].id, { order: k });
+    const list = await db.workoutExercises.where('workoutId').equals(workoutId).sortBy('order');
+    await writeOrder(moveBy(list, weId, dir)); // supersets stay together
   });
 }
 
@@ -249,10 +274,11 @@ export async function deleteSet(setId: string): Promise<void> {
   });
 }
 
-export type SetPatch = Partial<Pick<WorkoutSet, 'weight' | 'reps' | 'holdSec' | 'kind'>>;
+export type SetPatch = Partial<Pick<WorkoutSet, 'weight' | 'reps' | 'holdSec' | 'kind' | 'note'>>;
 
 export function validateSetPatch(p: SetPatch): string | null {
   if (p.weight != null && (!Number.isFinite(p.weight) || p.weight < 0 || p.weight > 1500)) return 'Ungültiges Gewicht';
+  if (p.note != null && p.note.length > 300) return 'Die Notiz darf höchstens 300 Zeichen lang sein';
   if (p.reps != null && (!Number.isInteger(p.reps) || p.reps < 0 || p.reps > 1000)) return 'Ungültige Wiederholungen';
   if (p.holdSec != null && (!Number.isFinite(p.holdSec) || p.holdSec < 0 || p.holdSec > 36000)) return 'Ungültige Zeit';
   return null;
@@ -286,6 +312,12 @@ export async function resetSetTimer(setId: string): Promise<void> {
 export async function nextOpenSet(workoutId: string, preferWeId?: string | null): Promise<WorkoutSet | undefined> {
   const wes = await db.workoutExercises.where('workoutId').equals(workoutId).sortBy('order');
   const sets = await db.sets.where('workoutId').equals(workoutId).toArray();
+  // superset or drop set: whatever follows the set that was done last
+  const last = sets.filter((s) => s.completed).sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0))[0];
+  if (last && (!preferWeId || last.workoutExerciseId === preferWeId)) {
+    const next = flowAfter(wes, sets, last.id).next;
+    if (next) return sets.find((s) => s.id === next.id);
+  }
   const ordered = preferWeId ? [...wes.filter((w) => w.id === preferWeId), ...wes.filter((w) => w.id !== preferWeId)] : wes;
   for (const we of ordered) {
     const open = sets.filter((s) => s.workoutExerciseId === we.id && !s.completed).sort((a, b) => a.order - b.order)[0];
@@ -296,6 +328,8 @@ export async function nextOpenSet(workoutId: string, preferWeId?: string | null)
 
 export interface CompleteResult {
   prs: LivePR[];
+  /** what follows (superset partner, drop set …) and whether the rest started */
+  flow?: Flow;
   error?: string;
 }
 
@@ -345,13 +379,15 @@ export async function completeSet(
   });
 
   const settings = await getSettings();
-  if (settings.autoRest) {
+  const flow = flowAfter(await db.workoutExercises.where('workoutId').equals(w.id).sortBy('order'), await db.sets.where('workoutId').equals(w.id).toArray(), setId);
+  if (!flow.rest) await stopRest(); // straight on: superset partner or drop set
+  else if (settings.autoRest) {
     const restSec = we.restSec ?? settings.defaultRestSec;
     if (restSec > 0) await startRest(restSec, w.id, we.id);
   }
 
   const prs = settings.prAlerts ? await livePRsForSet(setId) : [];
-  return { prs };
+  return { prs, flow };
 }
 
 export async function uncompleteSet(setId: string): Promise<void> {
@@ -382,9 +418,9 @@ export async function finishWorkout(id: string): Promise<FinishSummary> {
     const done = sets.filter((s) => s.completed);
     // drop exercises without any completed set (keeps history clean)
     const wes = await db.workoutExercises.where('workoutId').equals(id).sortBy('order');
-    const keep = wes.filter((we) => done.some((s) => s.workoutExerciseId === we.id));
-    await db.workoutExercises.bulkDelete(wes.filter((we) => !keep.includes(we)).map((we) => we.id));
-    for (let k = 0; k < keep.length; k++) await db.workoutExercises.update(keep[k].id, { order: k });
+    const keep = normalizeSupersets(wes.filter((we) => done.some((s) => s.workoutExerciseId === we.id)));
+    await db.workoutExercises.bulkDelete(wes.filter((we) => !keep.some((k) => k.id === we.id)).map((we) => we.id));
+    await writeOrder(keep);
     // normalise set order
     for (const we of keep) {
       const ss = done.filter((s) => s.workoutExerciseId === we.id).sort((a, b) => a.order - b.order);

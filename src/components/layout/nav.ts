@@ -1,4 +1,4 @@
-import { Apple, Award, CalendarCheck as HabitIcon, Route, Images, Moon, BarChart3, Dumbbell, Footprints, History, Home, Link2, ListChecks, Scale, Settings, Timer, Users, type LucideIcon } from 'lucide-react';
+import { Apple, Award, CalendarDays, Pill, CalendarCheck as HabitIcon, Route, Images, Moon, BarChart3, Dumbbell, Footprints, History, Home, Link2, ListChecks, Scale, Settings, Timer, Users, type LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { Area } from '@/components/ui/PageHeader';
 import { FEATURES } from '@/config/features';
@@ -13,7 +13,7 @@ export interface NavItem {
   center?: boolean;
   area?: Area;
   /** own menu colour ("Mehr" sheet, sidebar) – defaults to the area colour */
-  tint?: 'amber' | 'indigo' | 'blue' | 'rose' | 'slate' | 'emerald' | 'orange' | 'teal' | 'gold' | 'fuchsia';
+  tint?: 'amber' | 'indigo' | 'blue' | 'rose' | 'slate' | 'emerald' | 'orange' | 'teal' | 'gold' | 'fuchsia' | 'coral' | 'sky';
   group: 'Heute' | 'Training' | 'Kettli' | 'Freunde' | 'Körper & Ernährung' | 'App';
 }
 
@@ -24,6 +24,8 @@ const ALL_NAV: NavItem[] = [
   { to: '/pet', label: 'Kettli', icon: KettliIcon, primary: true, area: 'pet', group: 'Kettli' },
   { to: '/social', label: 'Freunde', icon: Users, primary: true, area: 'social', group: 'Freunde' },
   { to: '/habits', label: 'Gewohnheiten', icon: HabitIcon, area: 'move', tint: 'fuchsia', group: 'Heute' },
+  { to: '/calendar', label: 'Trainingstage', icon: CalendarDays, area: 'train', tint: 'sky', group: 'Heute' },
+  { to: '/meds', label: 'Medikamente', icon: Pill, area: 'body', tint: 'coral', group: 'Heute' },
   { to: '/plans', label: 'Pläne', icon: ListChecks, area: 'train', group: 'Training' },
   { to: '/history', label: 'Verlauf', icon: History, area: 'train', tint: 'amber', group: 'Training' },
   { to: '/stats', label: 'Statistik', icon: BarChart3, area: 'train', tint: 'emerald', group: 'Training' },

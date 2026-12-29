@@ -15,6 +15,7 @@ import {
   renameWorkout,
   resumeWorkout,
   setWorkoutNote,
+  setWorkoutSuperset,
   startWorkout,
   uncompleteSet,
 } from '@/db/repo/workouts';
@@ -30,6 +31,8 @@ import { ExerciseCard, AutoNote, MenuItem, MenuList } from '@/components/workout
 import { TimerPanel } from '@/components/workout/TimerPanel';
 import { PRCelebration } from '@/components/workout/PRCelebration';
 import type { Suggestion } from '@/components/workout/SetRow';
+import { SupersetFrame, SupersetSheet } from '@/components/workout/SupersetSheet';
+import { blocks, flowAfter, partnersOf, supersetLabels } from '@/lib/superset';
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
 import { playPR, unlockAudio, vibrate } from '@/services/feedback';
 import { DuelBanner } from '@/components/social/LazyDuelBanner';
@@ -174,6 +177,8 @@ function StartWorkout() {
 
 /* ------------------------------------------------------------------ */
 
+const scrollTo = (weId: string) => document.getElementById(`we-${weId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
 function ActiveWorkout({ workout }: { workout: Workout }) {
   const nav = useNavigate();
   const settings = useSettings();
@@ -185,6 +190,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
   const [finishOpen, setFinishOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const [superFor, setSuperFor] = useState<string | null>(null);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<{ prs: LivePR[]; name: string } | null>(null);
 
@@ -209,6 +215,9 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
         return;
       }
       if (settings.vibration) vibrate(30);
+      // superset: bring the exercise that is next into view
+      const go = res.flow?.next?.workoutExerciseId;
+      if (go && go !== s.workoutExerciseId) setTimeout(() => scrollTo(go), 120);
       if (FEATURES.social) void import('@/social/duelBridge').then((m) => m.postSetToDuels(s.id)).catch(() => {});
       if (res.prs.length) {
         const we = exercises?.find((e) => e.id === s.workoutExerciseId);
@@ -232,11 +241,19 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
 
   const nextOpen = useMemo(() => {
     if (!exercises || !sets) return null;
+    // in a superset the next exercise is the partner, not the one further up in the list
+    const last = sets.filter((s) => s.completed).sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0))[0];
+    const next = last && partnersOf(exercises, last.workoutExerciseId).length ? flowAfter(exercises, sets, last.id).next : null;
+    if (next) return exercises.find((we) => we.id === next.workoutExerciseId) ?? null;
     for (const we of exercises) if ((setsByWe.get(we.id) ?? []).some((s) => !s.completed)) return we;
     return null;
   }, [exercises, sets, setsByWe]);
 
-  const scrollTo = (weId: string) => document.getElementById(`we-${weId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const labels = useMemo(() => supersetLabels(exercises ?? []), [exercises]);
+  const superItem = (id: string) => {
+    const we = exercises?.find((x) => x.id === id);
+    return we ? { id: we.id, name: name(we.snapshot), muscle: we.snapshot.muscleGroup } : null;
+  };
 
   const allSets = sets ?? [];
   const done = countCompleted(allSets);
@@ -321,6 +338,7 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
                     complete ? 'border-good/40 bg-good/10 text-good' : nextOpen?.id === we.id ? 'border-accent bg-accent/10 text-fg' : 'border-line text-muted',
                   )}
                 >
+                  {labels.has(we.id) && <span className="num font-bold">{labels.get(we.id)!.tag}</span>}
                   <span className="max-w-[9rem] truncate">{name(we.snapshot)}</span>
                   <span className="num opacity-70">
                     {d}/{ss.length}
@@ -357,18 +375,29 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
         )}
 
         <div className="mt-2.5 space-y-2.5">
-          {exercises?.map((we, i) => (
-            <ExerciseCard
-              key={we.id}
-              workout={workout}
-              we={we}
-              sets={setsByWe.get(we.id) ?? []}
-              index={i}
-              count={exercises.length}
-              onToggleSet={onToggleSet}
-              invalidSetId={invalid}
-            />
-          ))}
+          {blocks(exercises ?? []).map((b, bi, all) => {
+            const cards = b.map((we, i) => (
+              <ExerciseCard
+                key={we.id}
+                workout={workout}
+                we={we}
+                sets={setsByWe.get(we.id) ?? []}
+                first={bi === 0 && i === 0}
+                last={bi === all.length - 1 && i === b.length - 1}
+                superset={labels.get(we.id)}
+                onSuperset={() => setSuperFor(we.id)}
+                onToggleSet={onToggleSet}
+                invalidSetId={invalid}
+              />
+            ));
+            return b.length > 1 ? (
+              <SupersetFrame key={b[0].superset} letter={labels.get(b[0].id)!.letter} size={b.length} onEdit={() => setSuperFor(b[0].id)}>
+                {cards}
+              </SupersetFrame>
+            ) : (
+              cards[0]
+            );
+          })}
         </div>
 
         {exercises && exercises.length === 0 && (
@@ -404,6 +433,14 @@ function ActiveWorkout({ workout }: { workout: Workout }) {
         </div>
       </div>
 
+      <SupersetSheet
+        open={!!superFor}
+        onClose={() => setSuperFor(null)}
+        current={superFor ? superItem(superFor) : null}
+        others={(exercises ?? []).filter((x) => x.id !== superFor).map((x) => superItem(x.id)!)}
+        partners={superFor ? partnersOf(exercises ?? [], superFor).map((x) => x.id) : []}
+        onSave={(ids) => superFor && void setWorkoutSuperset(workout.id, superFor, ids).then(() => toast(ids.length ? 'Supersatz verbunden' : 'Supersatz aufgelöst', 'success'))}
+      />
       <ExercisePicker
         open={picker}
         onClose={() => setPicker(false)}

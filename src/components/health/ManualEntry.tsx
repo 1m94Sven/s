@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { MeasureWheel } from '@/components/ui/WheelPicker';
+import { useLatestWeight } from '@/components/nutrition/shared';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { useFeedback } from '@/components/ui/Feedback';
@@ -25,6 +27,7 @@ export function MetricEntrySheet({ open, onClose, metric: initial = 'weight_kg',
       setErr('');
     }
   }, [open, initial]);
+  const last = useLatestWeight();
   const meta = METRIC_META[metric];
   const save = async () => {
     const v = parseDecimal(value);
@@ -60,11 +63,14 @@ export function MetricEntrySheet({ open, onClose, metric: initial = 'weight_kg',
             </select>
           </Field>
         )}
-        <div className="grid grid-cols-2 gap-3">
+ {metric === 'weight_kg' && (
+          <MeasureWheel id="me-val" label={`Wert (${meta.unit})`} value={value} onChange={(t) => (setValue(t), setErr(''))} unit={meta.unit} min={30} max={300} decimals={1} start={Math.round((last.kg ?? 75) * 10) / 10} onEnter={() => void save()} />
+        )}
+        <div className={metric === 'weight_kg' ? '' : 'grid grid-cols-2 gap-3'}>
           <Field label="Datum" htmlFor="me-date">
             <input id="me-date" type="date" className="field" value={date} max={dayKey()} min={addDays(dayKey(), -3650)} onChange={(e) => setDate(e.target.value || dayKey())} />
           </Field>
-          <Field label={`Wert${meta.unit ? ` (${meta.unit})` : ''}`} htmlFor="me-val">
+          {metric !== 'weight_kg' && <Field label={`Wert${meta.unit ? ` (${meta.unit})` : ''}`} htmlFor="me-val">
             <input
               id="me-val"
               className="field num text-[15.5px] font-bold"
@@ -74,7 +80,7 @@ export function MetricEntrySheet({ open, onClose, metric: initial = 'weight_kg',
               onChange={(e) => (setValue(e.target.value.replace(/[^\d.,-]/g, '')), setErr(''))}
               onKeyDown={(e) => e.key === 'Enter' && save()}
             />
-          </Field>
+          </Field>}
         </div>
         <p className="text-[11.5px] text-subtle">Manuelle Werte werden als „manuell“ gekennzeichnet. Hat eine verbundene Quelle für denselben Tag einen Messwert, entscheidet die Quellen-Reihenfolge.</p>
         {err && <p className="animate-shake text-[13px] font-medium text-bad">{err}</p>}

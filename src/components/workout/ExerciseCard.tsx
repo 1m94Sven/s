@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
@@ -6,12 +6,11 @@ import {
   ArrowDown,
   ArrowUp,
   ClipboardCopy,
-  Flame,
   Hourglass,
   Info,
+  Link2,
   MoreHorizontal,
   Pin,
-  Play,
   Plus,
   Repeat,
   RotateCcw,
@@ -23,14 +22,11 @@ import { db } from '@/db/db';
 import type { Workout, WorkoutExercise, WorkoutSet } from '@/db/types';
 import {
   addSet,
-  deleteSet,
   getLastPerformance,
   moveWorkoutExercise,
   removeExerciseFromWorkout,
-  resetSetTimer,
   setWorkoutExerciseNote,
   setWorkoutExerciseRest,
-  startSetTimer,
   swapWorkoutExercise,
   updateSet,
 } from '@/db/repo/workouts';
@@ -46,7 +42,10 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { IconButton } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Chip';
 import { SetRow, prevLabel, type Suggestion } from './SetRow';
+import { SetSheet } from './SetSheet';
 import { RestPicker } from './TimerPanel';
+import { isInstantKind, isWorkKind, setTag } from '@/lib/setKinds';
+import type { SupersetLabel } from '@/lib/superset';
 import { SwapSheet } from '@/components/exercises/SwapSheet';
 import { ExerciseInfoSheet } from '@/components/exercises/ExerciseInfoSheet';
 import { adviseNext, targetReps } from '@/coach/progression';
@@ -56,13 +55,16 @@ interface Props {
   workout: Workout;
   we: WorkoutExercise;
   sets: WorkoutSet[];
-  index: number;
-  count: number;
   onToggleSet: (s: WorkoutSet, suggestion: Suggestion) => void;
   invalidSetId: string | null;
+  /** A1, A2 … when the exercise is part of a superset */
+  superset?: SupersetLabel;
+  onSuperset: () => void;
+  first: boolean;
+  last: boolean;
 }
 
-export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, invalidSetId }: Props) {
+export function ExerciseCard({ workout, we, sets, onToggleSet, invalidSetId, superset, onSuperset, first, last: isLast }: Props) {
   const settings = useSettings();
   const name = useExerciseName();
   const { confirm, toast } = useFeedback();
@@ -71,14 +73,16 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
   const last = useLiveQuery(() => getLastPerformance(we.exerciseId, workout.id), [we.exerciseId, workout.id]);
   const permNote = useLiveQuery(() => db.exerciseNotes.get(we.exerciseId), [we.exerciseId]);
   const [menu, setMenu] = useState(false);
-  const [activeSet, setActiveSet] = useState<WorkoutSet | null>(null);
+  const [activeSetId, setActiveSetId] = useState<string | null>(null);
   const [restPicker, setRestPicker] = useState(false);
   const [showOneOff, setShowOneOff] = useState(!!we.note);
   const [swap, setSwap] = useState(false);
   const [info, setInfo] = useState(false);
 
   const ordered = useMemo(() => [...sets].sort((a, b) => a.order - b.order), [sets]);
+  const activeSet = ordered.find((s) => s.id === activeSetId) ?? null;
   const lastSets = last?.sets ?? [];
+  const openMenu = useCallback((s: WorkoutSet) => setActiveSetId(s.id), []);
   const doneCount = ordered.filter((s) => s.completed).length;
   const volume = sumVolume(ordered);
 
@@ -94,23 +98,30 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
     ordered.forEach((s, i) => {
       const p0 = lastSets[i];
       const p =
-        advice && advice.kind !== 'first' && s.kind !== 'warmup'
+        advice && advice.kind !== 'first' && isWorkKind(s.kind)
           ? { weight: advice.weight ?? p0?.weight ?? null, reps: tracking === 'duration' ? null : targetReps(advice, we.targetReps, p0), holdSec: tracking === 'duration' ? advice.reps : null }
           : p0;
-      const before = ordered[i - 1];
-      const prevRow = before ? { weight: before.weight ?? out[i - 1]?.weight ?? null, reps: before.reps ?? out[i - 1]?.reps ?? null, holdSec: before.holdSec ?? out[i - 1]?.holdSec ?? null } : null;
+      // a work set follows the last work set, not a drop set in between
+      let b = i - 1;
+      if (isWorkKind(s.kind)) while (b > 0 && !isWorkKind(ordered[b].kind) && ordered[b].kind !== 'warmup') b--;
+      const before = ordered[b];
+      const prevRow = before ? { weight: before.weight ?? out[b]?.weight ?? null, reps: before.reps ?? out[b]?.reps ?? null, holdSec: before.holdSec ?? out[b]?.holdSec ?? null } : null;
+      // first drop/strip set ever: about 20 % less than the set before
+      if (prevRow?.weight && isInstantKind(s.kind) && !isInstantKind(p0?.kind)) {
+        out.push({ ...prevRow, weight: Math.round((prevRow.weight * 0.8) / 2.5) * 2.5 });
+        return;
+      }
       out.push({
         weight: p?.weight ?? prevRow?.weight ?? null,
         reps: p?.reps ?? prevRow?.reps ?? null,
         holdSec: p?.holdSec ?? prevRow?.holdSec ?? null,
       });
-      void s;
     });
     return out;
   }, [ordered, lastSets, advice, tracking, we.targetReps]);
 
   // sets with different goals: "42,5 kg × 9–10"
-  const topReps = Math.max(0, ...ordered.map((x, i) => (x.kind === 'warmup' ? 0 : (suggestions[i].reps ?? 0))));
+  const topReps = Math.max(0, ...ordered.map((x, i) => (!isWorkKind(x.kind) ? 0 : (suggestions[i].reps ?? 0))));
   const adviceTitle = advice?.kind === 'reps' && tracking !== 'duration' && advice.reps != null && topReps > advice.reps ? advice.title.replace(new RegExp(`(^|× )${advice.reps}(?=$| Wdh)`), `$1${advice.reps}–${topReps}`) : advice?.title;
 
   const applyLast = async () => {
@@ -123,7 +134,7 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
     // add missing sets so the structure matches last time
     for (let i = ordered.length; i < lastSets.length; i++) {
       const id = await addSet(we.id);
-      await updateSet(id, { weight: lastSets[i].weight, reps: lastSets[i].reps, holdSec: lastSets[i].holdSec });
+      await updateSet(id, { kind: lastSets[i].kind, weight: lastSets[i].weight, reps: lastSets[i].reps, holdSec: lastSets[i].holdSec });
     }
     toast('Werte vom letzten Training übernommen', 'success');
   };
@@ -144,7 +155,10 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
           <MuscleIcon muscle={we.snapshot.muscleGroup} size={42} />
         </button>
         <div className="min-w-0 flex-1 pt-0.5">
-          <h3 className="truncate text-[15.5px] font-bold leading-tight tracking-tight">{name(we.snapshot)}</h3>
+          <h3 className="flex items-center gap-1.5 text-[15.5px] font-bold leading-tight tracking-tight">
+            {superset && <span className="num shrink-0 rounded-md bg-area-train px-1.5 py-[3px] text-[11.5px] leading-none text-accent-fg">{superset.tag}</span>}
+            <span className="truncate">{name(we.snapshot)}</span>
+          </h3>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted">
             <span>{MUSCLE_LABELS[we.snapshot.muscleGroup]}</span>
             <span className="text-subtle">·</span>
@@ -208,7 +222,8 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
             <div className="num flex flex-wrap gap-x-3 gap-y-1 pl-2 text-[12px] text-muted">
               {lastSets.slice(ordered.length).map((s, i) => (
                 <span key={s.id}>
-                  <span className="text-subtle">{s.kind === 'warmup' ? 'W' : ordered.length + i + 1}:</span> {prevLabel(s, tracking, settings.unit)}
+                  <span className="text-subtle">{setTag(s.kind, ordered.length + i)}:</span> {prevLabel(s, tracking, settings.unit)}
+                  {s.note && <span className="text-subtle"> – {s.note}</span>}
                 </span>
               ))}
             </div>
@@ -248,7 +263,7 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
               suggestion={suggestions[i]}
               workoutPausedAt={workout.pausedAt}
               onToggle={(x) => onToggleSet(x, suggestions[i])}
-              onMenu={setActiveSet}
+              onMenu={openMenu}
               onCopyPrev={(x, p) => updateSet(x.id, { weight: p.weight, reps: p.reps, holdSec: p.holdSec })}
               invalid={invalidSetId === s.id}
             />
@@ -278,11 +293,14 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
       {/* Exercise menu */}
       <Sheet open={menu} onClose={() => setMenu(false)} title={name(we.snapshot)}>
         <MenuList>
-          <MenuItem icon={<ArrowUp size={18} />} disabled={index === 0} onClick={() => (moveWorkoutExercise(workout.id, we.id, -1), setMenu(false))}>
+          <MenuItem icon={<ArrowUp size={18} />} disabled={first} onClick={() => (moveWorkoutExercise(workout.id, we.id, -1), setMenu(false))}>
             Nach oben
           </MenuItem>
-          <MenuItem icon={<ArrowDown size={18} />} disabled={index === count - 1} onClick={() => (moveWorkoutExercise(workout.id, we.id, 1), setMenu(false))}>
+          <MenuItem icon={<ArrowDown size={18} />} disabled={isLast} onClick={() => (moveWorkoutExercise(workout.id, we.id, 1), setMenu(false))}>
             Nach unten
+          </MenuItem>
+          <MenuItem icon={<Link2 size={18} />} onClick={() => (setMenu(false), onSuperset())}>
+            {superset ? 'Supersatz bearbeiten' : 'Supersatz anlegen'}
           </MenuItem>
           <MenuItem icon={<Hourglass size={18} />} onClick={() => (setMenu(false), setRestPicker(true))}>
             Pausenzeit für diese Übung {restLabel ? `(${restLabel})` : '(Standard)'}
@@ -328,44 +346,7 @@ export function ExerciseCard({ workout, we, sets, index, count, onToggleSet, inv
         exerciseId={we.exerciseId}
         onPick={(id) => void swapWorkoutExercise(we.id, id).then(() => toast('Übung getauscht', 'success'), (e: Error) => toast(e.message, 'error'))}
       />
-      <Sheet open={!!activeSet} onClose={() => setActiveSet(null)} title={activeSet ? `Satz ${activeSet.order + 1}` : ''}>
-        {activeSet && (
-          <MenuList>
-            {!activeSet.completed && (
-              <MenuItem
-                icon={<Play size={18} />}
-                disabled={!!workout.pausedAt}
-                onClick={() => (startSetTimer(activeSet.id), setActiveSet(null))}
-              >
-                {activeSet.timerStartedAt ? 'Satz-Timer neu starten' : 'Satz-Timer starten'}
-              </MenuItem>
-            )}
-            {activeSet.timerStartedAt && !activeSet.completed && (
-              <MenuItem icon={<RotateCcw size={18} />} onClick={() => (resetSetTimer(activeSet.id), setActiveSet(null))}>
-                Satz-Timer zurücksetzen
-              </MenuItem>
-            )}
-            <MenuItem
-              icon={<Flame size={18} />}
-              onClick={() => (updateSet(activeSet.id, { kind: activeSet.kind === 'warmup' ? 'normal' : 'warmup' }), setActiveSet(null))}
-            >
-              {activeSet.kind === 'warmup' ? 'Als Arbeitssatz markieren' : 'Als Aufwärmsatz markieren'}
-            </MenuItem>
-            <MenuItem
-              icon={<Trash2 size={18} />}
-              danger
-              onClick={async () => {
-                const s = activeSet;
-                setActiveSet(null);
-                await deleteSet(s.id);
-                toast(`Satz ${s.order + 1} gelöscht`, 'info');
-              }}
-            >
-              Satz löschen
-            </MenuItem>
-          </MenuList>
-        )}
-      </Sheet>
+      <SetSheet set={activeSet} prev={activeSet ? lastSets[ordered.indexOf(activeSet)] : undefined} paused={!!workout.pausedAt} onClose={() => setActiveSetId(null)} />
       <ExerciseInfoSheet exerciseId={info ? we.exerciseId : null} onClose={() => setInfo(false)} />
     </section>
   );

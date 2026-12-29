@@ -1,3 +1,4 @@
+import { isWorkKind } from './setKinds';
 import type { PersonalRecord, RecordType, TrackingType, WorkoutSet } from '@/db/types';
 
 /** Minimal shape needed for metric calculations */
@@ -56,9 +57,9 @@ export function recordTypesFor(t: TrackingType): RecordType[] {
   }
 }
 
-/** Set eligible for records: completed, not warm-up, with data */
+/** Set eligible for records per set: completed, a real work set (no warm-up, drop, partial …), with data */
 function eligible(s: SetLike): boolean {
-  return s.completed === 1 && s.kind !== 'warmup' && isCountable(s);
+  return s.completed === 1 && isWorkKind(s.kind) && isCountable(s);
 }
 
 export interface SetCandidate {

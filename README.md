@@ -121,6 +121,20 @@ Jede erreichte Stufe wird ein **Abzeichen** (Medaille mit Symbol in Bronze, Silb
 
 Auf der Startseite („Dein Rückblick“ unter „Deine Woche“) und in der Statistik öffnet sich ein Vollbild-Rückblick im Story-Format – wahlweise über 7 oder 30 Tage: aktive Tage, Workouts mit Minuten/Sätzen/Wiederholungen und Vergleich zum Zeitraum davor, bewegtes Gewicht im Alltagsvergleich (z. B. „so viel wie 1,3 Linienbusse“), Lieblingsübung mit bestem Satz, neue Bestleistungen, Schritte mit Kilometern und stärkstem Tag, Ausdauer und zum Schluss alles auf einen Blick. Seiten ohne Daten werden weggelassen. Tippen rechts/links blättert, Gedrückthalten pausiert, nach 6 Sekunden geht es von selbst weiter; Escape oder ✕ schließt. Alles wird lokal aus den Daten auf dem Gerät berechnet. Im Clean-Modus sind die Seiten schlicht dunkel statt farbig.
 
+## Tagesringe und Trainingstage
+
+Oben auf der Startseite: drei Ringe für **Bewegen** (Aktivkalorien), **Schritte** und **Training** (Minuten) mit dem Tagesergebnis in Prozent. Ein Tipp öffnet den Tag (`/day/JJJJ-MM-TT`) mit Ernährung, Wasser, Schlaf, Gewicht, Training und Medikamenten. Kalorien werden aus Health/Uhr übernommen; fehlt die Messung, schätzt heben sie aus Schritten, Training und Gewicht und schreibt „geschätzt“ dazu. An Ruhetagen des Coach-Programms zählt der Trainingsring nicht. Unter `/calendar` füllt sich der Monat: jeder Trainingstag bekommt einen Stempel, dazu Monatsziel, Wochenserie, perfekte Tage und Monatssummen. Logik: `src/day/model.ts`.
+
+## Medikamente
+
+Unter `/meds` und als Widget: Tabletten, Vitamine und Supplements mit Uhrzeiten, Wochentagen oder „bei Bedarf“, Countdown bis zur nächsten Einnahme, Protokoll und Vorrat. In der iOS-/Android-App kommen Erinnerungen auch bei geschlossener App (mit „Genommen“ und „In 10 Min.“, nach 15 Minuten ein zweites Mal); im Browser nur, solange die Seite offen ist. Alles bleibt auf dem Gerät und ist nur im eigenen Backup enthalten. heben ersetzt keine ärztliche Beratung.
+
+## Satzarten, Satznotizen, Supersätze
+
+Tipp auf die Satznummer: Satzart (Aufwärmen, Drop, Strip, Rest-Pause, Myo-Reps, bis Versagen, Teil-Wdh., Negativ) und Notiz, die beim nächsten Training am selben Satz wieder erscheint. Steigerung und Rekorde rechnen nur mit Arbeitssätzen. Supersätze lassen sich im Training und im Plan verbinden (A1/A2 …): die App springt zur Partnerübung, die Pause startet nach der Runde.
+
+Diese Ausbaustufe ist in `docs/MASTERPROMPT_2.md` spezifiziert.
+
 ## Gewohnheiten
 
 Unter „Mehr → Gewohnheiten“ (`/habits`) und als Widget auf der Startseite: tägliche Routinen abhaken – aus 16 Vorlagen (Dehnen, Meditieren, Lesen, Obst & Gemüse, kein Zucker …) oder selbst angelegt mit Symbol, Farbe, Wochentagen und Tagesziel (z. B. 5× am Tag, jeder Tipp zählt eins hoch, ein weiterer Tipp nach dem Ziel setzt zurück). Jede Gewohnheit zeigt ihre Serie (🔥 Tage in Folge – ein noch offener heutiger Tag bricht sie nicht, freie Wochentage werden übersprungen), die Quote der letzten 30 Tage und die letzten 7 Tage als Punkte. **Automatische Gewohnheiten** (✨ Schrittziel, Wasserziel, Bewegung/Training, 7 Stunden Schlaf) haken sich aus den Daten der App selbst ab und lassen sich nicht von Hand abhaken – so bleiben Serien ehrlich. Gewohnheiten sind Teil der Datensicherung; alles bleibt auf dem Gerät.

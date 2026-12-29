@@ -59,8 +59,9 @@ await page.goto(BASE);
 const card = page.getByTestId('workout-card');
 await card.getByText(/Pause \d/).waitFor();
 const bar = page.locator('.workout-bar');
+await card.evaluate((e) => e.scrollIntoView({ block: 'center' }));
 await bar.waitFor({ state: 'hidden' });
-await page.evaluate(() => window.scrollTo(0, 900));
+await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 await bar.waitFor({ state: 'visible' });
 log('Laufendes Workout steht nur einmal da; beim Scrollen erscheint die Leiste');
 

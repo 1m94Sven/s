@@ -1,3 +1,4 @@
+import { isWorkKind } from '@/lib/setKinds';
 import type { MuscleGroup, Workout, WorkoutExercise, WorkoutSet } from '@/db/types';
 import { estimate1RM, isCountable, setVolume } from './metrics';
 import { startOfMonth, startOfWeek } from './time';
@@ -184,7 +185,7 @@ export function exerciseProgress(exerciseId: string, workouts: Workout[], sets: 
   return [...by.entries()]
     .map(([wid, ss]) => {
       const w = wMap.get(wid)!;
-      const work = ss.filter((s) => s.kind !== 'warmup');
+      const work = ss.filter((s) => isWorkKind(s.kind));
       const weights = work.map((s) => s.weight ?? 0).filter((v) => v > 0);
       const e1 = work.map((s) => estimate1RM(s.weight, s.reps)).filter((v): v is number => v != null);
       const reps = work.map((s) => s.reps ?? 0).filter((v) => v > 0);

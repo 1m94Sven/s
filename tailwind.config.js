@@ -18,6 +18,7 @@ export default {
         accent: { DEFAULT: c('accent'), fg: c('accent-fg'), soft: c('accent-soft') },
         good: c('good'),
         warn: c('warn'),
+        kind: { drop: c('k-drop'), strip: c('k-strip'), pause: c('k-pause'), myo: c('k-myo'), partial: c('k-partial'), negative: c('k-negative') },
         bad: c('bad'),
         info: c('info'),
         area: { train: c('c-train'), food: c('c-food'), move: c('c-move'), body: c('c-body'), social: c('c-social'), pet: c('c-pet') },

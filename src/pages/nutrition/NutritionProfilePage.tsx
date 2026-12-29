@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { WheelField } from '@/components/ui/WheelPicker';
 import { Link } from 'react-router-dom';
 import { Calculator, RotateCcw, Scale } from 'lucide-react';
 import clsx from 'clsx';
@@ -95,8 +96,8 @@ export default function NutritionProfilePage() {
               label="Geschlecht"
             />
           </div>
-          <NumField label="Größe" value={p.heightCm} unit="cm" min={120} max={230} integer onSave={(v) => save({ heightCm: v })} />
-          <NumField label="Zielgewicht" value={p.goalWeightKg} unit="kg" min={30} max={300} onSave={(v) => save({ goalWeightKg: v })} />
+          <WheelField label="Größe" value={p.heightCm} unit="cm" min={120} max={230} start={175} onSave={(v) => save({ heightCm: v })} />
+          <WheelField label="Zielgewicht" value={p.goalWeightKg} unit="kg" min={30} max={300} decimals={1} start={Math.round(w.kg ?? 75)} optional onSave={(v) => save({ goalWeightKg: v })} />
         </div>
         <div>
           {w.tracked ? (
@@ -110,7 +111,7 @@ export default function NutritionProfilePage() {
               </Link>
             </div>
           ) : (
-            <NumField label="Aktuelles Körpergewicht" value={p.weightKg} unit="kg" min={30} max={300} onSave={(v) => save({ weightKg: v })} placeholder="oder im Gewichtsverlauf eintragen" />
+            <WheelField label="Aktuelles Körpergewicht" value={p.weightKg} unit="kg" min={30} max={300} decimals={1} start={75} onSave={(v) => save({ weightKg: v })} />
           )}
         </div>
       </section>

@@ -121,9 +121,13 @@ await shot('h-body');
 
 // ---------- nutrition ----------
 await page.goto(BASE + '/nutrition/profile');
-for (const [label, v] of [['Alter', '30'], ['Größe', '180'], ['Zielgewicht', '78']]) {
-  await page.getByLabel(label, { exact: true }).fill(v);
-  await page.getByLabel(label, { exact: true }).press('Enter');
+await page.getByLabel('Alter', { exact: true }).fill('30');
+await page.getByLabel('Alter', { exact: true }).press('Enter');
+for (const [label, v, shown] of [['Größe', '180', 'Größe: 180 cm'], ['Zielgewicht', '78', 'Zielgewicht: 78 kg']]) {
+  await page.getByRole('button', { name: new RegExp(`^${label}: `) }).click();
+  await page.getByRole('textbox', { name: label, exact: true }).fill(v);
+  await page.getByRole('button', { name: 'Übernehmen' }).click();
+  await page.getByRole('button', { name: shown }).waitFor();
 }
 await page.getByRole('radio', { name: /Männlich|männlich/ }).first().click().catch(async () => page.getByText('Männlich').first().click());
 await page.waitForTimeout(400);

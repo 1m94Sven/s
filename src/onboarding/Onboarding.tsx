@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { MeasureWheel, type MeasureProps } from '@/components/ui/WheelPicker';
 import { useClean } from '@/lib/clean';
 import clsx from 'clsx';
 import { Activity, ArrowLeft, ArrowRight, Check, Dumbbell, Flame, Footprints, HeartPulse, Pencil, Ruler, Scale, Sparkles, Target, Timer, TrendingDown, TrendingUp, User } from 'lucide-react';
@@ -189,7 +190,7 @@ export default function Onboarding() {
                     <p className="mt-0.5 text-[12px] leading-snug text-muted">Ohne Gewicht können Kalorien, Protein und Trainingsplan nicht berechnet werden.</p>
                   </div>
                 </div>
-                <NumInput label="Aktuelles Körpergewicht" unit={d.unit} value={d.weight} onChange={(v) => set({ weight: v })} error={err('weight')} hint="Wird auch als erster Eintrag im Gewichtsverlauf gespeichert" required />
+                <WheelInput label="Aktuelles Körpergewicht" error={err('weight')} hint="Wird auch als erster Eintrag im Gewichtsverlauf gespeichert" required value={d.weight} onChange={(v) => set({ weight: v })} decimals={1} rows={5} plain {...weightRange(d.unit)} start={d.unit === 'kg' ? 75 : 165} />
               </section>
               <Field label="Geschlecht" error={err('sex')} hint="Nur für die Formel des Grundumsatzes" required>
                 <Segmented<Sex>
@@ -202,10 +203,8 @@ export default function Onboarding() {
                   label="Geschlecht"
                 />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <NumInput label="Alter" unit="Jahre" value={d.age} onChange={(v) => set({ age: v })} error={err('age')} integer required />
-                <NumInput label="Größe" unit="cm" value={d.heightCm} onChange={(v) => set({ heightCm: v })} error={err('heightCm')} integer required />
-              </div>
+              <WheelInput label="Größe" error={err('heightCm')} required value={d.heightCm} onChange={(v) => set({ heightCm: v })} unit="cm" min={120} max={230} start={175} rows={5} />
+              <NumInput label="Alter" unit="Jahre" value={d.age} onChange={(v) => set({ age: v })} error={err('age')} integer required />
             </>
           )}
 
@@ -226,7 +225,7 @@ export default function Onboarding() {
                   </button>
                 ))}
               </div>
-              <NumInput label="Zielgewicht" unit={d.unit} value={d.goalWeight} onChange={(v) => set({ goalWeight: v })} error={err('goalWeight')} optional />
+              <WheelInput label="Zielgewicht" optional error={err('goalWeight')} value={d.goalWeight} onChange={(v) => set({ goalWeight: v })} decimals={1} {...weightRange(d.unit)} start={Math.round(parseDecimal(d.weight) ?? (d.unit === 'kg' ? 75 : 165))} />
             </>
           )}
 
@@ -433,7 +432,6 @@ function NumInput({ label, unit, value, onChange, error, hint, integer, optional
         <input
           className={clsx('field num pr-16 text-[15.5px]', error && 'ring-2 ring-bad/60')}
           inputMode={integer ? 'numeric' : 'decimal'}
-          enterKeyHint="next"
           value={value}
           aria-label={label}
           aria-invalid={!!error}
@@ -442,6 +440,18 @@ function NumInput({ label, unit, value, onChange, error, hint, integer, optional
         />
         <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[13px] text-subtle">{unit}</span>
       </div>
+    </Field>
+  );
+}
+
+/** kg or lb: same limits as the check in model.ts */
+const weightRange = (unit: WeightUnit) => (unit === 'kg' ? { unit, min: 30, max: 300 } : { unit, min: 67, max: 661 });
+
+/** Weight and height on a wheel, with the same label, hint and error line as the other fields. */
+function WheelInput({ error, hint, optional, plain, ...m }: MeasureProps & { error?: string; hint?: string; optional?: boolean; plain?: boolean }) {
+  return (
+    <Field label={m.label} error={error} hint={hint} optional={optional} required={m.required}>
+      <MeasureWheel {...m} invalid={!!error} className={plain ? '!bg-surface/70' : 'dark:bg-surface'} />
     </Field>
   );
 }

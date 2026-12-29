@@ -3,6 +3,8 @@ import { rebuildExerciseRecords, rebuildWorkoutVolumeRecords } from './records';
 import { recomputePrCounts } from './workouts';
 import { fmtDate, fmtTime } from '@/lib/time';
 import { setVolume } from '@/lib/metrics';
+import { setKind } from '@/lib/setKinds';
+import { supersetLabels } from '@/lib/superset';
 
 export const BACKUP_VERSION = 2;
 
@@ -37,6 +39,8 @@ export async function exportJSON(): Promise<string> {
     tracks: (await db.tracks.toArray()).filter((t) => t.id !== 'live'),
     habits: await db.habits.toArray(),
     habitLogs: await db.habitLogs.toArray(),
+    meds: await db.meds.toArray(),
+    medLogs: await db.medLogs.toArray(),
   };
   // Only include rows that belong to completed workouts
   const done = new Set(data.workouts.map((w) => w.id));
@@ -55,12 +59,13 @@ export async function exportCSV(): Promise<string> {
   const wes = new Map((await db.workoutExercises.toArray()).map((w) => [w.id, w]));
   const sets = await db.sets.toArray();
   const rows = [
-    ['Datum', 'Start', 'Workout', 'Übung', 'Muskelgruppe', 'Satz', 'Typ', 'Gewicht (kg)', 'Wiederholungen', 'Haltezeit (s)', 'Satzdauer (s)', 'Volumen (kg)', 'Notiz'],
+    ['Datum', 'Start', 'Workout', 'Übung', 'Muskelgruppe', 'Satz', 'Typ', 'Gewicht (kg)', 'Wiederholungen', 'Haltezeit (s)', 'Satzdauer (s)', 'Volumen (kg)', 'Notiz', 'Satz-Notiz', 'Supersatz'],
   ];
   for (const w of ws) {
     const ss = sets
       .filter((s) => s.workoutId === w.id)
       .sort((a, b) => (wes.get(a.workoutExerciseId)?.order ?? 0) - (wes.get(b.workoutExerciseId)?.order ?? 0) || a.order - b.order);
+    const labels = supersetLabels([...wes.values()].filter((x) => x.workoutId === w.id).sort((a, b) => a.order - b.order));
     for (const s of ss) {
       const we = wes.get(s.workoutExerciseId);
       rows.push([
@@ -70,13 +75,15 @@ export async function exportCSV(): Promise<string> {
         we?.snapshot.nameDe ?? '',
         we?.snapshot.muscleGroup ?? '',
         String(s.order + 1),
-        s.kind === 'warmup' ? 'Aufwärmen' : 'Arbeitssatz',
+        setKind(s.kind).label,
         s.weight == null ? '' : String(s.weight).replace('.', ','),
         s.reps == null ? '' : String(s.reps),
         s.holdSec == null ? '' : String(s.holdSec),
         s.durationSec == null ? '' : String(s.durationSec),
         String(setVolume(s)).replace('.', ','),
         we?.note ?? '',
+        s.note ?? '',
+        labels.get(s.workoutExerciseId)?.tag ?? '',
       ]);
     }
   }
@@ -109,7 +116,7 @@ export async function importJSON(text: string): Promise<{ workouts: number }> {
 
   await db.transaction(
     'rw',
-    [db.exercises, db.exerciseNotes, db.plans, db.workouts, db.workoutExercises, db.sets, db.records, db.settings, db.healthMetrics, db.healthHourly, db.foods, db.foodLog, db.recipes, db.profile, db.pet, db.questClaims, db.programs, db.sleepEntries, db.progressEntries, db.cardio, db.water, db.tracks, db.habits, db.habitLogs],
+    [db.exercises, db.exerciseNotes, db.plans, db.workouts, db.workoutExercises, db.sets, db.records, db.settings, db.healthMetrics, db.healthHourly, db.foods, db.foodLog, db.recipes, db.profile, db.pet, db.questClaims, db.programs, db.sleepEntries, db.progressEntries, db.cardio, db.water, db.tracks, db.habits, db.habitLogs, db.meds, db.medLogs],
     async () => {
       const active = await db.workouts.where('status').equals('active').toArray();
       const activeIds = new Set(active.map((w) => w.id));
@@ -137,7 +144,7 @@ export async function importJSON(text: string): Promise<{ workouts: number }> {
           if (Array.isArray(data[t])) await (db[t] as any).bulkPut(data[t]);
         }
       }
-      for (const t of ['programs', 'sleepEntries', 'cardio', 'water', 'tracks', 'habits', 'habitLogs'] as const)
+      for (const t of ['programs', 'sleepEntries', 'cardio', 'water', 'tracks', 'habits', 'habitLogs', 'meds', 'medLogs'] as const)
         if (Array.isArray(data[t])) {
           await db[t].clear();
           await (db[t] as any).bulkPut(data[t]);

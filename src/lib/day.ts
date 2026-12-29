@@ -46,6 +46,13 @@ export function relativeDayKey(key: string, today = dayKey()): string {
   return dayLong(key);
 }
 
+/** Inside a sentence: "heute", "morgen", "Freitag" */
+export function relativeDayInlineKey(key: string, today = dayKey()): string {
+  if (key === today) return 'heute';
+  if (key === addDays(today, 1)) return 'morgen';
+  return new Intl.DateTimeFormat('de-DE', { weekday: 'long' }).format(parseDay(key));
+}
+
 /** For lists: "Heute", "Gestern", "Mo., 7. Dez." – with the year only when it is not the current one. */
 export function relativeDayShort(key: string, today = dayKey()): string {
   if (key === today) return 'Heute';

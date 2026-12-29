@@ -1,3 +1,4 @@
+import { isWorkKind } from '@/lib/setKinds';
 import { db } from '@/db/db';
 import type { Workout, WorkoutExercise, WorkoutSet } from '@/db/types';
 import { estimate1RM, isCountable, setVolume } from '@/lib/metrics';
@@ -46,7 +47,7 @@ export function buildSummary(w: Workout, wes: WorkoutExercise[], sets: WorkoutSe
   const exercises: WorkoutSummaryPayload['exercises'] = [];
   for (const [key, { name, sets: ss }] of byKey) {
     if (!ss.length) continue;
-    const work = ss.filter((s) => s.kind !== 'warmup');
+    const work = ss.filter((s) => isWorkKind(s.kind));
     let top: WorkoutSet | null = null;
     for (const s of work) if ((s.weight ?? 0) > 0 && (s.reps ?? 0) > 0 && (!top || s.weight! > top.weight! || (s.weight === top.weight && s.reps! > top.reps!))) top = s;
     const e1 = work.map((s) => estimate1RM(s.weight, s.reps)).filter((x): x is number => x != null);

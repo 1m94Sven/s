@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useTone } from '@/lib/clean';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
@@ -22,6 +22,8 @@ import { MuscleIcon } from '@/components/exercises/MuscleIcon';
 import { AutoNote, MenuItem, MenuList } from '@/components/workout/ExerciseCard';
 import { describePR } from '@/components/workout/PRCelebration';
 import { prevLabel } from '@/components/workout/SetRow';
+import { SET_KINDS, setKind, setTag } from '@/lib/setKinds';
+import { supersetLabels } from '@/lib/superset';
 import { RenameSheet } from './WorkoutPage';
 
 export default function WorkoutDetail() {
@@ -52,6 +54,7 @@ export default function WorkoutDetail() {
       </div>
     );
 
+  const labels = supersetLabels(wes);
   const reps = sets.reduce((a, s) => a + (s.reps ?? 0), 0);
 
   const repeat = async () => {
@@ -142,7 +145,7 @@ export default function WorkoutDetail() {
 
       <div className="mt-5 space-y-3">
         {wes.map((we) => (
-          <ExerciseResult key={we.id} we={we} sets={sets.filter((s) => s.workoutExerciseId === we.id).sort((a, b) => a.order - b.order)} startedAt={workout.startedAt} workoutId={workout.id} />
+          <ExerciseResult key={we.id} we={we} tag={labels.get(we.id)?.tag} sets={sets.filter((s) => s.workoutExerciseId === we.id).sort((a, b) => a.order - b.order)} startedAt={workout.startedAt} workoutId={workout.id} />
         ))}
       </div>
 
@@ -187,7 +190,7 @@ export default function WorkoutDetail() {
   );
 }
 
-function ExerciseResult({ we, sets, startedAt, workoutId }: { we: WorkoutExercise; sets: WorkoutSet[]; startedAt: number; workoutId: string }) {
+function ExerciseResult({ we, sets, startedAt, workoutId, tag }: { we: WorkoutExercise; sets: WorkoutSet[]; startedAt: number; workoutId: string; tag?: string }) {
   const settings = useSettings();
   const name = useExerciseName();
   const prev = useLiveQuery(() => getLastPerformance(we.exerciseId, workoutId, startedAt), [we.exerciseId, workoutId, startedAt]);
@@ -201,9 +204,12 @@ function ExerciseResult({ we, sets, startedAt, workoutId }: { we: WorkoutExercis
       <Link to={`/exercises/${we.exerciseId}`} className="flex items-center gap-3">
         <MuscleIcon muscle={we.snapshot.muscleGroup} size={38} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-bold">{name(we.snapshot)}</h3>
+          <h3 className="flex items-center gap-1.5 font-bold">
+            {tag && <span className="num shrink-0 rounded-md bg-area-train px-1.5 py-[3px] text-[11.5px] leading-none text-accent-fg" title="Supersatz">{tag}</span>}
+            <span className="truncate">{name(we.snapshot)}</span>
+          </h3>
           <div className="num text-[11.5px] text-muted">
-            {sets.length} Sätze
+            {sets.length} {sets.length === 1 ? 'Satz' : 'Sätze'}
             {vol > 0 && ` · ${fmtVolume(vol, settings.unit)}`}
             {diff != null && diff !== 0 && (
               <span className={clsx('ml-1 font-semibold', diff > 0 ? 'text-good' : 'text-subtle')}>
@@ -235,8 +241,11 @@ function ExerciseResult({ we, sets, startedAt, workoutId }: { we: WorkoutExercis
             const c = compareSet(s, p);
             const up = tracking === 'duration' ? c.hold === 'up' : c.weight === 'up' || (c.weight !== 'down' && c.reps === 'up');
             return (
-              <tr key={s.id} className="border-t border-line/50">
-                <td className={clsx('py-2 font-bold', s.kind === 'warmup' && 'text-warn')}>{s.kind === 'warmup' ? 'W' : i + 1}</td>
+              <Fragment key={s.id}>
+              <tr className="border-t border-line/50">
+                <td className="py-2 font-bold" title={setKind(s.kind).label}>
+                  {setKind(s.kind).short ? <span className={clsx('rounded-md px-1.5 py-0.5 text-[12px]', setKind(s.kind).text, setKind(s.kind).bg)}>{setTag(s.kind, i)}</span> : i + 1}
+                </td>
                 <td className="py-2 font-semibold">
                   {prevLabel(s, tracking, settings.unit)}
                   {up && <span className="ml-1.5 text-[10.5px] font-bold text-good">▲</span>}
@@ -245,10 +254,30 @@ function ExerciseResult({ we, sets, startedAt, workoutId }: { we: WorkoutExercis
                 <td className="py-2 text-right text-muted">{setVolume(s) > 0 ? fmtWeight(setVolume(s), settings.unit) : ''}</td>
                 <td className="py-2 text-right text-subtle">{s.durationSec != null ? formatClock(s.durationSec * 1000) : '–'}</td>
               </tr>
+              {s.note && (
+                <tr>
+                  <td />
+                  <td colSpan={4} className="pb-2 text-[12px] font-medium text-muted">
+                    <span className="flex gap-1.5">
+                      <NotebookPen size={13} className="mt-0.5 shrink-0" /> {s.note}
+                    </span>
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             );
           })}
         </tbody>
       </table>
+      {sets.some((s) => setKind(s.kind).short) && (
+        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-line/50 pt-2 text-[11px] text-subtle">
+          {SET_KINDS.filter((k) => k.short && sets.some((s) => s.kind === k.id)).map((k) => (
+            <span key={k.id}>
+              <b className={k.text}>{k.short}</b> {k.label}
+            </span>
+          ))}
+        </p>
+      )}
     </section>
   );
 }

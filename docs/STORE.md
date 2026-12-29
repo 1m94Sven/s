@@ -8,6 +8,7 @@ App-Name: **heben – Fitness & Lifestyle** (27 Zeichen, Grenze 30) · App-ID: *
 |---|---|
 | Native Projekte | `android/` und `ios/` (Capacitor 8), gleicher Code wie die Web-App |
 | Schritte & Co. | Apple Health / Health Connect über `@capgo/capacitor-health`, nur **lesend**; Tagessummen vom Betriebssystem (keine Doppelzählung) |
+| Erinnerungen | Medikamente: lokale Mitteilungen; `SCHEDULE_EXACT_ALARM` für die genaue Uhrzeit (in der Play Console als Erinnerungsfunktion begründen). In der Erklärung zu Gesundheits-Apps „Medikamentenverwaltung“ angeben |
 | Android-Berechtigungen | genau 8 Lese-Rechte + Verlauf (Schritte, Distanz, Etagen, Aktiv-/Ruhe-/Gesamt-kcal, Gewicht, Körperfett); alle übrigen Plugin-Rechte entfernt |
 | iOS | HealthKit-Entitlement, Begründungstext (`NSHealthShareUsageDescription`), keine Schreibrechte |
 | Symbol & Startbildschirm | `npm run icons` erzeugt alle Größen; Play-Icon 512 px in `store/` |

@@ -61,6 +61,8 @@ export interface PlanExercise {
   targetSets: number;
   targetReps: string; // free text, e.g. "8-12"
   restSec: number | null; // null → global default
+  /** exercises that follow each other with the same id form a superset */
+  superset?: string | null;
 }
 
 export interface Plan {
@@ -116,13 +118,16 @@ export interface WorkoutExercise {
   note: string;
   restSec: number | null;
   targetReps: string;
+  /** exercises that follow each other with the same id form a superset */
+  superset?: string | null;
   /** Copy of exercise meta → history stays readable even if the exercise gets deleted */
   snapshot: ExerciseSnapshot;
   createdAt: number;
   updatedAt: number;
 }
 
-export type SetKind = 'normal' | 'warmup';
+/** What kind of set it was – letters, colours and explanations are in lib/setKinds.ts. */
+export type SetKind = 'normal' | 'warmup' | 'drop' | 'strip' | 'restpause' | 'myo' | 'failure' | 'partial' | 'negative';
 
 export interface WorkoutSet {
   id: ID;
@@ -143,6 +148,8 @@ export interface WorkoutSet {
   timerPausedMs: number;
   /** Final measured set duration in seconds */
   durationSec: number | null;
+  /** Note to this set – shown at the same set next time */
+  note?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -215,6 +222,11 @@ export interface Settings {
   cleanMode?: boolean;
   /** who may see the profile with badges (online): default private */
   profileVisibility?: 'private' | 'friends' | 'public';
+  /** daily goals of the rings (steps come from the profile); missing → defaults in day/model.ts */
+  ringKcal?: number;
+  ringTrainMin?: number;
+  /** medication reminders without the name of the medication (lock screen) */
+  medPrivate?: boolean;
   updatedAt: number;
 }
 
@@ -592,4 +604,46 @@ export interface HabitLog {
   date: string;
   count: number;
   updatedAt: number;
+}
+
+/* ======================================================================
+ * MEDICATION (only on this device – never uploaded or shared)
+ * ==================================================================== */
+
+export type MedForm = 'tablet' | 'capsule' | 'drops' | 'injection' | 'spray' | 'cream' | 'powder' | 'other';
+
+export interface Med {
+  id: ID;
+  name: string;
+  /** free text, e.g. "1 Tablette" or "20 mg" */
+  dose: string;
+  form: MedForm;
+  color: HabitColor;
+  /** "HH:MM", sorted; empty = as needed */
+  times: string[];
+  /** weekdays, 0 = Sunday */
+  days: number[];
+  /** e.g. "mit dem Essen" */
+  note: string;
+  /** units left (null = not tracked) and units per intake */
+  stock: number | null;
+  perDose: number;
+  remind: boolean;
+  /** the schedule applies from here on – intakes before are never "missed" */
+  since: number;
+  order: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface MedLog {
+  /** `${medId}:${date}:${time}` */
+  id: string;
+  medId: ID;
+  date: string;
+  time: string;
+  status: 'taken' | 'skipped';
+  /** units taken out of the stock – given back when undone */
+  used: number;
+  at: number;
 }

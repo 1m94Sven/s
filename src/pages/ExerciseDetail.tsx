@@ -1,3 +1,4 @@
+import { setTag } from '@/lib/setKinds';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -227,7 +228,7 @@ export default function ExerciseDetail() {
             <div className="num mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-muted">
               {sets.map((s, i) => (
                 <span key={s.id}>
-                  <span className="text-subtle">{s.kind === 'warmup' ? 'W' : i + 1}:</span> {prevLabel(s, tracking, settings.unit)}
+                  <span className="text-subtle">{setTag(s.kind, i)}:</span> {prevLabel(s, tracking, settings.unit)}
                 </span>
               ))}
             </div>

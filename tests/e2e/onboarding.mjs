@@ -144,8 +144,8 @@ log('dashboard greets by name');
 
 // stored values visible in the app
 await page.goto(BASE + '/nutrition/profile');
-await valueIs('Größe', '182', 'height not in nutrition profile');
-await valueIs('Zielgewicht', '84', 'goal weight not stored');
+await page.getByRole('button', { name: 'Größe: 182 cm' }).waitFor();
+await page.getByRole('button', { name: 'Zielgewicht: 84 kg' }).waitFor();
 await page.goto(BASE + '/settings');
 await page.getByText('Wochenziel').waitFor();
 {

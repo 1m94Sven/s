@@ -6,7 +6,10 @@ import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, 
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { restrictToVerticalAxis } from '@/lib/dnd';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Minus, Plus, Trash2, Hourglass, Pin, Play, Repeat } from 'lucide-react';
+import { GripVertical, Hourglass, Link2, Minus, Pin, Play, Plus, Repeat, Trash2 } from 'lucide-react';
+import { SupersetSheet } from '@/components/workout/SupersetSheet';
+import { uid } from '@/lib/id';
+import { afterDrag, normalizeSupersets, partnersOf, setSuperset, supersetLabels } from '@/lib/superset';
 import { SwapSheet } from '@/components/exercises/SwapSheet';
 import type { CoachAnswers } from '@/coach/types';
 import { db } from '@/db/db';
@@ -50,6 +53,11 @@ export default function PlanEditor() {
   const [swapFor, setSwapFor] = useState<string | null>(null);
   // coach answers (equipment / painful joints) filter the alternatives when a programme exists
   const coach = useLiveQuery(() => db.programs.get('current'), []);
+  const [superFor, setSuperFor] = useState<string | null>(null);
+  const labels = supersetLabels(items);
+  const exMap = useExerciseMap();
+  const exName = useExerciseName();
+  const superItem = (x: PlanExercise) => ({ id: x.id, name: exName(exMap.get(x.exerciseId)), muscle: exMap.get(x.exerciseId)?.muscleGroup });
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
 
@@ -125,7 +133,7 @@ export default function PlanEditor() {
     setItems((xs) => {
       const from = xs.findIndex((x) => x.id === e.active.id);
       const to = xs.findIndex((x) => x.id === e.over!.id);
-      return arrayMove(xs, from, to);
+      return afterDrag(arrayMove(xs, from, to), String(e.active.id));
     });
     setDirty(true);
   };
@@ -221,14 +229,17 @@ export default function PlanEditor() {
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} modifiers={[restrictToVerticalAxis]}>
         <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-          <div className="space-y-2">
-            {items.map((it) => (
+          <div>
+            {items.map((it, i) => (
               <SortableRow
                 key={it.id}
                 item={it}
+                tag={labels.get(it.id)?.tag}
+                joined={i > 0 && !!it.superset && it.superset === items[i - 1].superset}
+                onSuperset={() => setSuperFor(it.id)}
                 note={notes?.find((n) => n.exerciseId === it.exerciseId)?.text}
                 onChange={(p) => update(it.id, p)}
-                onRemove={() => (setItems((xs) => xs.filter((x) => x.id !== it.id)), setDirty(true))}
+                onRemove={() => (setItems((xs) => normalizeSupersets(xs.filter((x) => x.id !== it.id))), setDirty(true))}
                 onRest={() => setRestFor(it.id)}
                 onSwap={() => setSwapFor(it.id)}
               />
@@ -261,6 +272,18 @@ export default function PlanEditor() {
           setError(null);
         }}
       />
+      <SupersetSheet
+        open={!!superFor}
+        onClose={() => setSuperFor(null)}
+        current={items.filter((x) => x.id === superFor).map(superItem)[0] ?? null}
+        others={items.filter((x) => x.id !== superFor).map(superItem)}
+        partners={superFor ? partnersOf(items, superFor).map((x) => x.id) : []}
+        onSave={(ids) => {
+          if (!superFor) return;
+          setItems((xs) => setSuperset(xs, superFor, ids, uid()));
+          setDirty(true);
+        }}
+      />
       <SwapSheet
         open={!!swapFor}
         onClose={() => setSwapFor(null)}
@@ -281,6 +304,9 @@ export default function PlanEditor() {
 
 function SortableRow({
   item,
+  tag,
+  joined,
+  onSuperset,
   note,
   onChange,
   onRemove,
@@ -288,6 +314,11 @@ function SortableRow({
   onSwap,
 }: {
   item: PlanExercise;
+  /** A1, A2 … in a superset */
+  tag?: string;
+  /** belongs together with the row above */
+  joined: boolean;
+  onSuperset: () => void;
   note?: string;
   onChange: (p: Partial<PlanExercise>) => void;
   onRemove: () => void;
@@ -302,8 +333,13 @@ function SortableRow({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={clsx('card p-3', isDragging && 'relative z-10 scale-[1.02] shadow-2xl ring-1 ring-accent/60')}
+      className={clsx('card relative p-3', joined ? 'mt-1' : 'mt-2 first:mt-0', tag && 'ring-1 ring-area-train/40', isDragging && 'z-10 scale-[1.02] shadow-2xl ring-1 ring-accent/60')}
     >
+      {joined && !isDragging && (
+        <span aria-hidden className="absolute -top-[11px] left-1/2 z-[1] grid h-[18px] w-[18px] -translate-x-1/2 place-items-center rounded-full bg-area-train text-accent-fg">
+          <Link2 size={11} strokeWidth={2.6} />
+        </span>
+      )}
       <div className="flex items-center gap-2">
         <button
           {...attributes}
@@ -315,7 +351,10 @@ function SortableRow({
         </button>
         {ex && <MuscleIcon muscle={ex.muscleGroup} size={36} />}
         <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold">{name(ex)}</div>
+          <div className="flex items-center gap-1.5 font-semibold">
+            {tag && <span className="num shrink-0 rounded-md bg-area-train px-1.5 py-[3px] text-[11px] font-bold leading-none text-accent-fg">{tag}</span>}
+            <span className="truncate">{name(ex)}</span>
+          </div>
           <div className="text-[11.5px] text-muted">{ex ? MUSCLE_LABELS[ex.muscleGroup] : 'Gelöschte Übung'}</div>
         </div>
         <IconButton label={`${name(ex)} tauschen`} onClick={onSwap}>
@@ -346,6 +385,9 @@ function SortableRow({
         <button onClick={onRest} className="flex h-9 items-center gap-1.5 rounded-xl bg-elevated px-3 text-[12.5px] font-semibold text-muted hover:text-fg">
           <Hourglass size={13} />
           {item.restSec != null ? formatClock(item.restSec * 1000) : 'Pause: Std.'}
+        </button>
+        <button onClick={onSuperset} aria-pressed={!!tag} aria-label={`${name(ex)}: Supersatz`} className={clsx('flex h-9 items-center gap-1.5 rounded-xl px-3 text-[12.5px] font-semibold', tag ? 'bg-area-train/15 text-area-train' : 'bg-elevated text-muted hover:text-fg')}>
+          <Link2 size={13} /> Supersatz
         </button>
         {item.restSec != null && (
           <button onClick={() => onChange({ restSec: null })} className="text-[11.5px] font-semibold text-subtle hover:text-fg">

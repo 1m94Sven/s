@@ -48,6 +48,8 @@ import { useFlip } from '@/hooks/useFlip';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { DuelBanner } from '@/components/social/LazyDuelBanner';
 import { PetWidget } from '@/pet/PetWidget';
+import { MedsWidget } from '@/meds/MedsWidget';
+import { RingsCard } from '@/day/RingsCard';
 import { HabitsWidget } from '@/habits/HabitsWidget';
 import { TodayHero, WeekStrip, WeightMissingCard } from '@/components/dashboard/TodayHero';
 import { BackupReminder } from '@/components/dashboard/BackupReminder';
@@ -112,6 +114,7 @@ function Home({ settings }: { settings: SettingsT }) {
 
       {!editing && (
         <>
+          <RingsCard />
           <WeekStrip />
           <WeightMissingCard />
           {/* no reminders in the middle of a workout */}
@@ -335,6 +338,8 @@ function Widget({ id, compact }: { id: WidgetId; compact: boolean }) {
       return <PetWidget compact={compact} />;
     case 'habits':
       return <HabitsWidget compact={compact} />;
+    case 'meds':
+      return <MedsWidget compact={compact} />;
     case 'start':
       return <StartWidget compact={compact} />;
     case 'shortcuts':

@@ -45,7 +45,7 @@ if (await page.getByTestId('weight-missing').count()) fail('weight card shown al
 log('onboarding requires the weight; no "weight missing" card afterwards');
 
 // 2) coach with new complaints + detail mode
-await page.getByRole('link', { name: 'Training' }).first().click();
+await page.getByRole('link', { name: 'Training', exact: true }).first().click();
 await page.getByTestId('coach-card').getByText('Plan erstellen lassen').click();
 await page.getByRole('radio', { name: /Muskelaufbau/ }).click();
 await next();

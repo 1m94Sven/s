@@ -10,8 +10,10 @@ export function unitToKg(v: number, unit: WeightUnit): number {
   return unit === 'kg' ? v : v / LB_PER_KG;
 }
 
-/** Round for display: kg to 0.25 steps, lb to 0.5 */
+/** Round for display: kg to 0.25 steps, lb to 0.5. Values with at most two decimals were typed like that and stay as they are. */
 export function roundDisplay(v: number, unit: WeightUnit): number {
+  const typed = Math.round(v * 100) / 100;
+  if (Math.abs(v - typed) < 1e-6) return typed;
   const step = unit === 'kg' ? 0.25 : 0.5;
   return Math.round(v / step) * step;
 }

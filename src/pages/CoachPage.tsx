@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { MeasureWheel } from '@/components/ui/WheelPicker';
 import { useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import { ArrowLeft, ArrowRight, Check, Microscope, Sparkles } from 'lucide-react';
@@ -296,7 +297,7 @@ function stepValid(step: StepId, d: CoachDraft): boolean {
 }
 
 function BodyStep({ d, set }: { d: CoachDraft; set: (p: Partial<CoachDraft>) => void }) {
-  const num = (k: 'age' | 'heightCm' | 'weightKg', label: string, unit: string) => (
+  const num = (k: 'age', label: string, unit: string) => (
     <label className="block">
       <span className="mb-1 block text-[12.5px] font-semibold text-muted">{label}</span>
       <div className="relative">
@@ -307,12 +308,30 @@ function BodyStep({ d, set }: { d: CoachDraft; set: (p: Partial<CoachDraft>) => 
           defaultValue={d[k] != null ? String(d[k]).replace('.', ',') : ''}
           onChange={(e) => {
             const v = parseDecimal(e.target.value);
-            set({ [k]: v == null ? undefined : k === 'weightKg' ? Math.round(v * 10) / 10 : Math.round(v) } as Partial<CoachDraft>);
+            set({ [k]: v == null ? undefined : Math.round(v) });
           }}
         />
         <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-subtle">{unit}</span>
       </div>
     </label>
+  );
+  const txt = (v: number | undefined) => (v == null ? '' : String(v).replace('.', ','));
+  const [text, setText] = useState({ heightCm: txt(d.heightCm), weightKg: txt(d.weightKg) });
+  const wheel = (k: 'heightCm' | 'weightKg', label: string, unit: string) => (
+    <div>
+      <span className="mb-1 block text-[12.5px] font-semibold text-muted">{label}</span>
+      <MeasureWheel
+        label={label}
+        unit={unit}
+        value={text[k]}
+        onChange={(t) => {
+          setText((x) => ({ ...x, [k]: t }));
+          const v = parseDecimal(t);
+          set({ [k]: v == null ? undefined : Math.round(v * 10) / 10 });
+        }}
+        {...(k === 'weightKg' ? { min: 30, max: 300, decimals: 1, start: 75 } : { min: 120, max: 230, start: 175 })}
+      />
+    </div>
   );
   return (
     <Q title="Deine Körperdaten" sub="Für Kalorien, Protein und Herzfrequenz-Zonen. Aus deinem Profil übernommen – bitte prüfen.">
@@ -325,10 +344,10 @@ function BodyStep({ d, set }: { d: CoachDraft; set: (p: Partial<CoachDraft>) => 
         ]}
         label="Geschlecht"
       />
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {num('age', 'Alter', 'J.')}
-        {num('heightCm', 'Größe', 'cm')}
-        {num('weightKg', 'Gewicht', 'kg')}
+      <div className="mt-3">{num('age', 'Alter', 'J.')}</div>
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        {wheel('heightCm', 'Größe', 'cm')}
+        {wheel('weightKg', 'Gewicht', 'kg')}
       </div>
     </Q>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { WheelField } from '@/components/ui/WheelPicker';
 import { useLiveQuery } from 'dexie-react-hooks';
 import clsx from 'clsx';
 import { Bell, Camera, Columns2, Eye, Flag, ImagePlus, Images, Lock, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
@@ -271,10 +272,10 @@ function AddSheet({ open, onClose, hasStart }: { open: boolean; onClose: () => v
           <textarea className="field min-h-[84px] resize-none" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Wie fühlst du dich? Was hat sich verändert?" aria-label="Notiz" />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="block">
-            <span className="mb-1.5 block text-[12.5px] font-semibold text-muted">Gewicht (kg)</span>
-            <input className="field num" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Gewicht" />
-          </label>
+          <div>
+            <span className="mb-1.5 block text-[12.5px] font-semibold text-muted">Gewicht</span>
+            <WheelField hideLabel label="Gewicht" optional value={parseDecimal(weight)} onSave={(v) => setWeight(v == null ? '' : String(v).replace('.', ','))} unit="kg" min={30} max={300} decimals={1} start={Math.round(w.kg ?? 75)} />
+          </div>
           <div>
             <span className="mb-1.5 block text-[12.5px] font-semibold text-muted">Stimmung</span>
             <div className="flex justify-between" role="radiogroup" aria-label="Stimmung">

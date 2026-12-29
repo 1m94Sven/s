@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
+import { MeasureWheel } from '@/components/ui/WheelPicker';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import clsx from 'clsx';
-import { Check, ChevronRight, Moon, Play, Quote, Scale, Share2, Sparkles, Waves } from 'lucide-react';
+import { Check, ChevronRight, Moon, Play, Quote, Scale, Share2, Sparkles } from 'lucide-react';
 import { db } from '@/db/db';
 import { startWorkout } from '@/db/repo/workouts';
 import { saveManualMetric } from '@/health/repo';
@@ -14,7 +15,9 @@ import { useFeedback } from '@/components/ui/Feedback';
 import { unlockAudio } from '@/services/feedback';
 import { lineFor } from '@/motivation/notify';
 import { useClean } from '@/lib/clean';
-import { dayKey } from '@/lib/day';
+import { addDays, dayKey } from '@/lib/day';
+import { MiniRings } from '@/day/Rings';
+import { useDays, useRingGoals } from '@/day/useDays';
 import { nextPlan } from '@/lib/rotation';
 import { relativeDayInline } from '@/lib/time';
 import { parseDecimal, unitToKg } from '@/lib/units';
@@ -64,6 +67,9 @@ export function WeekStrip() {
   const daysSince = program ? Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(program.createdAt).setHours(0, 0, 0, 0)) / 86_400_000) : 0;
   const since = today - daysSince; // weekday index (this week) on which the programme was created
   const planned = useMemo(() => new Set(program?.result.days.map((d) => d.weekday) ?? []), [program]);
+  const monday = addDays(dayKey(now), -today);
+  const goals = useRingGoals();
+  const days = useDays(monday, dayKey(now));
   if (!trained || !cardio) return <div className="card mb-3 h-[104px]" />;
   const goal = program ? planned.size : settings.weeklyGoal;
   const count = trained.size;
@@ -82,6 +88,7 @@ export function WeekStrip() {
           const plan = planned.has(i);
           const missed = plan && !done && i < today && i >= since;
           const isToday = i === today;
+          const date = addDays(monday, i);
           return (
             <div
               key={label}
@@ -90,41 +97,35 @@ export function WeekStrip() {
               className="flex flex-col items-center gap-1"
             >
               <span className={clsx('text-[10.5px]', isToday ? 'font-bold text-fg' : 'font-semibold text-subtle')}>{isToday ? 'Heute' : label}</span>
-              <span
-                className={clsx(
-                  'grid h-8 w-8 place-items-center rounded-full transition-colors',
-                  done ? 'bg-area-train text-accent-fg' : moved ? 'bg-area-move/20 text-area-move' : plan ? (missed ? 'ring-2 ring-line' : 'ring-2 ring-area-train/60') : 'bg-elevated',
-                  isToday && !done && 'outline outline-2 outline-offset-2 outline-fg/15',
-                )}
-              >
-                {done ? (
-                  <Check size={15} strokeWidth={3} />
-                ) : moved ? (
-                  <Waves size={14} strokeWidth={2.5} />
-                ) : plan ? (
-                  <span className={clsx('h-1.5 w-1.5 rounded-full', missed ? 'bg-subtle' : 'bg-area-train')} />
-                ) : null}
-              </span>
+              {i <= today ? (
+                <Link to={`/day/${date}`} aria-label={`${label} ansehen`} className="-m-1 rounded-full p-1 transition active:scale-90">
+                  <MiniRings day={days?.get(date)} goals={goals} size={36} planned={plan && isToday} />
+                </Link>
+              ) : (
+                <MiniRings day={undefined} goals={goals} size={36} planned={plan} />
+              )}
             </div>
           );
         })}
       </div>
-      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-subtle">
-        <span className="flex items-center gap-1">
-          <span className="grid h-3 w-3 place-items-center rounded-full bg-area-train text-accent-fg">
-            <Check size={8} strokeWidth={4} />
+      <Link to="/calendar" className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/50 pt-2 text-[12px] text-muted" data-testid="calendar-link">
+        <span className="flex items-center gap-x-3">
+          <span className="flex items-center gap-1.5">
+            <span className="grid h-3.5 w-3.5 place-items-center rounded-full bg-[rgb(var(--ring-train-a))] text-black">
+              <Check size={9} strokeWidth={4.5} />
+            </span>
+            trainiert
           </span>
-          trainiert
+          {planned.size > 0 && (
+            <span className="flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-area-train" /> geplant
+            </span>
+          )}
         </span>
-        <span className="flex items-center gap-1">
-          <Waves size={11} className="text-area-move" /> Ausdauer
+        <span className="flex items-center gap-0.5 font-semibold text-fg">
+          Alle Trainingstage <ChevronRight size={14} className="text-subtle" />
         </span>
-        {planned.size > 0 && (
-          <span className="flex items-center gap-1">
-            <span className="h-3 w-3 rounded-full ring-2 ring-inset ring-area-train/60" /> Plan-Tag
-          </span>
-        )}
-      </p>
+      </Link>
       <div className="mt-3 flex gap-2">
         <Link
           to="/recap?p=week"
@@ -295,16 +296,13 @@ export function WeightMissingCard() {
         </div>
       </div>
       <form
-        className="mt-3 flex gap-2"
+        className="mt-3 grid gap-2.5"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
         }}
       >
-        <div className="relative flex-1">
-          <input className="field num h-11 pr-12" inputMode="decimal" placeholder="z. B. 75" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Körpergewicht" />
-          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-subtle">{settings.unit}</span>
-        </div>
+        <MeasureWheel label="Körpergewicht" value={v} onChange={setV} unit={settings.unit} decimals={1} rows={3} className="!bg-surface/80" {...(settings.unit === 'kg' ? { min: 30, max: 300, start: 75 } : { min: 67, max: 661, start: 165 })} />
         <button type="submit" className="h-11 rounded-full bg-area-body px-5 text-[13.5px] font-semibold text-white active:scale-95">
           Speichern
         </button>
