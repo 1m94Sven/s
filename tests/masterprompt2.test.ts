@@ -1,3 +1,4 @@
+import { moonPhase, skyAt, sunTimes } from '@/day/sky';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/db';
 import type { Med, MedLog, WorkoutSet } from '@/db/types';
@@ -6,7 +7,7 @@ import { addExerciseToWorkout, addSet, completeSet, finishWorkout, setWorkoutSup
 import { savePlan, newPlanExercise } from '@/db/repo/plans';
 import { afterDrag, flowAfter, moveBy, normalizeSupersets, partnersOf, setSuperset, supersetLabels } from '@/lib/superset';
 import { isWorkKind, setTag, toggleTag } from '@/lib/setKinds';
-import { DEFAULT_KCAL_GOAL, buildDay, dayScore, estimateKcal, hint, isPerfect, monthEnd, monthGrid, monthSum, ringPct, shiftMonth } from '@/day/model';
+import { DEFAULT_KCAL_GOAL, buildDay, dayScore, estimateKcal, hint, isPerfect, monthEnd, monthGrid, monthSum, goalPct, shiftMonth } from '@/day/model';
 import { adherence, countdown, daysLeft, doseId, dosesOn, isLow, openDoses, planText, upcoming, validateMed } from '@/meds/model';
 import { deleteMed, restoreMed, saveMed, setDose, takeNow } from '@/meds/repo';
 import { planReminders } from '@/meds/notify';
@@ -86,7 +87,44 @@ describe('supersets', () => {
   });
 });
 
-describe('rings', () => {
+describe('sky', () => {
+  const H = 3_600_000;
+  const len = (d: Date) => (sunTimes(d).set - sunTimes(d).rise) / H;
+  it('days are long in summer and short in winter', () => {
+    expect(len(new Date(2026, 5, 21))).toBeCloseTo(16.6, 0);
+    expect(len(new Date(2026, 11, 21))).toBeCloseTo(7.9, 0);
+    const { rise, set } = sunTimes(new Date(2026, 2, 20));
+    expect(Math.abs(new Date(rise).getHours() - 6)).toBeLessThanOrEqual(1);
+    expect(Math.abs(new Date(set).getHours() - 18)).toBeLessThanOrEqual(1);
+  });
+  it('sun by day, moon by night, both travel from left to right without a jump', () => {
+    const { rise, set } = sunTimes(new Date(2026, 11, 29));
+    const next = sunTimes(new Date(2026, 11, 30)).rise;
+    const at = (ms: number) => skyAt(new Date(ms));
+    expect(at((rise + set) / 2)).toMatchObject({ body: 'sun', light: 1, glow: 0 });
+    expect(at((rise + set) / 2).t).toBeCloseTo(0.5, 5);
+    expect(at(set - 60_000).body).toBe('sun');
+    expect(at(set + 60_000).body).toBe('moon');
+    expect(at(set - 60_000).glow).toBeGreaterThan(0.8);
+    // over midnight the moon simply goes on
+    const night = Array.from({ length: 50 }, (_, i) => at(set + 60_000 + ((next - set - 120_000) * i) / 49));
+    expect(night.every((s, i) => s.body === 'moon' && (!i || s.t > night[i - 1].t))).toBe(true);
+    expect([night[0].t < 0.01, night[49].t > 0.99, night[25].light]).toEqual([true, true, 0]);
+    // brightness changes smoothly
+    let last = at(rise - 2 * H).light;
+    for (let m = rise - 2 * H; m < rise + 2 * H; m += 60_000) {
+      const l = at(m).light;
+      expect(l - last).toBeLessThan(0.02);
+      last = l;
+    }
+  });
+  it('knows the phase of the moon', () => {
+    expect(moonPhase(Date.UTC(2024, 3, 8, 18, 21))).toSatisfy((p: number) => p < 0.03 || p > 0.97); // solar eclipse = new moon
+    expect(moonPhase(Date.UTC(2025, 2, 14, 6, 55))).toBeCloseTo(0.5, 1); // lunar eclipse = full moon
+  });
+});
+
+describe('daily goals', () => {
   const goals = { kcal: DEFAULT_KCAL_GOAL, steps: 10000, train: 45 };
   const w = (min: number) => ({ durationSec: min * 60, totalVolume: 1000 }) as never;
   const day = (o: object) => buildDay({ date: '2026-12-15', steps: null, kcal: null, workouts: [], cardio: [], weightKg: 80, program: null, ...o });
@@ -105,7 +143,7 @@ describe('rings', () => {
     expect(hint(d, goals)).toMatch(/5\.000 Schritte/);
     const program = { weekdays: new Set([0]), since: '2026-12-01' }; // Monday only, the 15th is a Tuesday
     const rest = day({ steps: 10000, kcal: 500, program });
-    expect(ringPct(rest, 'train', goals)).toBeNull();
+    expect(goalPct(rest, 'train', goals)).toBeNull();
     expect(isPerfect(rest, goals)).toBe(true);
     expect(day({ program: { ...program, since: '2026-12-20' } }).rest).toBe(false);
     expect(day({ program, workouts: [w(20)] }).rest).toBe(false);

@@ -53,16 +53,24 @@
   --k-myo: 181 28 142;
   --k-partial: 15 118 110;
   --k-negative: 180 60 12;
-  /* rings: kcal, steps, training – two tones each */
-  --ring-kcal-a: 255 45 104;
-  --ring-kcal-b: 255 132 56;
-  --ring-steps-a: 6 150 196;
-  --ring-steps-b: 52 214 226;
-  --ring-train-a: 88 158 6;
-  --ring-train-b: 168 216 40;
-  --ring-kcal-ink: 214 18 76;
-  --ring-steps-ink: 8 112 148;
-  --ring-train-ink: 70 122 6;
+  /* the day as a landscape: sky by day, night and around sunrise and sunset */
+  --sky-day-a: 168 211 255;
+  --sky-day-b: 232 243 255;
+  --sky-night-a: 22 27 58;
+  --sky-night-b: 62 64 112;
+  --sky-glow-a: 255 176 120;
+  --sky-glow-b: 255 178 122;
+  --sky-mini: 226 236 251;
+  /* daily goals: kcal, steps, training – two tones each */
+  --goal-kcal-a: 240 98 18;
+  --goal-kcal-b: 255 158 74;
+  --goal-steps-a: 88 82 214;
+  --goal-steps-b: 142 136 255;
+  --goal-train-a: 84 146 8;
+  --goal-train-b: 156 208 44;
+  --goal-kcal-ink: 180 68 8;
+  --goal-steps-ink: 74 68 196;
+  --goal-train-ink: 70 122 6;
   --shadow: 0 1px 2px rgb(16 18 27 / 0.03), 0 6px 24px -8px rgb(16 18 27 / 0.08);
   /* Android (Capacitor SystemBars "css") injects --safe-area-inset-*; iOS and browsers use env() */
   /* capped: real devices need ≤ 59px, but some embedding viewers (e.g. the iOS artifact viewer) report a much larger
@@ -100,15 +108,22 @@
   --k-myo: 240 130 240;
   --k-partial: 45 212 191;
   --k-negative: 255 150 88;
-  --ring-kcal-a: 255 38 98;
-  --ring-kcal-b: 255 140 66;
-  --ring-steps-a: 14 165 233;
-  --ring-steps-b: 94 234 240;
-  --ring-train-a: 150 220 20;
-  --ring-train-b: 222 255 110;
-  --ring-kcal-ink: 255 104 138;
-  --ring-steps-ink: 82 214 245;
-  --ring-train-ink: 190 244 60;
+  --goal-kcal-a: 246 112 32;
+  --goal-kcal-b: 255 172 96;
+  --goal-steps-a: 112 106 240;
+  --goal-steps-b: 168 162 255;
+  --goal-train-a: 132 196 18;
+  --goal-train-b: 200 246 88;
+  --goal-kcal-ink: 255 158 92;
+  --goal-steps-ink: 168 162 255;
+  --goal-train-ink: 190 244 60;
+  --sky-day-a: 74 124 190;
+  --sky-day-b: 150 188 226;
+  --sky-night-a: 13 16 38;
+  --sky-night-b: 42 44 86;
+  --sky-glow-a: 214 110 80;
+  --sky-glow-b: 232 134 92;
+  --sky-mini: 30 35 56;
   --shadow: none;
   color-scheme: dark;
 }
@@ -571,24 +586,25 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
   mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
 }
 
-/* ---------- rings in clean mode: one accent, two calm greys ---------- */
+/* ---------- daily goals in clean mode: one accent, two calm greys ---------- */
+.clean .day-scene { filter: saturate(.55); }
 .clean {
-  --ring-kcal-a: 92 100 116;
-  --ring-kcal-b: 146 154 170;
-  --ring-kcal-ink: var(--muted);
-  --ring-steps-a: 132 140 154;
-  --ring-steps-b: 178 184 196;
-  --ring-steps-ink: var(--muted);
+  --goal-kcal-a: 92 100 116;
+  --goal-kcal-b: 146 154 170;
+  --goal-kcal-ink: var(--muted);
+  --goal-steps-a: 132 140 154;
+  --goal-steps-b: 178 184 196;
+  --goal-steps-ink: var(--muted);
 }
 .dark.clean {
-  --ring-kcal-a: 190 194 204;
-  --ring-kcal-b: 232 234 240;
-  --ring-steps-a: 122 128 142;
-  --ring-steps-b: 164 170 184;
+  --goal-kcal-a: 190 194 204;
+  --goal-kcal-b: 232 234 240;
+  --goal-steps-a: 122 128 142;
+  --goal-steps-b: 164 170 184;
 }
-@keyframes rings-glow { 0% { opacity: 0; transform: scale(.7); } 40% { opacity: .9; } 100% { opacity: 0; transform: scale(1.35); } }
-.rings-glow { animation: rings-glow 1.6s var(--ease-out) both; }
-.clean .rings-glow { display: none; }
+@keyframes scene-glow { 0% { opacity: 0; transform: scale(.7); } 40% { opacity: .9; } 100% { opacity: 0; transform: scale(1.35); } }
+.scene-glow { animation: scene-glow 1.6s var(--ease-out) both; }
+.clean .scene-glow { display: none; }
 
 /* own colours of the two new menu entries */
 .chip-coral { --chip: 255 122 112; }

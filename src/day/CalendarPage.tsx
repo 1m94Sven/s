@@ -13,14 +13,14 @@ import { dayKey, dayLong, parseDay } from '@/lib/day';
 import { formatDuration } from '@/lib/time';
 import { fmtNumber, fmtVolume } from '@/lib/units';
 import { weekStreak } from '@/lib/stats';
-import { MiniRings, RING_NAME } from './Rings';
-import { RING_KEYS, dayScore, isPerfect, isTrained, monthEnd, monthGrid, monthSum, shiftMonth, valueOf } from './model';
-import { useDays, useRingGoals } from './useDays';
+import { MiniMountains, GOAL_NAME } from './Mountains';
+import { GOAL_KEYS, dayScore, isPerfect, isTrained, monthEnd, monthGrid, monthSum, shiftMonth, valueOf } from './model';
+import { useDays, useDayGoals } from './useDays';
 
 const HEAD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const monthName = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
 
-/** Trainingstage: a month to fill – every trained day gets its stamp, the rings show the rest. */
+/** Trainingstage: a month to fill – every trained day gets its stamp, the mountains show the rest. */
 export default function CalendarPage() {
   const [params, setParams] = useSearchParams();
   const today = dayKey();
@@ -28,7 +28,7 @@ export default function CalendarPage() {
   const m = params.get('m');
   const month = m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) && `${m}-01` <= thisMonth ? `${m}-01` : thisMonth;
   const settings = useSettings();
-  const goals = useRingGoals();
+  const goals = useDayGoals();
   const days = useDays(month, monthEnd(month));
   const all = useLiveQuery(async () => (await db.workouts.where('status').equals('completed').toArray()).filter((w) => w.totalSets > 0), []);
   const program = useLiveQuery(async () => (await db.programs.get('current')) ?? null, []);
@@ -58,7 +58,7 @@ export default function CalendarPage() {
           </div>
           <div className="flex gap-2">
             <Badge icon={<Flame size={15} />} value={streak} label={streak === 1 ? 'Woche' : 'Wochen'} chip="orange" title="Wochen in Folge mit Training" />
-            <Badge icon={<Star size={15} />} value={sum.perfect} label="perfekt" chip="gold" title="Tage mit allen Ringen" />
+            <Badge icon={<Star size={15} />} value={sum.perfect} label="perfekt" chip="gold" title="Tage mit allen Zielen" />
           </div>
         </div>
         {/* one pill for each training day of the goal */}
@@ -68,7 +68,7 @@ export default function CalendarPage() {
               key={i}
               className={clsx(
                 'h-3.5 min-w-0 flex-1 rounded-full',
-                i < sum.trained ? 'bg-gradient-to-b from-[rgb(var(--ring-train-b))] to-[rgb(var(--ring-train-a))]' : 'bg-elevated',
+                i < sum.trained ? 'bg-gradient-to-b from-[rgb(var(--goal-train-b))] to-[rgb(var(--goal-train-a))]' : 'bg-elevated',
               )}
               style={i < sum.trained ? { animation: `rise-in .4s var(--ease-out) ${i * 28}ms both` } : undefined}
             />
@@ -104,7 +104,7 @@ export default function CalendarPage() {
                 <span className={clsx('num text-[11px] leading-none', date === today ? 'font-bold' : 'font-medium', date > today || !d || !isTrained(d) ? 'text-muted' : '')}>
                   {n}
                 </span>
-                <MiniRings day={date > today ? undefined : d} goals={goals} size={34} planned={plan && date >= today} />
+                <MiniMountains day={date > today ? undefined : d} goals={goals} size={34} planned={plan && date >= today} />
               </>
             );
             const cls = 'relative flex flex-col items-center gap-1.5 rounded-xl pb-1.5 pt-2';
@@ -121,29 +121,28 @@ export default function CalendarPage() {
                 key={date}
                 to={`/day/${date}`}
                 data-trained={trained || undefined}
-                aria-label={`${dayLong(date)}: ${trained ? 'trainiert' : 'kein Training'}${d ? `, ${dayScore(d, goals)} Prozent` : ''}${perfect ? ', alle Ringe zu' : ''}`}
+                aria-label={`${dayLong(date)}: ${trained ? 'trainiert' : 'kein Training'}${d ? `, ${dayScore(d, goals)} Prozent` : ''}${perfect ? ', alle Ziele erreicht' : ''}`}
                 className={clsx(
                   cls,
                   'transition active:scale-95',
-                  trained && 'bg-[rgb(var(--ring-train-b)/0.2)] dark:bg-[rgb(var(--ring-train-a)/0.13)]',
+                  trained && 'bg-[rgb(var(--goal-train-b)/0.2)] dark:bg-[rgb(var(--goal-train-a)/0.13)]',
                   date === today && 'ring-2 ring-fg/70',
                 )}
               >
                 {inner}
-                {perfect && <Star size={11} className="absolute right-[3px] top-[3px] fill-amber-400 text-amber-500" aria-hidden />}
               </Link>
             );
           })}
         </div>
         <p className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted">
-          {RING_KEYS.map((k) => (
+          {GOAL_KEYS.map((k) => (
             <span key={k} className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full" style={{ background: `rgb(var(--ring-${k}-a))` }} />
-              {RING_NAME[k]}
+              <span className="h-2 w-2 rounded-full" style={{ background: `rgb(var(--goal-${k}-a))` }} />
+              {GOAL_NAME[k]}
             </span>
           ))}
           <span className="flex items-center gap-1">
-            <Star size={10} className="fill-amber-400 text-amber-500" /> alle Ringe zu
+            <span className="h-2.5 w-2.5 rounded-full bg-[#FFBE1F]" /> alle Ziele erreicht
           </span>
         </p>
       </section>
@@ -172,7 +171,7 @@ function Badge({ icon, value, label, chip, title }: { icon: React.ReactNode; val
 function Sum({ icon, color, label, value }: { icon: React.ReactNode; color: string; label: string; value: string }) {
   return (
     <div className="card p-3.5">
-      <div className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: `rgb(var(--ring-${color}-ink))` }}>
+      <div className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: `rgb(var(--goal-${color}-ink))` }}>
         {icon}
         {label}
       </div>

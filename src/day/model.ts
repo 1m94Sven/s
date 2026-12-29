@@ -1,15 +1,15 @@
 /**
- * The day in three rings: Bewegen (active kcal), Schritte, Training (minutes of workouts and cardio).
+ * The day in three goals: Bewegen (active kcal), Schritte, Training (minutes of workouts and cardio).
  * Pure logic – loading is in useDays.ts.
  */
 import type { CardioSession, Workout } from '@/db/types';
 import { cardioKcal } from '@/cardio/model';
 import { addDays, dayRange, parseDay } from '@/lib/day';
 
-export type RingKey = 'kcal' | 'steps' | 'train';
-export const RING_KEYS: RingKey[] = ['kcal', 'steps', 'train'];
+export type GoalKey = 'kcal' | 'steps' | 'train';
+export const GOAL_KEYS: GoalKey[] = ['kcal', 'steps', 'train'];
 
-export interface RingGoals {
+export interface DayGoals {
   kcal: number;
   steps: number;
   train: number;
@@ -81,32 +81,32 @@ export function buildDay(o: {
   };
 }
 
-export const valueOf = (d: DayStat, k: RingKey): number | null => (k === 'kcal' ? d.kcal : k === 'steps' ? d.steps : d.trainMin);
+export const valueOf = (d: DayStat, k: GoalKey): number | null => (k === 'kcal' ? d.kcal : k === 'steps' ? d.steps : d.trainMin);
 
-/** 0 … (can be above 1); null = this ring does not count today */
-export function ringPct(d: DayStat, k: RingKey, g: RingGoals): number | null {
+/** 0 … (can be above 1); null = this goal does not count today */
+export function goalPct(d: DayStat, k: GoalKey, g: DayGoals): number | null {
   if (k === 'train' && d.rest) return null;
   return g[k] > 0 ? (valueOf(d, k) ?? 0) / g[k] : 0;
 }
 
-/** Result of the day, 0–100: average of the counting rings, each at most full. */
-export function dayScore(d: DayStat, g: RingGoals): number {
-  const ps = RING_KEYS.map((k) => ringPct(d, k, g)).filter((p): p is number => p != null);
+/** Result of the day, 0–100: average of the counting goals, each at most full. */
+export function dayScore(d: DayStat, g: DayGoals): number {
+  const ps = GOAL_KEYS.map((k) => goalPct(d, k, g)).filter((p): p is number => p != null);
   return Math.floor((ps.reduce((a, p) => a + Math.min(1, p), 0) / ps.length) * 100 + 1e-9);
 }
 
-export const isPerfect = (d: DayStat, g: RingGoals): boolean => RING_KEYS.every((k) => (ringPct(d, k, g) ?? 1) >= 1);
+export const isPerfect = (d: DayStat, g: DayGoals): boolean => GOAL_KEYS.every((k) => (goalPct(d, k, g) ?? 1) >= 1);
 export const isTrained = (d: DayStat): boolean => d.workouts.length + d.cardio.length > 0;
 
-/** One helpful sentence: what closes the ring that is nearest to full. */
-export function hint(d: DayStat, g: RingGoals): string {
-  if (isPerfect(d, g)) return d.rest ? 'Beide Ringe zu – am Ruhetag alles richtig gemacht.' : 'Alle Ringe geschlossen. Starker Tag!';
-  const open = RING_KEYS.map((k) => ({ k, p: ringPct(d, k, g) })).filter((x): x is { k: RingKey; p: number } => x.p != null && x.p < 1);
+/** One helpful sentence: what reaches the goal that is nearest. */
+export function hint(d: DayStat, g: DayGoals): string {
+  if (isPerfect(d, g)) return d.rest ? 'Beide Ziele erreicht – am Ruhetag alles richtig gemacht.' : 'Gipfel erreicht. Starker Tag!';
+  const open = GOAL_KEYS.map((k) => ({ k, p: goalPct(d, k, g) })).filter((x): x is { k: GoalKey; p: number } => x.p != null && x.p < 1);
   const { k } = open.sort((a, b) => b.p - a.p)[0];
   const left = Math.ceil(g[k] - (valueOf(d, k) ?? 0));
   const n = left.toLocaleString('de-DE');
   if (k === 'steps') return left <= 6000 ? `Noch ${n} Schritte – etwa ${Math.max(5, Math.ceil(left / 100 / 5) * 5)} Min. gehen.` : `Noch ${n} Schritte bis zum Tagesziel.`;
-  if (k === 'train') return d.trainMin ? `Noch ${n} Min. Training, dann ist der Ring zu.` : `${n} Min. Training schließen den inneren Ring.`;
+  if (k === 'train') return d.trainMin ? `Noch ${n} Min. Training bis zum Gipfel.` : `${n} Min. Training lassen den grünen Berg wachsen.`;
   return `Noch ${n} kcal Bewegung bis zum Tagesziel.`;
 }
 
@@ -141,7 +141,7 @@ export interface MonthSum {
   goal: number;
 }
 
-export function monthSum(days: DayStat[], g: RingGoals, weeklyGoal: number, daysInMonth: number): MonthSum {
+export function monthSum(days: DayStat[], g: DayGoals, weeklyGoal: number, daysInMonth: number): MonthSum {
   const sum = (f: (d: DayStat) => number | null) => days.reduce((a, d) => a + (f(d) ?? 0), 0);
   return {
     trained: days.filter(isTrained).length,

@@ -1,5 +1,7 @@
 # Masterprompt 2 – Ringe, Sätze, Supersätze, Medikamente
 
+> Nachtrag: Die Ringe wurden danach durch eine eigene Darstellung ersetzt – drei Bergketten unter einem Himmel, der der Tageszeit folgt (siehe README).
+
 > Dieser Prompt ist so geschrieben, dass er ohne Rückfragen Punkt für Punkt ausgeführt werden kann.
 > Jeder Punkt hat ein Ziel, genaue Vorgaben und eine Abnahme. Fertig ist er erst, wenn die Abnahme geprüft ist.
 

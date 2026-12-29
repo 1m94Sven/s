@@ -1,3 +1,4 @@
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -15,11 +16,11 @@ import { fmtNumber, fmtVolume, fmtWeight } from '@/lib/units';
 import { IconButton } from '@/components/ui/Button';
 import { SectionTitle } from '@/components/ui/PageHeader';
 import { dosesOn } from '@/meds/model';
-import { DayRings } from './Rings';
-import { RingValues } from './RingValues';
+import { DayMountains } from './Mountains';
+import { GoalValues } from './GoalValues';
 import { GoalsSheet } from './GoalsSheet';
-import { hint, isPerfect, isTrained } from './model';
-import { useDays, useRingGoals, useWaterGoalSource } from './useDays';
+import { dayScore, hint, isPerfect, isTrained } from './model';
+import { useDays, useDayGoals, useWaterGoalSource } from './useDays';
 
 export default function DayPage() {
   const { date = '' } = useParams();
@@ -31,7 +32,7 @@ export default function DayPage() {
 
 function Day({ date, today }: { date: string; today: string }) {
   const nav = useNavigate();
-  const goals = useRingGoals();
+  const goals = useDayGoals();
   const settings = useSettings();
   const day = useDays(date, date)?.get(date);
   const [edit, setEdit] = useState(false);
@@ -55,10 +56,12 @@ function Day({ date, today }: { date: string; today: string }) {
 
       {day ? (
         <section className="card p-4">
-          <div className="flex justify-center py-1.5">
-            <DayRings day={day} goals={goals} size={218} stroke={21} />
-          </div>
-          <p className="mx-auto mt-2 max-w-[300px] text-center text-[13px] font-medium text-muted">
+          <DayMountains day={day} goals={goals} live={date === today} wide />
+          <p className="num mt-3 text-center text-[34px] font-bold leading-none tracking-[-0.04em]">
+            <AnimatedNumber value={dayScore(day, goals)} />
+            <span className="text-[18px] font-semibold tracking-normal text-subtle">{'\u200a'}%</span>
+          </p>
+          <p className="mx-auto mt-1.5 max-w-[300px] text-center text-[13px] font-medium text-muted">
             {date === today || isPerfect(day, goals)
               ? hint(day, goals)
               : isTrained(day)
@@ -68,7 +71,7 @@ function Day({ date, today }: { date: string; today: string }) {
                   : 'Kein Training an diesem Tag.'}
           </p>
           <div className="mt-4">
-            <RingValues day={day} goals={goals} big />
+            <GoalValues day={day} goals={goals} big />
           </div>
           {day.kcalEst && day.kcal != null && (
             <p className="mt-3 text-[11px] leading-snug text-subtle">

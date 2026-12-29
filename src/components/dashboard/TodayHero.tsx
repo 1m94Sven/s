@@ -16,8 +16,8 @@ import { unlockAudio } from '@/services/feedback';
 import { lineFor } from '@/motivation/notify';
 import { useClean } from '@/lib/clean';
 import { addDays, dayKey } from '@/lib/day';
-import { MiniRings } from '@/day/Rings';
-import { useDays, useRingGoals } from '@/day/useDays';
+import { MiniMountains } from '@/day/Mountains';
+import { useDays, useDayGoals } from '@/day/useDays';
 import { nextPlan } from '@/lib/rotation';
 import { relativeDayInline } from '@/lib/time';
 import { parseDecimal, unitToKg } from '@/lib/units';
@@ -68,7 +68,7 @@ export function WeekStrip() {
   const since = today - daysSince; // weekday index (this week) on which the programme was created
   const planned = useMemo(() => new Set(program?.result.days.map((d) => d.weekday) ?? []), [program]);
   const monday = addDays(dayKey(now), -today);
-  const goals = useRingGoals();
+  const goals = useDayGoals();
   const days = useDays(monday, dayKey(now));
   if (!trained || !cardio) return <div className="card mb-3 h-[104px]" />;
   const goal = program ? planned.size : settings.weeklyGoal;
@@ -98,11 +98,11 @@ export function WeekStrip() {
             >
               <span className={clsx('text-[10.5px]', isToday ? 'font-bold text-fg' : 'font-semibold text-subtle')}>{isToday ? 'Heute' : label}</span>
               {i <= today ? (
-                <Link to={`/day/${date}`} aria-label={`${label} ansehen`} className="-m-1 rounded-full p-1 transition active:scale-90">
-                  <MiniRings day={days?.get(date)} goals={goals} size={36} planned={plan && isToday} />
+                <Link to={`/day/${date}`} aria-label={`${label} ansehen`} className="-m-1 rounded-xl p-1 transition active:scale-90">
+                  <MiniMountains day={days?.get(date)} goals={goals} size={36} planned={plan && isToday} />
                 </Link>
               ) : (
-                <MiniRings day={undefined} goals={goals} size={36} planned={plan} />
+                <MiniMountains day={undefined} goals={goals} size={36} planned={plan} />
               )}
             </div>
           );
@@ -111,9 +111,7 @@ export function WeekStrip() {
       <Link to="/calendar" className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/50 pt-2 text-[12px] text-muted" data-testid="calendar-link">
         <span className="flex items-center gap-x-3">
           <span className="flex items-center gap-1.5">
-            <span className="grid h-3.5 w-3.5 place-items-center rounded-full bg-[rgb(var(--ring-train-a))] text-black">
-              <Check size={9} strokeWidth={4.5} />
-            </span>
+            <span className="h-2.5 w-2.5 rounded-full bg-[rgb(var(--goal-train-a))]" />
             trainiert
           </span>
           {planned.size > 0 && (

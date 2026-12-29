@@ -8,9 +8,9 @@ import { useSettings } from '@/hooks/useData';
 import { useLatestWeight } from '@/components/nutrition/shared';
 import { addDays, dayKey, dayRange, parseDay } from '@/lib/day';
 import type { CardioSession, Workout } from '@/db/types';
-import { DEFAULT_KCAL_GOAL, DEFAULT_TRAIN_GOAL, buildDay, type DayStat, type RingGoals } from './model';
+import { DEFAULT_KCAL_GOAL, DEFAULT_TRAIN_GOAL, buildDay, type DayStat, type DayGoals } from './model';
 
-export function useRingGoals(): RingGoals {
+export function useDayGoals(): DayGoals {
   const s = useSettings();
   const p = useProfile();
   return useMemo(() => ({ kcal: s.ringKcal ?? DEFAULT_KCAL_GOAL, steps: p.stepGoal, train: s.ringTrainMin ?? DEFAULT_TRAIN_GOAL }), [s.ringKcal, s.ringTrainMin, p.stepGoal]);
@@ -22,7 +22,7 @@ function by<T>(list: T[], key: (x: T) => string): Map<string, T[]> {
   return m;
 }
 
-/** Ring data for every day from `from` to `to` (inclusive, not beyond today). */
+/** Goal data for every day from `from` to `to` (inclusive, not beyond today). */
 export function useDays(from: string, to: string): Map<string, DayStat> | undefined {
   const profile = useProfile();
   const weight = useLatestWeight();

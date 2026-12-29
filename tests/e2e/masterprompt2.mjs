@@ -86,11 +86,11 @@ await page.getByRole('button', { name: 'Tour beenden' }).click();
 await page.getByTestId('app-tour').waitFor({ state: 'detached' });
 
 /* ---------- rings: honest at the start ---------- */
-const card = page.getByTestId('rings-card');
+const card = page.getByTestId('day-card');
 await card.waitFor();
-eq(await card.getByTestId('rings').getAttribute('data-score'), '0', 'leerer Tag');
-await card.locator('[data-ring=kcal]').getByText('–').waitFor();
-log('Ringe: ohne Daten 0 % und „–“ statt erfundener Kalorien');
+eq(await card.getByTestId('day-scene').getAttribute('data-score'), '0', 'leerer Tag');
+await card.locator('[data-goal=kcal]').getByText('–').waitFor();
+log('Berge: ohne Daten 0 % und „–“ statt erfundener Kalorien');
 
 /* ---------- workout: kinds, notes, superset ---------- */
 const startPush = async () => {
@@ -196,21 +196,31 @@ await idb(async (all, put) => {
   await put('profile', (await all('profile')).map((x) => ({ ...x, stepGoal: 9000 })));
 });
 await page.goto(BASE);
-await page.waitForFunction(() => document.querySelector('[data-testid=rings]')?.dataset.score === '100');
-await page.getByText(/Alle Ringe geschlossen!/).waitFor();
+await page.waitForFunction(() => document.querySelector('[data-testid=day-scene]')?.dataset.score === '100');
+await page.getByText(/Gipfel erreicht – alle Ziele/).waitFor();
 await shot('m2-ringe-voll');
 await page.goto(BASE);
 await card.waitFor();
 await page.waitForTimeout(1700);
-if (await page.getByText(/Alle Ringe geschlossen!/).count()) fail('Feier kommt zweimal');
-log('Alle Ringe zu: Feier genau einmal am Tag');
+if (await page.getByText(/Gipfel erreicht – alle Ziele/).count()) fail('Feier kommt zweimal');
+log('Alle Ziele erreicht: Feier genau einmal am Tag');
+/* sun by day, moon by night */
+const body = (h) => page.evaluate(async () => { document.dispatchEvent(new Event('visibilitychange')); await new Promise((r) => setTimeout(r, 200)); return document.querySelector('[data-testid=day-scene] [data-body]').dataset.body; });
+for (const [h, want] of [[12, 'sun'], [23, 'moon'], [2, 'moon']]) {
+  const t = new Date(); t.setHours(h, 0, 0, 0);
+  await page.evaluate((ms) => { const R = (window.__D ??= Date); const off = ms - R.now(); window.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(R.now() + off); } static now() { return R.now() + off; } }; }, +t);
+  eq(await body(h), want, `Himmel um ${h} Uhr`);
+}
+await page.goto(BASE);
+await card.waitFor();
+log('Himmel: mittags Sonne, nachts Mond');
 await card.click();
 await page.getByTestId('day-page').waitFor();
 await page.getByRole('button', { name: 'Ziele ändern' }).click();
 await page.getByRole('button', { name: 'Training: mehr' }).click();
 await page.getByRole('button', { name: 'Training: mehr' }).click();
 await page.getByRole('button', { name: 'Speichern' }).click();
-await page.locator('[data-ring=train]').getByText('/ 55 Min.').waitFor();
+await page.locator('[data-goal=train]').getByText('/ 55 Min.').waitFor();
 if (!(await page.getByRole('button', { name: 'Nächster Tag' }).isDisabled())) fail('Zukunft darf nicht wählbar sein');
 await page.getByRole('button', { name: 'Vorheriger Tag' }).click();
 await page.getByRole('heading', { name: 'Gestern' }).waitFor();

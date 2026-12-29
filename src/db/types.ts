@@ -222,7 +222,7 @@ export interface Settings {
   cleanMode?: boolean;
   /** who may see the profile with badges (online): default private */
   profileVisibility?: 'private' | 'friends' | 'public';
-  /** daily goals of the rings (steps come from the profile); missing → defaults in day/model.ts */
+  /** goals of the day (steps come from the profile); missing → defaults in day/model.ts */
   ringKcal?: number;
   ringTrainMin?: number;
   /** medication reminders without the name of the medication (lock screen) */
