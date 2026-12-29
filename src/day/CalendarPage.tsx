@@ -13,14 +13,14 @@ import { dayKey, dayLong, parseDay } from '@/lib/day';
 import { formatDuration } from '@/lib/time';
 import { fmtNumber, fmtVolume } from '@/lib/units';
 import { weekStreak } from '@/lib/stats';
-import { MiniMountains, GOAL_NAME } from './Mountains';
+import { DoneMark, GOAL_NAME, MiniRing } from './DayRing';
 import { GOAL_KEYS, dayScore, isPerfect, isTrained, monthEnd, monthGrid, monthSum, shiftMonth, valueOf } from './model';
 import { useDays, useDayGoals } from './useDays';
 
 const HEAD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const monthName = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
 
-/** Trainingstage: a month to fill – every trained day gets its stamp, the mountains show the rest. */
+/** Trainingstage: a month to fill – every trained day gets its stamp, the rings show the rest. */
 export default function CalendarPage() {
   const [params, setParams] = useSearchParams();
   const today = dayKey();
@@ -104,7 +104,7 @@ export default function CalendarPage() {
                 <span className={clsx('num text-[11px] leading-none', date === today ? 'font-bold' : 'font-medium', date > today || !d || !isTrained(d) ? 'text-muted' : '')}>
                   {n}
                 </span>
-                <MiniMountains day={date > today ? undefined : d} goals={goals} size={34} planned={plan && date >= today} />
+                <MiniRing day={date > today ? undefined : d} goals={goals} size={34} planned={plan && date >= today} />
               </>
             );
             const cls = 'relative flex flex-col items-center gap-1.5 rounded-xl pb-1.5 pt-2';
@@ -142,7 +142,7 @@ export default function CalendarPage() {
             </span>
           ))}
           <span className="flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#FFBE1F]" /> alle Ziele erreicht
+            <DoneMark size={13} gold /> alle Ziele erreicht
           </span>
         </p>
       </section>

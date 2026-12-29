@@ -100,13 +100,13 @@ export const isTrained = (d: DayStat): boolean => d.workouts.length + d.cardio.l
 
 /** One helpful sentence: what reaches the goal that is nearest. */
 export function hint(d: DayStat, g: DayGoals): string {
-  if (isPerfect(d, g)) return d.rest ? 'Beide Ziele erreicht – am Ruhetag alles richtig gemacht.' : 'Gipfel erreicht. Starker Tag!';
+  if (isPerfect(d, g)) return d.rest ? 'Beide Ziele erreicht – am Ruhetag alles richtig gemacht.' : 'Alle Ziele erreicht. Starker Tag!';
   const open = GOAL_KEYS.map((k) => ({ k, p: goalPct(d, k, g) })).filter((x): x is { k: GoalKey; p: number } => x.p != null && x.p < 1);
   const { k } = open.sort((a, b) => b.p - a.p)[0];
   const left = Math.ceil(g[k] - (valueOf(d, k) ?? 0));
   const n = left.toLocaleString('de-DE');
   if (k === 'steps') return left <= 6000 ? `Noch ${n} Schritte – etwa ${Math.max(5, Math.ceil(left / 100 / 5) * 5)} Min. gehen.` : `Noch ${n} Schritte bis zum Tagesziel.`;
-  if (k === 'train') return d.trainMin ? `Noch ${n} Min. Training bis zum Gipfel.` : `${n} Min. Training lassen den grünen Berg wachsen.`;
+  if (k === 'train') return d.trainMin ? `Noch ${n} Min. Training bis zum Tagesziel.` : `${n} Min. Training füllen den grünen Teil.`;
   return `Noch ${n} kcal Bewegung bis zum Tagesziel.`;
 }
 

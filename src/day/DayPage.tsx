@@ -1,4 +1,3 @@
-import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -16,10 +15,10 @@ import { fmtNumber, fmtVolume, fmtWeight } from '@/lib/units';
 import { IconButton } from '@/components/ui/Button';
 import { SectionTitle } from '@/components/ui/PageHeader';
 import { dosesOn } from '@/meds/model';
-import { DayMountains } from './Mountains';
+import { DayRing } from './DayRing';
 import { GoalValues } from './GoalValues';
 import { GoalsSheet } from './GoalsSheet';
-import { dayScore, hint, isPerfect, isTrained } from './model';
+import { hint, isPerfect, isTrained } from './model';
 import { useDays, useDayGoals, useWaterGoalSource } from './useDays';
 
 export default function DayPage() {
@@ -56,12 +55,10 @@ function Day({ date, today }: { date: string; today: string }) {
 
       {day ? (
         <section className="card p-4">
-          <DayMountains day={day} goals={goals} live={date === today} wide />
-          <p className="num mt-3 text-center text-[34px] font-bold leading-none tracking-[-0.04em]">
-            <AnimatedNumber value={dayScore(day, goals)} />
-            <span className="text-[18px] font-semibold tracking-normal text-subtle">{'\u200a'}%</span>
-          </p>
-          <p className="mx-auto mt-1.5 max-w-[300px] text-center text-[13px] font-medium text-muted">
+          <div className="flex justify-center py-1.5">
+            <DayRing day={day} goals={goals} live={date === today} size={212} />
+          </div>
+          <p className="mx-auto mt-2 max-w-[300px] text-center text-[13px] font-medium text-muted">
             {date === today || isPerfect(day, goals)
               ? hint(day, goals)
               : isTrained(day)

@@ -88,9 +88,9 @@ await page.getByTestId('app-tour').waitFor({ state: 'detached' });
 /* ---------- rings: honest at the start ---------- */
 const card = page.getByTestId('day-card');
 await card.waitFor();
-eq(await card.getByTestId('day-scene').getAttribute('data-score'), '0', 'leerer Tag');
+eq(await card.getByTestId('day-ring').getAttribute('data-score'), '0', 'leerer Tag');
 await card.locator('[data-goal=kcal]').getByText('–').waitFor();
-log('Berge: ohne Daten 0 % und „–“ statt erfundener Kalorien');
+log('Ring: ohne Daten 0 % und „–“ statt erfundener Kalorien');
 
 /* ---------- workout: kinds, notes, superset ---------- */
 const startPush = async () => {
@@ -196,24 +196,24 @@ await idb(async (all, put) => {
   await put('profile', (await all('profile')).map((x) => ({ ...x, stepGoal: 9000 })));
 });
 await page.goto(BASE);
-await page.waitForFunction(() => document.querySelector('[data-testid=day-scene]')?.dataset.score === '100');
-await page.getByText(/Gipfel erreicht – alle Ziele/).waitFor();
+await page.waitForFunction(() => document.querySelector('[data-testid=day-ring]')?.dataset.score === '100');
+await page.getByText(/Alle Ziele geschafft/).waitFor();
 await shot('m2-ringe-voll');
 await page.goto(BASE);
 await card.waitFor();
 await page.waitForTimeout(1700);
-if (await page.getByText(/Gipfel erreicht – alle Ziele/).count()) fail('Feier kommt zweimal');
+if (await page.getByText(/Alle Ziele geschafft/).count()) fail('Feier kommt zweimal');
 log('Alle Ziele erreicht: Feier genau einmal am Tag');
-/* sun by day, moon by night */
-const body = (h) => page.evaluate(async () => { document.dispatchEvent(new Event('visibilitychange')); await new Promise((r) => setTimeout(r, 200)); return document.querySelector('[data-testid=day-scene] [data-body]').dataset.body; });
-for (const [h, want] of [[12, 'sun'], [23, 'moon'], [2, 'moon']]) {
+/* sun by day only */
+const sun = () => page.evaluate(async () => { document.dispatchEvent(new Event('visibilitychange')); await new Promise((r) => setTimeout(r, 200)); return !!document.querySelector('[data-testid=day-ring] [data-sun]'); });
+for (const [h, want] of [[12, true], [23, false], [2, false]]) {
   const t = new Date(); t.setHours(h, 0, 0, 0);
   await page.evaluate((ms) => { const R = (window.__D ??= Date); const off = ms - R.now(); window.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(R.now() + off); } static now() { return R.now() + off; } }; }, +t);
-  eq(await body(h), want, `Himmel um ${h} Uhr`);
+  eq(await sun(), want, `Himmel um ${h} Uhr`);
 }
 await page.goto(BASE);
 await card.waitFor();
-log('Himmel: mittags Sonne, nachts Mond');
+log('Sonne: mittags da, nachts weg');
 await card.click();
 await page.getByTestId('day-page').waitFor();
 await page.getByRole('button', { name: 'Ziele ändern' }).click();

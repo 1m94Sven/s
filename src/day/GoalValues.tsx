@@ -1,17 +1,17 @@
-import { Flame, Footprints, Dumbbell, Moon } from 'lucide-react';
+import { Flame, Footprints, Dumbbell } from 'lucide-react';
 import clsx from 'clsx';
 import { fmtNumber } from '@/lib/units';
 import { GOAL_KEYS, goalPct, valueOf, type DayStat, type DayGoals } from './model';
-import { GOAL_NAME, GOAL_UNIT } from './Mountains';
+import { GOAL_NAME, GOAL_UNIT } from './DayRing';
 
 const ICON = { kcal: Flame, steps: Footprints, train: Dumbbell };
 
-/** The numbers next to the mountains, in the same colours. */
+/** The numbers next to the ring, in the colour of their part. */
 export function GoalValues({ day, goals, big }: { day: DayStat; goals: DayGoals; big?: boolean }) {
   return (
     <ul className={clsx('min-w-0', big ? 'space-y-3.5' : 'space-y-2.5')}>
       {GOAL_KEYS.map((k) => {
-        const I = k === 'train' && day.rest ? Moon : ICON[k];
+        const I = ICON[k];
         const v = valueOf(day, k);
         const p = goalPct(day, k, goals);
         const color = `rgb(var(--goal-${k}-ink))`;

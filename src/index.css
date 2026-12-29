@@ -53,14 +53,6 @@
   --k-myo: 181 28 142;
   --k-partial: 15 118 110;
   --k-negative: 180 60 12;
-  /* the day as a landscape: sky by day, night and around sunrise and sunset */
-  --sky-day-a: 168 211 255;
-  --sky-day-b: 232 243 255;
-  --sky-night-a: 22 27 58;
-  --sky-night-b: 62 64 112;
-  --sky-glow-a: 255 176 120;
-  --sky-glow-b: 255 178 122;
-  --sky-mini: 226 236 251;
   /* daily goals: kcal, steps, training – two tones each */
   --goal-kcal-a: 240 98 18;
   --goal-kcal-b: 255 158 74;
@@ -117,13 +109,6 @@
   --goal-kcal-ink: 255 158 92;
   --goal-steps-ink: 168 162 255;
   --goal-train-ink: 190 244 60;
-  --sky-day-a: 74 124 190;
-  --sky-day-b: 150 188 226;
-  --sky-night-a: 13 16 38;
-  --sky-night-b: 42 44 86;
-  --sky-glow-a: 214 110 80;
-  --sky-glow-b: 232 134 92;
-  --sky-mini: 30 35 56;
   --shadow: none;
   color-scheme: dark;
 }
@@ -587,7 +572,6 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 }
 
 /* ---------- daily goals in clean mode: one accent, two calm greys ---------- */
-.clean .day-scene { filter: saturate(.55); }
 .clean {
   --goal-kcal-a: 92 100 116;
   --goal-kcal-b: 146 154 170;
@@ -602,9 +586,9 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
   --goal-steps-a: 122 128 142;
   --goal-steps-b: 164 170 184;
 }
-@keyframes scene-glow { 0% { opacity: 0; transform: scale(.7); } 40% { opacity: .9; } 100% { opacity: 0; transform: scale(1.35); } }
-.scene-glow { animation: scene-glow 1.6s var(--ease-out) both; }
-.clean .scene-glow { display: none; }
+@keyframes ring-glow { 0% { opacity: 0; transform: scale(.7); } 40% { opacity: .9; } 100% { opacity: 0; transform: scale(1.35); } }
+.ring-glow { animation: ring-glow 1.6s var(--ease-out) both; }
+.clean .ring-glow { display: none; }
 
 /* own colours of the two new menu entries */
 .chip-coral { --chip: 255 122 112; }

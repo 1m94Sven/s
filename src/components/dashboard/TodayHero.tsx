@@ -16,7 +16,7 @@ import { unlockAudio } from '@/services/feedback';
 import { lineFor } from '@/motivation/notify';
 import { useClean } from '@/lib/clean';
 import { addDays, dayKey } from '@/lib/day';
-import { MiniMountains } from '@/day/Mountains';
+import { DoneMark, MiniRing } from '@/day/DayRing';
 import { useDays, useDayGoals } from '@/day/useDays';
 import { nextPlan } from '@/lib/rotation';
 import { relativeDayInline } from '@/lib/time';
@@ -98,11 +98,11 @@ export function WeekStrip() {
             >
               <span className={clsx('text-[10.5px]', isToday ? 'font-bold text-fg' : 'font-semibold text-subtle')}>{isToday ? 'Heute' : label}</span>
               {i <= today ? (
-                <Link to={`/day/${date}`} aria-label={`${label} ansehen`} className="-m-1 rounded-xl p-1 transition active:scale-90">
-                  <MiniMountains day={days?.get(date)} goals={goals} size={36} planned={plan && isToday} />
+                <Link to={`/day/${date}`} aria-label={`${label} ansehen`} className="-m-1 rounded-full p-1 transition active:scale-90">
+                  <MiniRing day={days?.get(date)} goals={goals} size={36} planned={plan && isToday} />
                 </Link>
               ) : (
-                <MiniMountains day={undefined} goals={goals} size={36} planned={plan} />
+                <MiniRing day={undefined} goals={goals} size={36} planned={plan} />
               )}
             </div>
           );
@@ -111,7 +111,7 @@ export function WeekStrip() {
       <Link to="/calendar" className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/50 pt-2 text-[12px] text-muted" data-testid="calendar-link">
         <span className="flex items-center gap-x-3">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[rgb(var(--goal-train-a))]" />
+            <DoneMark size={14} />
             trainiert
           </span>
           {planned.size > 0 && (

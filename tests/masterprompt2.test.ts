@@ -1,4 +1,4 @@
-import { moonPhase, skyAt, sunTimes } from '@/day/sky';
+import { skyAt, sunTimes } from '@/day/sky';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/db';
 import type { Med, MedLog, WorkoutSet } from '@/db/types';
@@ -97,30 +97,15 @@ describe('sky', () => {
     expect(Math.abs(new Date(rise).getHours() - 6)).toBeLessThanOrEqual(1);
     expect(Math.abs(new Date(set).getHours() - 18)).toBeLessThanOrEqual(1);
   });
-  it('sun by day, moon by night, both travel from left to right without a jump', () => {
+  it('sun by day only, warm around sunrise and sunset', () => {
     const { rise, set } = sunTimes(new Date(2026, 11, 29));
-    const next = sunTimes(new Date(2026, 11, 30)).rise;
     const at = (ms: number) => skyAt(new Date(ms));
-    expect(at((rise + set) / 2)).toMatchObject({ body: 'sun', light: 1, glow: 0 });
-    expect(at((rise + set) / 2).t).toBeCloseTo(0.5, 5);
-    expect(at(set - 60_000).body).toBe('sun');
-    expect(at(set + 60_000).body).toBe('moon');
-    expect(at(set - 60_000).glow).toBeGreaterThan(0.8);
-    // over midnight the moon simply goes on
-    const night = Array.from({ length: 50 }, (_, i) => at(set + 60_000 + ((next - set - 120_000) * i) / 49));
-    expect(night.every((s, i) => s.body === 'moon' && (!i || s.t > night[i - 1].t))).toBe(true);
-    expect([night[0].t < 0.01, night[49].t > 0.99, night[25].light]).toEqual([true, true, 0]);
-    // brightness changes smoothly
-    let last = at(rise - 2 * H).light;
-    for (let m = rise - 2 * H; m < rise + 2 * H; m += 60_000) {
-      const l = at(m).light;
-      expect(l - last).toBeLessThan(0.02);
-      last = l;
-    }
-  });
-  it('knows the phase of the moon', () => {
-    expect(moonPhase(Date.UTC(2024, 3, 8, 18, 21))).toSatisfy((p: number) => p < 0.03 || p > 0.97); // solar eclipse = new moon
-    expect(moonPhase(Date.UTC(2025, 2, 14, 6, 55))).toBeCloseTo(0.5, 1); // lunar eclipse = full moon
+    expect(at((rise + set) / 2)).toMatchObject({ up: true, glow: 0 });
+    expect([at(rise - 60_000).up, at(rise + 60_000).up, at(set - 60_000).up, at(set + 60_000).up]).toEqual([false, true, true, false]);
+    expect(at(rise + 60_000).glow).toBeGreaterThan(0.9);
+    expect(at(new Date(2026, 11, 29, 0, 0).getTime())).toMatchObject({ up: false, glow: 0 });
+    // eight in the evening: still light in June, long dark in December
+    expect([skyAt(new Date(2026, 5, 21, 12)).up, skyAt(new Date(2026, 5, 21, 20)).up, skyAt(new Date(2026, 11, 21, 20)).up]).toEqual([true, true, false]);
   });
 });
 

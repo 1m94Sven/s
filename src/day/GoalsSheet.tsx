@@ -6,7 +6,7 @@ import { updateSettings } from '@/db/repo/settings';
 import { updateProfile } from '@/health/repo';
 import { fmtNumber } from '@/lib/units';
 import { GOAL_KEYS, type DayGoals, type GoalKey } from './model';
-import { GOAL_NAME } from './Mountains';
+import { GOAL_NAME } from './DayRing';
 
 const LIMIT: Record<GoalKey, { min: number; max: number; step: number; unit: string; hint: string }> = {
   kcal: { min: 100, max: 2500, step: 50, unit: 'kcal', hint: 'Aktivkalorien – ohne den Grundumsatz' },
@@ -37,7 +37,7 @@ export function GoalsSheet({ open, onClose, goals }: { open: boolean; onClose: (
         </Button>
       }
     >
-      <p className="mb-3 text-[12.5px] text-muted">Wähle Ziele, die du an den meisten Tagen schaffst. Ein erreichter Gipfel motiviert mehr als hohe Zahlen.</p>
+      <p className="mb-3 text-[12.5px] text-muted">Wähle Ziele, die du an den meisten Tagen schaffst. Ein voller Ring motiviert mehr als hohe Zahlen.</p>
       <div className="space-y-2.5">
         {GOAL_KEYS.map((k) => {
           const l = LIMIT[k];
