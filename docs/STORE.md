@@ -13,7 +13,7 @@ App-Name: **heben – Fitness & Lifestyle** (27 Zeichen, Grenze 30) · App-ID: *
 | iOS | HealthKit-Entitlement, Begründungstext (`NSHealthShareUsageDescription`), keine Schreibrechte |
 | Symbol & Startbildschirm | `npm run icons` erzeugt alle Größen; Play-Icon 512 px in `store/` |
 | Datenschutzerklärung | `public/privacypolicy.html` – in der App unter Einstellungen verlinkt und im Health-Connect-Dialog |
-| Android-Testversion | `npm run android:apk` → `android/app/build/outputs/apk/debug/app-debug.apk` |
+| Android-Testversion | `npm run android:apk` → `android/app/build/outputs/apk/debug/app-debug.apk`; eigene Kennung `app.heben.fitness.test` („heben Test“), liegt neben der Store-Version |
 
 ## Was du erledigen musst
 

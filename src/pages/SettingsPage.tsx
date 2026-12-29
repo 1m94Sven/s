@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Compass, Quote, Database, HeartPulse, Download, FileJson, FileSpreadsheet, Info, Moon, RotateCcw, Smartphone, Timer, Trash2, Upload, User } from 'lucide-react';
 import { updateSettings } from '@/db/repo/settings';
-import { downloadText, exportCSV, exportNutritionCSV, importJSON, wipeAllData } from '@/db/repo/backup';
+import { exportCSV, exportNutritionCSV, importJSON, wipeAllData } from '@/db/repo/backup';
 import { lastBackupAt, saveBackup } from '@/lib/backupReminder';
+import { saveTextFile } from '@/lib/saveFile';
 import { restoreStandardExercises } from '@/db/init';
 import { restartOnboarding } from '@/onboarding/model';
 import { restartTour } from '@/tour/state';
@@ -25,6 +26,13 @@ export default function SettingsPage() {
   const { toast, confirm } = useFeedback();
   const fileRef = useRef<HTMLInputElement>(null);
   const [lastBackup, setLastBackup] = useState(() => lastBackupAt());
+  const save = async (run: () => Promise<boolean>) => {
+    try {
+      await run();
+    } catch {
+      toast('Die Datei konnte nicht gespeichert werden.', 'error');
+    }
+  };
   const [name, setName] = useState(s.userName);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [usage, setUsage] = useState<string>('');
@@ -208,16 +216,13 @@ export default function SettingsPage() {
             Letztes Backup: {lastBackup ? new Date(lastBackup).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : 'noch keins – alle Daten liegen nur auf diesem Gerät'}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Button size="sm" icon={<FileJson size={15} />} onClick={async () => {
-                await saveBackup();
-                setLastBackup(lastBackupAt());
-              }}>
+            <Button size="sm" icon={<FileJson size={15} />} onClick={() => void save(saveBackup).then(() => setLastBackup(lastBackupAt()))}>
               Backup (JSON)
             </Button>
-            <Button size="sm" icon={<FileSpreadsheet size={15} />} onClick={async () => downloadText(`heben-saetze-${stamp}.csv`, await exportCSV(), 'text/csv;charset=utf-8')}>
+            <Button size="sm" icon={<FileSpreadsheet size={15} />} onClick={() => void save(async () => saveTextFile(`heben-saetze-${stamp}.csv`, await exportCSV(), 'text/csv;charset=utf-8'))}>
               Sätze (CSV)
             </Button>
-            <Button size="sm" icon={<FileSpreadsheet size={15} />} onClick={async () => downloadText(`heben-ernaehrung-${stamp}.csv`, await exportNutritionCSV(), 'text/csv;charset=utf-8')}>
+            <Button size="sm" icon={<FileSpreadsheet size={15} />} onClick={() => void save(async () => saveTextFile(`heben-ernaehrung-${stamp}.csv`, await exportNutritionCSV(), 'text/csv;charset=utf-8'))}>
               Ernährung (CSV)
             </Button>
           </div>

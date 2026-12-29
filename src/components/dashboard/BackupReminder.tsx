@@ -28,9 +28,13 @@ export function BackupReminder() {
             size="sm"
             variant="primary"
             onClick={async () => {
-              await saveBackup();
-              setHidden(true);
-              toast('Backup gespeichert – leg die Datei z. B. in deine Cloud', 'success');
+              try {
+                if (!(await saveBackup())) return;
+                setHidden(true);
+                toast('Backup gespeichert – leg die Datei z. B. in deine Cloud', 'success');
+              } catch {
+                toast('Das Backup konnte nicht gespeichert werden.', 'error');
+              }
             }}
           >
             Backup speichern

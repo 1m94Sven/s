@@ -17,6 +17,10 @@ android {
         }
     }
     buildTypes {
+        // own id: the test version installs next to the store version and never touches its data
+        debug {
+            applicationIdSuffix ".test"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

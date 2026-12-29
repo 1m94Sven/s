@@ -1,4 +1,5 @@
-import { downloadText, exportJSON } from '@/db/repo/backup';
+import { exportJSON } from '@/db/repo/backup';
+import { saveTextFile } from './saveFile';
 
 /** Everything lives on this device only – remind the user to save a backup now and then. */
 const LAST = 'heben-last-backup';
@@ -36,9 +37,10 @@ export function backupDue(o: { workouts: number; now?: number; last?: number | n
 
 export const snoozeBackup = () => write(SNOOZE, Date.now());
 
-/** Download the JSON backup and remember when. */
-export async function saveBackup(): Promise<void> {
+/** Save the JSON backup and remember when. False = the user closed the share sheet, nothing was saved. */
+export async function saveBackup(): Promise<boolean> {
   const stamp = new Date().toISOString().slice(0, 10);
-  downloadText(`heben-backup-${stamp}.json`, await exportJSON(), 'application/json');
-  write(LAST, Date.now());
+  const ok = await saveTextFile(`heben-backup-${stamp}.json`, await exportJSON(), 'application/json');
+  if (ok) write(LAST, Date.now());
+  return ok;
 }
