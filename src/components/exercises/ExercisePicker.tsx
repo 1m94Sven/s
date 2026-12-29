@@ -4,7 +4,8 @@ import clsx from 'clsx';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
-import { useExercises, useExerciseName } from '@/hooks/useData';
+import { GuessHint } from '@/components/ui/GuessHint';
+import { useExercises, useExerciseName, useSettings } from '@/hooks/useData';
 import { searchExercises } from '@/db/repo/exercises';
 import { CATEGORY_LABELS, MUSCLE_LABELS, MUSCLE_ORDER } from '@/lib/labels';
 import type { ExerciseCategory, MuscleGroup } from '@/db/types';
@@ -31,12 +32,13 @@ export function ExercisePicker({
   const [creating, setCreating] = useState(false);
 
   const [cat, setCat] = useState<ExerciseCategory | 'all'>('all');
-  const list = useMemo(() => {
+  const { searchTypos } = useSettings();
+  const { items: list, guess } = useMemo(() => {
     const filtered = (all ?? [])
       .filter((e) => !e.deletedAt && (muscle === 'all' || e.muscleGroup === muscle) && (cat === 'all' || e.category === cat))
       .sort((a, b) => name(a).localeCompare(name(b), 'de'));
-    return searchExercises(filtered, q);
-  }, [all, muscle, cat, q, name]);
+    return searchExercises(filtered, q, searchTypos);
+  }, [all, muscle, cat, q, name, searchTypos]);
   const muscles = useMemo(() => MUSCLE_ORDER.filter((m) => (all ?? []).some((e) => !e.deletedAt && e.muscleGroup === m)), [all]);
 
   const close = () => {
@@ -97,6 +99,7 @@ export function ExercisePicker({
             ))}
           </div>
         </div>
+        <GuessHint show={guess} />
         <ul className="divide-y divide-line/60">
           {list.map((e) => {
             const on = sel.includes(e.id);

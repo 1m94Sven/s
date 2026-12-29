@@ -144,6 +144,7 @@ export default function SettingsPage() {
             label="Sprache der Übungsnamen"
           />
         </Row>
+        <ToggleRow label="Tippfehler verzeihen" hint="Die Suche findet auch Ähnliches, wenn du dich vertippst" checked={s.searchTypos} onChange={(v) => updateSettings({ searchTypos: v })} />
       </Group>
 
       <Group title="Training & Timer" icon={<Timer size={16} />}>

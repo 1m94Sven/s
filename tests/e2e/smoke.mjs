@@ -57,6 +57,9 @@ await page.getByLabel('Übung suchen').fill('bank');
 await page.getByRole('button', { name: /^BR?\w*\s*Bankdrücken/ }).first().click().catch(async () => {
   await page.locator('li button', { hasText: 'Bankdrücken' }).first().click();
 });
+await page.getByLabel('Übung suchen').fill('Bankdrüken'); // typing mistake
+await page.getByText('Meintest du:').waitFor();
+await page.locator('li button', { hasText: 'Bankdrücken' }).first().waitFor();
 await page.getByLabel('Übung suchen').fill('plank');
 await page.locator('li button', { hasText: 'Plank' }).first().click(); // exact name comes first
 await page.getByRole('button', { name: /2 Übungen hinzufügen/ }).click();

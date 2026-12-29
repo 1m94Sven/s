@@ -5,6 +5,7 @@ import { ChevronRight, Trophy, Search } from 'lucide-react';
 import { db } from '@/db/db';
 import { currentBests } from '@/db/repo/records';
 import { WORKOUT_RECORD_KEY, type RecordType } from '@/db/types';
+import { GuessHint } from '@/components/ui/GuessHint';
 import { useExerciseMap, useExerciseName, useSettings } from '@/hooks/useData';
 import { recordTypesFor } from '@/lib/metrics';
 import { RECORD_LABELS } from '@/lib/labels';
@@ -14,7 +15,7 @@ import { PageHeader, SectionTitle } from '@/components/ui/PageHeader';
 import { Empty, StartWorkoutAction } from '@/components/ui/Empty';
 import { MuscleIcon } from '@/components/exercises/MuscleIcon';
 import { describePR } from '@/components/workout/PRCelebration';
-import { matchesSearch } from '@/db/repo/exercises';
+import { searchExercises } from '@/db/repo/exercises';
 
 const SHORT: Record<RecordType, string> = {
   weight: 'Gewicht',
@@ -45,11 +46,10 @@ export default function RecordsPage() {
     return { byExercise, workoutBest: bests.get(`${WORKOUT_RECORD_KEY}:workoutVolume`), recent };
   }, [records]);
 
+  const found = searchExercises([...byExercise.keys()].flatMap((id) => exMap.get(id) ?? []), q, settings.searchTypos);
+  const hits = new Set(found.items.map((e) => e.id));
   const rows = [...byExercise.entries()]
-    .filter(([id]) => {
-      const e = exMap.get(id);
-      return e && matchesSearch(e, q);
-    })
+    .filter(([id]) => hits.has(id))
     .sort((a, b) => name(exMap.get(a[0])).localeCompare(name(exMap.get(b[0])), 'de'));
 
   return (
@@ -99,6 +99,7 @@ export default function RecordsPage() {
             <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle" />
             <input className="field bg-surface pl-10" placeholder="Übung suchen …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rekorde durchsuchen" />
           </div>
+          <GuessHint show={found.guess} />
           <div className="space-y-2">
             {rows.map(([id, m]) => {
               const ex = exMap.get(id)!;

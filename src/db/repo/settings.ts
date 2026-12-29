@@ -6,6 +6,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'light',
   unit: 'kg',
   exerciseLang: 'de',
+  searchTypos: true,
   defaultRestSec: 90,
   autoRest: true,
   autoStartSetTimer: true,

@@ -1,3 +1,6 @@
+import { plain, search } from '@/lib/search';
+import { useSettings } from '@/hooks/useData';
+import { GuessHint } from '@/components/ui/GuessHint';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChefHat, MoreHorizontal, Pencil, Plus, ScanBarcode, Search, Star, Trash2, Utensils, X, CalendarPlus } from 'lucide-react';
@@ -20,8 +23,6 @@ import { fmtNumber, parseDecimal } from '@/lib/units';
 import { dayKey } from '@/lib/day';
 
 type Tab = 'custom' | 'favorites' | 'saved' | 'recipes';
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-
 export default function FoodsPage() {
   const foods = useLiveQuery(() => db.foods.toArray(), []);
   const recipes = useLiveQuery(() => db.recipes.orderBy('name').toArray(), []);
@@ -36,13 +37,12 @@ export default function FoodsPage() {
   const [logRecipe, setLogRecipe] = useState<Recipe | null>(null);
   const [scan, setScan] = useState(false);
 
-  const list = useMemo(() => {
-    const act = (foods ?? []).filter((f) => !f.deletedAt && (!q || norm(`${f.name} ${f.brand} ${f.barcode ?? ''}`).includes(norm(q))));
-    const sorted = (xs: Food[]) => xs.sort((a, b) => a.name.localeCompare(b.name, 'de'));
-    if (tab === 'custom') return sorted(act.filter((f) => f.source === 'custom'));
-    if (tab === 'favorites') return sorted(act.filter((f) => f.favorite));
-    return sorted(act.filter((f) => f.source === 'off'));
-  }, [foods, tab, q]);
+  const { searchTypos } = useSettings();
+  const { items: list, guess } = useMemo(() => {
+    const inTab = (f: Food) => (tab === 'custom' ? f.source === 'custom' : tab === 'favorites' ? !!f.favorite : f.source === 'off');
+    const act = (foods ?? []).filter((f) => !f.deletedAt && inTab(f)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    return search(act, q, (f) => plain(`${f.name} ${f.brand} ${f.barcode ?? ''}`), searchTypos);
+  }, [foods, tab, q, searchTypos]);
 
   return (
     <div className="page">
@@ -82,6 +82,7 @@ export default function FoodsPage() {
 
       {tab !== 'recipes' && (
         <>
+          <GuessHint show={guess} />
           {list.length === 0 && foods && (
             <Empty
               icon={<Utensils size={28} />}
@@ -274,7 +275,8 @@ function RecipeEditor({ recipe, onClose, foods }: { recipe: Recipe | 'new' | nul
   const p = parseDecimal(portions) ?? 1;
   const total = sumNutrients(parsed.map((i) => scale(i.per100, i.amount)));
   const perPortion = recipePerPortion({ items: parsed, portions: Math.max(1, p) });
-  const candidates = foods.filter((f) => !q || norm(`${f.name} ${f.brand}`).includes(norm(q))).slice(0, 30);
+  const { searchTypos } = useSettings();
+  const candidates = search(foods, q, (f) => plain(`${f.name} ${f.brand}`), searchTypos).items.slice(0, 30);
 
   const save = async () => {
     try {

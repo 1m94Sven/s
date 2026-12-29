@@ -1,6 +1,7 @@
 import { db } from '../db';
 import type { Exercise, ExerciseCategory, ExerciseSnapshot, MuscleGroup } from '../types';
 import { LIBRARY_WORDS } from '../library';
+import { exact, plain, search } from '@/lib/search';
 import { MUSCLES } from '@/lib/muscles';
 import { musclesOf, ranked } from '@/lib/activation';
 import { CATEGORY_LABELS, MUSCLE_LABELS } from '@/lib/labels';
@@ -103,17 +104,6 @@ export function exerciseName(e: { nameDe: string; nameEn: string }, lang: 'de' |
 
 type Searchable = { id?: string; nameDe: string; nameEn: string; muscleGroup?: MuscleGroup; category?: ExerciseCategory; secondaryMuscles?: MuscleGroup[] };
 
-/** lower case, no accents, "ue" = "ü", every other character is a gap */
-const plain = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ß/g, 'ss')
-    .replace(/([aou])e/g, '$1')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-
 const texts = new Map<string, { name: string; all: string }>();
 function textOf(e: Searchable) {
   const key = `${e.id}|${e.nameDe}|${e.nameEn}|${e.muscleGroup}|${e.category}`;
@@ -169,47 +159,21 @@ const WORDS: Record<string, string> = {
   'ex-calf-raise': 'stehend',
 };
 
-/** Every word of the search has to occur in the names, other names, main muscles or equipment. */
-export function matchesSearch(e: Searchable, q: string): boolean {
-  const words = plain(q).split(' ').filter(Boolean);
-  if (!words.length) return true;
-  const { all } = textOf(e);
-  return words.every((w) => all.includes(w)) || all.includes(words.join(''));
-}
-
-const pairs = (s: string) => {
-  const out = new Set<string>();
-  for (let i = 0; i < s.length - 1; i++) out.add(s.slice(i, i + 2));
-  return out;
-};
-
-/** Matches with the word in the name first; if nothing fits, the closest names (typing mistakes). */
-export function searchExercises<T extends Searchable>(list: T[], q: string): T[] {
-  const words = plain(q).split(' ').filter(Boolean);
-  if (!words.length) return list;
-  const hits = list.filter((e) => matchesSearch(e, q));
-  if (hits.length) {
-    const want = words.join(' ');
-    const rank = (e: T) => {
-      const names = [plain(e.nameDe), plain(e.nameEn)];
-      if (names.includes(want)) return 0;
-      if (names.some((n) => n.startsWith(want))) return 1;
-      return words.every((w) => textOf(e).name.includes(w)) ? 2 : 3;
-    };
-    return hits.map((e) => ({ e, r: rank(e) })).sort((a, b) => a.r - b.r).map((x) => x.e); // stable: keeps the given order
-  }
-  const want = pairs(words.join(''));
-  if (want.size < 3) return [];
-  const close = (name: string) => {
-    const has = pairs(plain(name).replace(/ /g, ''));
-    let n = 0;
-    for (const p of want) if (has.has(p)) n++;
-    return (2 * n) / (want.size + has.size);
+/**
+ * Searches names, other names, main muscles and equipment. The exact name comes first, then names that start
+ * with the search. `guess` = nothing fits exactly, these only fit with typing mistakes.
+ */
+export function searchExercises<T extends Searchable>(list: T[], q: string, typos = true): { items: T[]; guess: boolean } {
+  const want = plain(q);
+  if (!want) return { items: list, guess: false };
+  const found = search(list, q, (e) => textOf(e).all, typos);
+  // among equally close guesses the plain exercise ("Kreuzheben") before its variants
+  if (found.guess) return { items: search([...list].sort((a, b) => a.nameDe.length - b.nameDe.length), q, (e) => textOf(e).all, true).items.slice(0, 12), guess: true };
+  const rank = (e: T) => {
+    const names = [plain(e.nameDe), plain(e.nameEn)];
+    if (names.includes(want)) return 0;
+    if (names.some((n) => n.startsWith(want))) return 1;
+    return exact(textOf(e).name, q) ? 2 : 3;
   };
-  return list
-    .map((e) => ({ e, s: Math.max(close(e.nameDe), close(e.nameEn)) }))
-    .filter((x) => x.s >= 0.5)
-    .sort((a, b) => b.s - a.s)
-    .slice(0, 8)
-    .map((x) => x.e);
+  return { items: found.items.map((e) => ({ e, r: rank(e) })).sort((a, b) => a.r - b.r).map((x) => x.e), guess: false }; // stable: keeps the given order
 }

@@ -200,6 +200,8 @@ export interface Settings {
   theme: ThemeMode;
   unit: WeightUnit;
   exerciseLang: 'de' | 'en';
+  /** the search forgives typing mistakes */
+  searchTypos: boolean;
   defaultRestSec: number;
   autoRest: boolean;
   autoStartSetTimer: boolean;

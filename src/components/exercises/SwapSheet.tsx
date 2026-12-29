@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Repeat } from 'lucide-react';
 import type { Exercise } from '@/db/types';
-import { useExerciseName, useExercises } from '@/hooks/useData';
+import { GuessHint } from '@/components/ui/GuessHint';
+import { useExerciseName, useExercises, useSettings } from '@/hooks/useData';
 import { alternativesFor } from '@/coach/swap';
 import type { Equipment, Joint } from '@/coach/catalog';
-import { matchesSearch, searchExercises } from '@/db/repo/exercises';
+import { searchExercises } from '@/db/repo/exercises';
 import { CATEGORY_LABELS, MUSCLE_LABELS } from '@/lib/labels';
 import { Sheet } from '@/components/ui/Sheet';
 import { MuscleIcon } from './MuscleIcon';
@@ -33,12 +34,12 @@ export function SwapSheet({
   const [q, setQ] = useState('');
   const current = all?.find((e) => e.id === exerciseId);
   const alt = useMemo(() => (exerciseId && all ? alternativesFor(exerciseId, all, { equipment, limits }) : { same: [], muscle: [] }), [exerciseId, all, equipment, limits]);
-  const filter = (xs: Exercise[]) => (q.trim() ? xs.filter((e) => matchesSearch(e, q)) : xs);
-  const others = useMemo(() => {
-    if (!q.trim() || !all) return [];
-    const shown = new Set([exerciseId, ...alt.same.map((e) => e.id), ...alt.muscle.map((e) => e.id)]);
-    return searchExercises(all.filter((e) => !e.deletedAt && !shown.has(e.id)), q);
-  }, [q, all, alt, exerciseId]);
+  const { searchTypos } = useSettings();
+  const found = useMemo(() => searchExercises((all ?? []).filter((e) => !e.deletedAt && e.id !== exerciseId), q, searchTypos), [all, exerciseId, q, searchTypos]);
+  const hits = useMemo(() => new Set(found.items.map((e) => e.id)), [found]);
+  const filter = (xs: Exercise[]) => (q.trim() ? xs.filter((e) => hits.has(e.id)) : xs);
+  const shown = new Set([...alt.same, ...alt.muscle].map((e) => e.id));
+  const others = q.trim() ? found.items.filter((e) => !shown.has(e.id)) : [];
 
   const row = (e: Exercise) => (
     <li key={e.id} className="row-lazy">
@@ -71,6 +72,7 @@ export function SwapSheet({
         </p>
       )}
       <input className="field mb-3" placeholder="Suchen …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Alternative suchen" />
+      <GuessHint show={found.guess} />
       {filter(alt.same).length > 0 && (
         <>
           <div className="label mb-1 px-2">Gleiche Bewegung</div>

@@ -1,3 +1,6 @@
+import { plain, search } from '@/lib/search';
+import { useSettings } from '@/hooks/useData';
+import { GuessHint } from '@/components/ui/GuessHint';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Globe, Loader2, Plus, ScanBarcode, Search, Star, ChefHat } from 'lucide-react';
@@ -18,8 +21,6 @@ import { MacroLine } from './shared';
 
 type Tab = 'recent' | 'favorites' | 'recipes';
 
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-
 /** Add-to-diary flow: recent, favourites, local + online search, barcode scan, recipes, custom food. */
 export function AddFoodSheet({ open, onClose, date, meal }: { open: boolean; onClose: () => void; date: string; meal: MealSlot }) {
   const { toast } = useFeedback();
@@ -36,17 +37,20 @@ export function AddFoodSheet({ open, onClose, date, meal }: { open: boolean; onC
   const [recipe, setRecipe] = useState<Recipe | null>(null);
 
   const active = useMemo(() => (foods ?? []).filter((f) => !f.deletedAt), [foods]);
+  const { searchTypos } = useSettings();
+  const found = useMemo(() => {
+    const byUse = [...active].sort((a, b) => b.useCount - a.useCount);
+    const code = byUse.filter((f) => f.barcode === q.trim());
+    return code.length ? { items: code, guess: false } : search(byUse, q, (f) => plain(`${f.name} ${f.brand}`), searchTypos);
+  }, [active, q, searchTypos]);
   const list = useMemo(() => {
-    if (q.trim()) {
-      const n = norm(q.trim());
-      return active.filter((f) => norm(`${f.name} ${f.brand}`).includes(n) || f.barcode === q.trim()).sort((a, b) => b.useCount - a.useCount);
-    }
+    if (q.trim()) return found.items;
     if (tab === 'favorites') return active.filter((f) => f.favorite).sort((a, b) => a.name.localeCompare(b.name, 'de'));
     return active
       .filter((f) => f.lastUsedAt)
       .sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0))
       .slice(0, 40);
-  }, [active, q, tab]);
+  }, [active, found, q, tab]);
 
   const reset = () => {
     setQ('');
@@ -133,6 +137,7 @@ export function AddFoodSheet({ open, onClose, date, meal }: { open: boolean; onC
         {(q.trim() || tab !== 'recipes') && (
           <>
             {q.trim() && <div className="label mb-1 mt-1">In deiner Bibliothek</div>}
+            <GuessHint show={!!q.trim() && found.guess} />
             <ul className="divide-y divide-line/60">
               {list.map((f) => (
                 <FoodRow key={f.id} food={f} onClick={() => setPicked(f)} />

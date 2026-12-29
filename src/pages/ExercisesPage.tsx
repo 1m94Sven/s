@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Dumbbell, Plus, Search } from 'lucide-react';
-import { useExercises, useExerciseName } from '@/hooks/useData';
+import { GuessHint } from '@/components/ui/GuessHint';
+import { useExercises, useExerciseName, useSettings } from '@/hooks/useData';
 import { searchExercises } from '@/db/repo/exercises';
 import { CATEGORY_LABELS, MUSCLE_LABELS, MUSCLE_ORDER } from '@/lib/labels';
 import type { ExerciseCategory, MuscleGroup } from '@/db/types';
@@ -21,12 +22,13 @@ export default function ExercisesPage() {
   const [creating, setCreating] = useState(false);
 
   const visible = useMemo(() => (all ?? []).filter((e) => !e.deletedAt), [all]);
-  const list = useMemo(() => {
+  const { searchTypos } = useSettings();
+  const { items: list, guess } = useMemo(() => {
     const filtered = visible
       .filter((e) => (muscle === 'all' || e.muscleGroup === muscle) && (cat === 'all' || (cat === 'custom' ? e.isCustom === 1 : e.category === cat)))
       .sort((a, b) => name(a).localeCompare(name(b), 'de'));
-    return searchExercises(filtered, q);
-  }, [visible, muscle, cat, q, name]);
+    return searchExercises(filtered, q, searchTypos);
+  }, [visible, muscle, cat, q, name, searchTypos]);
   const muscles = MUSCLE_ORDER.filter((m) => visible.some((e) => e.muscleGroup === m));
 
   // group by first letter for scannability
@@ -99,6 +101,7 @@ export default function ExercisesPage() {
         />
       )}
 
+      <GuessHint show={guess} />
       <div className="mt-1 space-y-4">
         {(list.length ? groups : []).map(([letter, items]) => (
           <section key={letter}>

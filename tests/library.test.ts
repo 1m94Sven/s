@@ -54,7 +54,7 @@ describe('exercise library', () => {
 
   it('search finds other names, muscles, equipment and typing mistakes', () => {
     const all = buildSeedExercises();
-    const ids = (q: string) => searchExercises(all, q).map((e) => e.id);
+    const ids = (q: string) => searchExercises(all, q).items.map((e) => e.id);
     expect(ids('Latziehen')).toContain('ex-lat-pulldown');
     expect(ids('bank drücken')).toContain('ex-bench-press');
     expect(ids('Bankdruecken')).toContain('ex-bench-press');
@@ -68,6 +68,12 @@ describe('exercise library', () => {
     expect(ids('xyzqwv')).toEqual([]);
     expect(ids('plank')[0]).toBe('ex-plank');
     expect(ids('kreuzheben')[0]).toBe('ex-deadlift');
+    for (const [typed, id] of [['Bankdrüken', 'bench-press'], ['Klimmzuge', 'pull-up'], ['Kreuzhbeen', 'deadlift'], ['kniebeugn', 'squat'], ['Beinprese', 'leg-press'], ['Seitehben', 'lateral-raise'], ['liegestüze', 'push-up'], ['Latzgu', 'lat-pulldown'], ['schulterdrüken kurzhantl', 'db-shoulder-press'], ['Hip Trust', 'hip-thrust']])
+      expect(ids(typed), typed).toContain('ex-' + id);
+    expect(ids('Kreutzheben')[0]).toBe('ex-deadlift');
+    expect(searchExercises(all, 'Kreutzheben').guess).toBe(true);
+    expect(searchExercises(all, 'Kreuzheben').guess).toBe(false);
+    expect(searchExercises(all, 'Kreutzheben', false).items).toEqual([]); // switched off in the settings
     expect(ids('')).toHaveLength(all.length);
   });
 });

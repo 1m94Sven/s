@@ -52,7 +52,7 @@ Mit **„Noch genauer – 4 Zusatzfragen“** kommen eigene Wochentage, Bestwert
 
 Einsteiger werden auf Belastung 3 begrenzt. „Programm übernehmen“ legt je Trainingstag einen Plan an, setzt Wochen-, Schritt- und Ernährungsziele. Die Regeln stehen in `src/coach/generator.ts`, die Spezifikation in `docs/MASTERPROMPT.md`.
 
-**Übungen tauschen** geht im Programm, im Plan-Editor und im laufenden Workout (solange noch kein Satz abgeschlossen ist): zuerst Übungen mit gleichem Bewegungsmuster, dann gleiche Muskelgruppe – gefiltert nach Ausstattung und Beschwerden. Die Bibliothek umfasst rund 360 Übungen (`src/db/seedLibrary.ts`, eine Zeile je Übung). Neue Übungen kommen beim nächsten Start automatisch auf bestehende Geräte; gelöschte bleiben gelöscht. Die Suche kennt andere Namen, Muskeln, Geräte und Tippfehler.
+**Übungen tauschen** geht im Programm, im Plan-Editor und im laufenden Workout (solange noch kein Satz abgeschlossen ist): zuerst Übungen mit gleichem Bewegungsmuster, dann gleiche Muskelgruppe – gefiltert nach Ausstattung und Beschwerden. Die Bibliothek umfasst rund 360 Übungen (`src/db/seedLibrary.ts`, eine Zeile je Übung). Neue Übungen kommen beim nächsten Start automatisch auf bestehende Geräte; gelöschte bleiben gelöscht. Die Suche kennt andere Namen, Muskeln und Geräte. Tippfehler verzeiht sie in allen Suchfeldern (`src/lib/search.ts`), abschaltbar unter Einstellungen → „Tippfehler verzeihen“.
 
 ## Schlaf-Screenshots
 

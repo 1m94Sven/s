@@ -3,6 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { ChevronRight, History, Search, Trophy } from 'lucide-react';
 import { db } from '@/db/db';
+import { GuessHint } from '@/components/ui/GuessHint';
+import { plain, search } from '@/lib/search';
 import { useExerciseName, useSettings } from '@/hooks/useData';
 import { formatDuration, fmtTime } from '@/lib/time';
 import { fmtVolume } from '@/lib/units';
@@ -25,18 +27,19 @@ export default function HistoryPage() {
     return m;
   }, [wes, name]);
 
+  const found = useMemo(
+    () => search(workouts ?? [], q, (w) => plain([w.name, ...(exByWorkout.get(w.id) ?? [])].join(' ')), settings.searchTypos),
+    [workouts, q, exByWorkout, settings.searchTypos],
+  );
   const groups = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const filtered = (workouts ?? []).filter(
-      (w) => !needle || w.name.toLowerCase().includes(needle) || (exByWorkout.get(w.id) ?? []).some((n) => n.toLowerCase().includes(needle)),
-    );
+    const filtered = found.guess ? [...found.items].sort((a, b) => b.startedAt - a.startedAt) : found.items;
     const g = new Map<string, typeof filtered>();
     for (const w of filtered) {
       const k = monthFmt.format(w.startedAt);
       g.set(k, [...(g.get(k) ?? []), w]);
     }
     return [...g.entries()];
-  }, [workouts, q, exByWorkout]);
+  }, [found]);
 
   return (
     <div className="page">
@@ -50,6 +53,7 @@ export default function HistoryPage() {
       {workouts && workouts.length === 0 && (
         <Empty icon={<History size={28} />} title="Noch keine Workouts" text="Abgeschlossene Trainings erscheinen hier – mit allen Sätzen, Zeiten und Notizen." action={<StartWorkoutAction />} />
       )}
+      <GuessHint show={found.guess} />
       <div className="space-y-6">
         {groups.map(([month, ws]) => (
           <section key={month}>
